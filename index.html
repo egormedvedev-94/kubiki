@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кубики и коварство — браузерная настольная игра</title>
+<meta name="description" content="Кубики и коварство — настольная стратегия с элементами блефа и саботажа. Бросайте кубики, копите ★, покупайте билет и способности — и первым доберитесь до Финиша. Играйте в браузере: 2–4 игрока, боты, 2 на 2 и онлайн.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #f6f8fd;
+    --bg-soft: #edf3fc;
+    --panel: #ffffff;
+    --panel-2: #f4f7fd;
+    --line: rgba(23, 50, 90, .13);
+    --line-strong: rgba(190, 130, 0, .32);
+    --text: #10203a;
+    --muted: #526581;
+    --dim: #70809b;
+    --gold: #b87400;
+    --gold-deep: #a35f00;
+    --gold-ink: #2a1600;
+    --blue: #2563eb;
+    --violet: #7c3aed;
+    --mint: #0f8f82;
+    --rose: #dc3b4f;
+    --max: 1180px;
+    --font: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-family: var(--font);
+    color: var(--text);
+    line-height: 1.5;
+    background:
+      radial-gradient(1000px 620px at 84% -8%, rgba(255, 193, 7, .16), transparent 62%),
+      radial-gradient(900px 700px at 2% 20%, rgba(37, 99, 235, .10), transparent 58%),
+      linear-gradient(180deg, #f8faff 0%, #eef3fb 42%, #f8faff 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(16, 32, 58, .08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 72%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 72%);
+  }
+  a { color: inherit; }
+  button { font: inherit; }
+  :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+  .wrap { width: min(100% - 40px, var(--max)); margin-inline: auto; }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, .82);
+    border-bottom: 1px solid rgba(23, 50, 90, .08);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 72px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 15px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .brand-die { font-size: 18px; line-height: 1; color: #c47a00; filter: drop-shadow(0 3px 6px rgba(196, 122, 0, .25)); }
+  .brand-word {
+    display: inline-flex; align-items: center; gap: .16em;
+    color: #6d28d9;
+    background: linear-gradient(135deg, #b57100 0%, #dc5a00 45%, #6d28d9 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand .mine-icon { position: relative; display: inline-block; font-size: .9em; line-height: 1; -webkit-text-fill-color: initial; color: #e11d48; }
+  .brand .mine-icon::after {
+    content: "и"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #fff7d6; -webkit-text-fill-color: #fff7d6; font-weight: 900; font-size: .58em; line-height: 1;
+    text-transform: none; letter-spacing: 0; text-shadow: 0 0 2px #7f1d1d, 0 0 4px #fff7d6; pointer-events: none;
+  }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a { padding: 6px 0; color: #4e617e; font-size: 14px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+  .nav-links a:hover { color: #10203a; border-color: var(--gold); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px 22px; border: 1px solid transparent; border-radius: 14px;
+    font-size: 15px; font-weight: 800; line-height: 1.2; text-decoration: none; white-space: nowrap;
+    cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s, border-color .2s, filter .2s;
+  }
+  .btn-primary {
+    color: var(--gold-ink);
+    background: linear-gradient(180deg, #ffe49a 0%, #ffc94d 55%, #ffb638 100%);
+    box-shadow: 0 6px 0 #a65a12, 0 16px 30px rgba(255, 184, 56, .22);
+  }
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.04); }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #a65a12; }
+  .btn-ghost { color: #eef3ff; background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .16); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 209, 102, .45); }
+  .btn-sm { padding: 10px 16px; font-size: 13px; border-radius: 12px; box-shadow: 0 4px 0 #a65a12, 0 10px 20px rgba(255, 184, 56, .16); }
+
+  .hero { position: relative; padding: 62px 0 42px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 44px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px; margin: 0;
+    padding: 7px 12px; border: 1px solid rgba(190, 130, 0, .28); border-radius: 999px;
+    background: rgba(255, 193, 7, .15); color: #7a4d00;
+    font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #d98b00; box-shadow: 0 0 10px rgba(255, 193, 7, .55); }
+  .hero-logo {
+    display: grid; grid-template-columns: auto minmax(0, auto) auto; align-items: center; justify-content: start; gap: .16em .28em;
+    margin: 22px 0 20px; font-size: clamp(30px, 2.55vw, 38px); font-weight: 900;
+    line-height: 1.06; letter-spacing: .055em; text-transform: uppercase;
+  }
+  .hero-logo .dice-icon {
+    font-size: .82em; line-height: 1; -webkit-text-fill-color: initial; color: #d98b00;
+    filter: drop-shadow(0 4px 10px rgba(217, 139, 0, .35));
+    animation: logoDice 3s ease-in-out infinite;
+  }
+  .hero-logo .logo-word {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .24em; min-width: 0;
+    color: #6d28d9;
+    background: linear-gradient(135deg, #b57100 0%, #dc5a00 44%, #6d28d9 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    padding-bottom: .06em;
+  }
+  .hero-logo .logo-part { display: inline-flex; align-items: center; gap: .08em; white-space: nowrap; }
+  .hero-logo .mine-icon {
+    position: relative; display: inline-block; font-size: .86em; line-height: 1;
+    -webkit-text-fill-color: initial; color: #e11d48;
+    filter: drop-shadow(0 4px 10px rgba(225, 29, 72, .35));
+    animation: logoMine 2.5s ease-in-out infinite;
+  }
+  .hero-logo .mine-icon::after {
+    content: "и"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #fff7d6; -webkit-text-fill-color: #fff7d6; font-weight: 900; font-size: .56em; line-height: 1;
+    text-transform: none; letter-spacing: 0;
+    text-shadow: 0 0 2px #7f1d1d, 0 0 4px #fff7d6, 0 0 8px rgba(255, 95, 95, .9); pointer-events: none;
+  }
+  @keyframes logoDice { 0%, 100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(12deg) scale(1.1); } }
+  @keyframes logoMine { 0%, 100% { transform: rotate(-10deg) scale(1); } 50% { transform: rotate(10deg) scale(1.15); } }
+  .hero-genre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 0 0 14px; color: #334a6b; font-size: 13px; font-weight: 600; line-height: 1.45; }
+  .hero-genre span { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid rgba(37, 99, 235, .22); border-radius: 999px; background: rgba(37, 99, 235, .10); color: #1d4ed8; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .hero-lead { max-width: 570px; margin: 0 0 28px; color: #4d607e; font-size: 17px; line-height: 1.68; }
+  .hero-lead b { color: #8a5200; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .hero-note { display: flex; align-items: center; gap: 8px; margin: 0 0 34px; color: var(--dim); font-size: 12.5px; }
+  .hero-note::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--mint); }
+  .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 570px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .stat { padding: 0 16px; border-left: 1px solid var(--line); }
+  .stat:first-child { padding-left: 0; border-left: 0; }
+  .stat b { display: block; font-size: 23px; font-weight: 900; line-height: 1.15; letter-spacing: -.03em; color: #10203a; }
+  .stat span { display: block; margin-top: 4px; color: var(--dim); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+  .hero-visual { position: relative; width: min(100%, 560px); aspect-ratio: 1 / 1; margin: 0 auto; display: grid; place-items: center; }
+  .hero-visual::before {
+    content: ""; position: absolute; inset: 10%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 193, 7, .24) 0%, rgba(37, 99, 235, .10) 46%, transparent 72%);
+    filter: blur(22px);
+  }
+  .board-svg { position: relative; z-index: 1; width: 86%; height: auto; filter: drop-shadow(0 22px 34px rgba(49, 81, 135, .22)); }
+  .float-chip {
+    position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border: 1px solid rgba(23, 50, 90, .12); border-radius: 14px;
+    background: rgba(255, 255, 255, .94); box-shadow: 0 16px 30px rgba(49, 81, 135, .16);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .float-chip .ico { font-size: 20px; line-height: 1; }
+  .float-chip b { display: block; font-size: 12px; line-height: 1.2; color: #10203a; }
+  .float-chip small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; line-height: 1.25; }
+  .float-chip.ticket { top: 9%; right: -1%; animation: floaty 7s ease-in-out infinite; }
+  .float-chip.mine { bottom: 12%; left: -1%; animation: floaty 8s ease-in-out -3s infinite; }
+  .float-chip.dice { top: 3%; left: -2%; animation: floaty 7.5s ease-in-out -1.5s infinite; }
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .route-label { margin-right: 4px; color: var(--dim); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .route-item { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .72); color: #455a78; font-size: 11.5px; font-weight: 600; box-shadow: 0 4px 12px rgba(49, 81, 135, .06); }
+  .route-item i { width: 7px; height: 7px; border-radius: 50%; background: var(--dot, #8fa6d8); box-shadow: 0 0 7px var(--dot, transparent); }
+
+  .section { position: relative; padding: 86px 0; }
+  .section-head { max-width: 720px; margin-bottom: 38px; }
+  .kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--gold); font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .kicker::before { content: ""; width: 24px; height: 1px; background: var(--gold); }
+  .section-head h2 { margin: 0 0 14px; font-size: clamp(32px, 4.2vw, 52px); font-weight: 900; line-height: 1.05; letter-spacing: -.045em; }
+  .section-head p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
+
+  .how-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: stretch; }
+  .duel-strip { display: flex; align-items: center; gap: 16px; margin-top: 22px; padding: 16px 22px; border: 1px solid rgba(190, 130, 0, .28); border-radius: 18px; background: linear-gradient(135deg, rgba(255, 193, 7, .14), rgba(255, 255, 255, .88)); box-shadow: 0 10px 26px rgba(49, 81, 135, .07); }
+  .duel-strip .ico { flex: 0 0 auto; font-size: 28px; line-height: 1; }
+  .duel-strip p { margin: 0; color: #4d607e; font-size: 13.5px; line-height: 1.55; }
+  .duel-strip b { color: #10203a; }
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step {
+    display: grid; grid-template-columns: 62px 1fr; gap: 18px; align-items: start;
+    padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px;
+    background: linear-gradient(135deg, rgba(19, 29, 51, .74), rgba(12, 19, 35, .56));
+    transition: border-color .2s, transform .2s;
+  }
+  .step:hover { border-color: rgba(255, 209, 102, .28); transform: translateX(3px); }
+  .step-num { color: transparent; font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -.06em; -webkit-text-stroke: 1.4px rgba(255, 209, 102, .9); }
+  .step h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+  .step p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .step p b { color: #ffe4a3; font-weight: 700; }
+
+  .board-demo {
+    display: flex; flex-direction: column; gap: 14px; min-height: 100%;
+    padding: 24px; border: 1px solid var(--line-strong); border-radius: 22px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 193, 7, .16), transparent 58%),
+      linear-gradient(160deg, #ffffff, #f2f7ff);
+    box-shadow: 0 22px 50px rgba(49, 81, 135, .14);
+  }
+  .demo-topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .demo-label { padding: 5px 9px; border: 1px solid rgba(190, 130, 0, .3); border-radius: 999px; background: rgba(255, 193, 7, .14); color: #7a4d00; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .demo-hint { color: var(--dim); font-size: 11px; font-weight: 700; }
+  .board-demo h3 { margin: 0 0 7px; font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
+  .demo-desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .demo-board-wrap { position: relative; width: 100%; max-width: 452px; margin: 4px auto 0; }
+  .demo-board {
+    position: relative; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); grid-template-rows: repeat(13, minmax(0, 1fr)); gap: 3px;
+    width: 100%; aspect-ratio: 1 / 1; padding: 6px; border: 1px solid #bfcfe6; border-radius: 16px;
+    background: #dce7f7; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .65), 0 12px 24px rgba(49, 81, 135, .14);
+  }
+  .demo-cell {
+    position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    min-width: 0; min-height: 0; padding: 0; border: 1px solid #d1deee; border-radius: 5px;
+    background: #f8fbff; color: #6a7f9d; font-family: inherit; font-size: clamp(6.5px, 1vw, 10px); font-weight: 700; line-height: 1;
+    cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s;
+  }
+  .demo-cell:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(49, 81, 135, .18); border-color: #92add2; }
+  .demo-cell:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; z-index: 6; }
+  .demo-cell.selected { outline: 2px solid #2563eb; outline-offset: 1px; z-index: 4; }
+  .demo-cell.check { background: #eef4fd; color: #3f5f8c; }
+  .demo-cell.special { border-width: 1.5px; }
+  .demo-cell .cell-ico { font-size: clamp(9px, 1.35vw, 15px); line-height: 1; }
+  .demo-cell.start { background: #c9f3df; border-color: #22a06b; color: #075c3a; }
+  .demo-cell.police { background: #cfe0ff; border-color: #4f83e8; color: #15306e; }
+  .demo-cell.influence { background: #e8d9ff; border-color: #8b5cf6; color: #3c1a8a; }
+  .demo-cell.news { background: #ffedb3; border-color: #d39a00; color: #6b4500; }
+  .demo-cell.wheel { background: #ffe0b8; border-color: #e08a00; color: #7c3a00; }
+  .demo-cell.bank { background: #c5f4ec; border-color: #12a594; color: #0a4f47; }
+  .demo-cell.finish { background: #ffd0d6; border-color: #e05263; color: #7a1020; }
+  .demo-center {
+    grid-row: 2 / 13; grid-column: 2 / 13; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    padding: 10px; border: 1px solid #d3e0f2; border-radius: 12px; text-align: center;
+    background: radial-gradient(circle at 50% 30%, #ffffff, #e8f0fc); color: #10203a; pointer-events: none;
+  }
+  .demo-center-mark { font-size: clamp(20px, 3vw, 34px); line-height: 1; }
+  .demo-center strong { font-size: clamp(12px, 1.5vw, 17px); font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
+  .demo-center small { font-size: clamp(8px, .9vw, 10.5px); color: #70809b; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .demo-token {
+    position: absolute; z-index: 5; width: 14px; height: 14px; border-radius: 50%;
+    background: #ef4444; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .32);
+    transform: translate(-50%, -50%); transition: left .12s linear, top .12s linear; pointer-events: none;
+  }
+  .demo-board.rolling .demo-center-mark { animation: demoPulse .45s ease-in-out infinite; }
+  @keyframes demoPulse { 0%, 100% { transform: scale(1) rotate(-6deg); } 50% { transform: scale(1.12) rotate(6deg); } }
+  .demo-actions { display: flex; flex-direction: column; gap: 10px; }
+  .demo-move-btn { width: 100%; }
+  .demo-move-btn:disabled { opacity: .65; cursor: wait; }
+  .demo-result { min-height: 48px; padding: 11px 13px; border: 1px solid #d1deee; border-radius: 12px; background: #f4f8ff; color: #334a6b; font-size: 13px; line-height: 1.48; text-align: center; }
+  .demo-result b { color: #8a5200; }
+  .demo-hint-line { margin: 0; color: var(--dim); font-size: 11.5px; line-height: 1.45; text-align: center; }
+  .abilities-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .ability {
+    position: relative; overflow: hidden; padding: 20px;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: linear-gradient(165deg, rgba(19, 29, 51, .88), rgba(10, 16, 30, .72));
+    transition: transform .2s, border-color .2s;
+  }
+  .ability::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--accent, #ffd166), transparent 88%); opacity: .9; }
+  .ability:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .22); }
+  .ability-icon {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+    font-size: 22px; line-height: 1; background: var(--soft, rgba(255, 255, 255, .06));
+    border: 1px solid var(--accent, rgba(255, 255, 255, .15));
+  }
+  .ability h3 { margin: 14px 0 6px; font-size: 16px; font-weight: 800; letter-spacing: -.015em; }
+  .ability p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .abilities-note { margin: 18px 0 0; color: var(--dim); font-size: 12.5px; }
+  .cells-band { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 30px; }
+  .cell-tile { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 21, 38, .66); }
+  .cell-tile .ico { flex: 0 0 auto; font-size: 21px; line-height: 1.2; }
+  .cell-tile b { display: block; margin-bottom: 3px; font-size: 13.5px; font-weight: 800; }
+  .cell-tile span { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+  .section-alt { border-top: 1px solid rgba(255, 255, 255, .055); border-bottom: 1px solid rgba(255, 255, 255, .055); background: rgba(8, 14, 27, .46); }
+  .modes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .mode {
+    position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 205px;
+    padding: 26px 28px; border: 1px solid var(--line); border-radius: 22px;
+    background: linear-gradient(150deg, rgba(19, 29, 51, .86), rgba(9, 15, 28, .82));
+    transition: transform .2s, border-color .2s;
+  }
+  .mode:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .2); }
+  .mode.featured {
+    border-color: rgba(167, 139, 250, .42);
+    background:
+      radial-gradient(ellipse at 92% 0%, rgba(167, 139, 250, .18), transparent 55%),
+      linear-gradient(150deg, #151d38, #0c1224);
+  }
+  .mode-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+  .mode-num { color: var(--dim); font-size: 11.5px; font-weight: 800; letter-spacing: .14em; }
+  .mode-icon { font-size: 25px; line-height: 1; }
+  .mode h3 { margin: 0 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
+  .mode p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .mode-tag { align-self: flex-start; margin-top: 18px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; color: #cbd8ee; font-size: 11px; font-weight: 600; }
+  .mode.featured .mode-tag { border-color: rgba(167, 139, 250, .35); color: #ddd0ff; background: rgba(167, 139, 250, .08); }
+
+  .final-cta { padding: 28px 0 86px; }
+  .cta-card {
+    position: relative; overflow: hidden; padding: 58px 36px; text-align: center;
+    border: 1px solid var(--line-strong); border-radius: 28px;
+    background:
+      radial-gradient(ellipse at 82% 0%, rgba(255, 209, 102, .22), transparent 55%),
+      radial-gradient(ellipse at 8% 100%, rgba(90, 167, 255, .16), transparent 52%),
+      linear-gradient(145deg, #15203a, #0a1020);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, .42);
+  }
+  .cta-card::after { content: "47"; position: absolute; right: 22px; bottom: -38px; color: rgba(255, 255, 255, .04); font-size: 190px; font-weight: 900; line-height: 1; letter-spacing: -.08em; pointer-events: none; }
+  .cta-card h2 { position: relative; margin: 0 0 14px; font-size: clamp(32px, 4.4vw, 54px); font-weight: 900; line-height: 1.05; letter-spacing: -.045em; }
+  .cta-card p { position: relative; max-width: 610px; margin: 0 auto 26px; color: #c0cfe3; font-size: 16px; line-height: 1.65; }
+  .cta-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 18px; }
+  .cta-note { position: relative; margin: 0; color: var(--dim); font-size: 12.5px; }
+  .cta-note a { color: #ffe4a3; text-decoration-color: rgba(255, 228, 163, .35); text-underline-offset: 3px; }
+  .cta-note a:hover { color: #fff; }
+
+  .site-footer { padding: 28px 0 40px; border-top: 1px solid var(--line); }
+  .footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+  .footer-note { max-width: 560px; margin: 0; color: var(--dim); font-size: 12px; line-height: 1.55; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .footer-links a { color: #b9c7de; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+  .footer-links a:hover { color: var(--gold); }
+
+  .mobile-cta { display: none; }
+
+  @media (max-width: 1080px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 26px; }
+    .hero-copy { max-width: 760px; }
+    .hero-visual { width: min(100%, 500px); }
+    .how-grid { grid-template-columns: 1fr; }
+    .abilities-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cells-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 880px) {
+    .nav-links { display: none; }
+    .modes-grid { grid-template-columns: 1fr; }
+    .abilities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cells-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    body { padding-bottom: 82px; }
+    .wrap { width: min(100% - 32px, var(--max)); }
+    .nav { min-height: 64px; }
+    .nav-cta { display: none; }
+    .hero { padding: 42px 0 26px; }
+    .hero-logo { margin-top: 16px; }
+    .hero-lead { font-size: 15.5px; margin-bottom: 22px; }
+    .hero-note { margin-bottom: 26px; }
+    .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+    .stat { padding: 0 14px; }
+    .stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+    .stat:nth-child(even) { border-left: 1px solid var(--line); }
+    .section { padding: 62px 0; }
+    .section-head { margin-bottom: 28px; }
+    .cta-card { padding: 40px 22px; }
+    .mobile-cta {
+      display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+      padding: 8px; border: 1px solid rgba(255, 209, 102, .25); border-radius: 16px;
+      background: rgba(7, 11, 20, .88); box-shadow: 0 12px 32px rgba(0, 0, 0, .48);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    .mobile-cta .btn { width: 100%; padding: 14px 18px; }
+    .float-chip.dice { display: none; }
+  }
+  @media (max-width: 600px) {
+    .abilities-grid { grid-template-columns: 1fr; }
+    .cells-band { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 48px 1fr; gap: 13px; padding: 18px; }
+    .step-num { font-size: 32px; }
+    .board-demo { padding: 18px; }
+    .demo-board { gap: 2px; padding: 4px; border-radius: 12px; }
+    .demo-cell { border-radius: 4px; }
+    .demo-center { border-radius: 9px; padding: 6px; }
+    .demo-token { width: 12px; height: 12px; }
+    .float-chip { padding: 8px 10px; gap: 7px; }
+    .float-chip .ico { font-size: 17px; }
+    .float-chip b { font-size: 11px; }
+    .float-chip small { font-size: 9.5px; }
+    .float-chip.ticket { top: 5%; right: 0; }
+    .float-chip.mine { bottom: 7%; left: 0; }
+  }
+  @media (max-width: 480px) {
+    .hero-actions { flex-direction: column; align-items: stretch; }
+    .hero-actions .btn { width: 100%; }
+    .hero-logo { font-size: clamp(30px, 9.2vw, 38px); letter-spacing: .045em; gap: .14em .22em; }
+    .cta-actions { flex-direction: column; align-items: stretch; }
+    .cta-actions .btn { width: 100%; }
+    .mode { padding: 22px; min-height: 0; }
+    .cta-card::after { font-size: 130px; right: 8px; bottom: -22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+
+  /* Светлая тема для карточек и служебных блоков */
+  .btn-primary { box-shadow: 0 6px 0 #a65a12, 0 14px 24px rgba(166, 90, 18, .18); }
+  .btn-ghost { color: #10203a; background: rgba(16, 32, 58, .04); border-color: rgba(16, 32, 58, .15); }
+  .btn-ghost:hover { background: rgba(16, 32, 58, .07); border-color: rgba(190, 130, 0, .45); }
+  .section-head h2 { color: var(--text); }
+  .step { border-color: var(--line); background: linear-gradient(135deg, #ffffff, rgba(244, 247, 253, .9)); box-shadow: 0 10px 26px rgba(49, 81, 135, .07); }
+  .step:hover { border-color: rgba(190, 130, 0, .4); }
+  .step-num { -webkit-text-stroke: 1.4px rgba(184, 116, 0, .9); }
+  .step p b { color: #8a5200; }
+  .ability { border-color: var(--line); background: linear-gradient(165deg, #ffffff, rgba(244, 247, 253, .88)); box-shadow: 0 10px 24px rgba(49, 81, 135, .07); }
+  .ability:hover { border-color: rgba(23, 50, 90, .25); }
+  .ability p { color: var(--muted); }
+  .abilities-note { color: var(--dim); }
+  .cell-tile { border-color: var(--line); background: rgba(255, 255, 255, .78); box-shadow: 0 8px 20px rgba(49, 81, 135, .06); }
+  .cell-tile span { color: var(--muted); }
+  .section-alt { border-top: 1px solid rgba(23, 50, 90, .08); border-bottom: 1px solid rgba(23, 50, 90, .08); background: rgba(255, 255, 255, .55); }
+  .mode { border-color: var(--line); background: linear-gradient(150deg, #ffffff, rgba(244, 247, 253, .9)); box-shadow: 0 12px 28px rgba(49, 81, 135, .08); }
+  .mode:hover { border-color: rgba(23, 50, 90, .25); }
+  .mode.featured { border-color: rgba(124, 58, 237, .32); background: radial-gradient(ellipse at 92% 0%, rgba(124, 58, 237, .11), transparent 55%), linear-gradient(150deg, #fbfaff, #f1edff); }
+  .mode-tag { border-color: var(--line); color: #455a78; background: rgba(255, 255, 255, .7); }
+  .mode.featured .mode-tag { border-color: rgba(124, 58, 237, .32); color: #5b21b6; background: rgba(124, 58, 237, .08); }
+  .cta-card { border-color: rgba(190, 130, 0, .35); background: radial-gradient(ellipse at 82% 0%, rgba(255, 193, 7, .22), transparent 55%), radial-gradient(ellipse at 8% 100%, rgba(37, 99, 235, .12), transparent 52%), linear-gradient(145deg, #ffffff, #f3f7ff); box-shadow: 0 24px 60px rgba(49, 81, 135, .14); }
+  .cta-card::after { color: rgba(16, 32, 58, .055); }
+  .cta-card p { color: #4d607e; }
+  .cta-note { color: var(--dim); }
+  .cta-note a { color: #8a5200; text-decoration-color: rgba(138, 82, 0, .35); }
+  .cta-note a:hover { color: #5b3400; }
+  .site-footer { border-top-color: var(--line); }
+  .footer-note { color: var(--dim); }
+  .footer-links a { color: #4d607e; }
+  .footer-links a:hover { color: var(--gold); }
+  .mobile-cta { border-color: rgba(190, 130, 0, .3); background: rgba(255, 255, 255, .9); box-shadow: 0 12px 32px rgba(49, 81, 135, .16); }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Кубики и коварство — на главную">
+      <span class="brand-die" aria-hidden="true">🎲</span>
+      <span class="brand-word" aria-hidden="true">Кубики <span class="mine-icon">💣</span> коварство</span>
+    </a>
+    <nav class="nav-links" aria-label="Основная навигация">
+      <a href="#how">Как играть</a>
+      <a href="#abilities">Способности</a>
+      <a href="#modes">Режимы</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="game.html">Играть <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Браузерная настольная игра · 2–4 игрока</p>
+          <h1 id="hero-title" class="hero-logo" aria-label="Кубики и коварство">
+            <span class="dice-icon" aria-hidden="true">🎲</span>
+            <span class="logo-word" aria-hidden="true"><span class="logo-part">Кубики</span><span class="logo-part"><span class="mine-icon">💣</span> коварство</span></span>
+            <span class="dice-icon" aria-hidden="true">🎲</span>
+          </h1>
+          <p class="hero-genre"><span>Жанр</span> настольная стратегия с элементами блефа и саботажа</p>
+          <p class="hero-lead">Бросайте кубики, копите <b>★</b>, покупайте билет и способности — и первым доберитесь до Финиша. Соперники уже ставят мины.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="#how">Правила за 30 секунд</a>
+          </div>
+          <p class="hero-note">Без установки и регистрации — игра работает в браузере</p>
+          <div class="hero-stats" aria-label="Коротко об игре">
+            <div class="stat"><b>48</b><span>клеток</span></div>
+            <div class="stat"><b>12</b><span>способностей</span></div>
+            <div class="stat"><b>4</b><span>режима</span></div>
+            <div class="stat"><b>2–4</b><span>игрока</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <svg class="board-svg" viewBox="0 0 560 560">
+            <defs>
+              <radialGradient id="centerGrad" cx="50%" cy="30%" r="75%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#e4eefb"/>
+              </radialGradient>
+              <radialGradient id="boardBase" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#f8fbff"/>
+                <stop offset="100%" stop-color="#dce8f9"/>
+              </radialGradient>
+            </defs>
+            <circle cx="280" cy="280" r="252" fill="url(#boardBase)" stroke="#b8cbe7" stroke-width="2"/>
+            <circle cx="280" cy="280" r="242" fill="none" stroke="rgba(23,50,90,.05)" stroke-width="10"/>
+            <g id="boardCells"></g>
+            <g id="boardTokens"></g>
+            <circle cx="280" cy="280" r="120" fill="url(#centerGrad)" stroke="rgba(190,130,0,.4)" stroke-width="2"/>
+            <circle cx="280" cy="280" r="108" fill="none" stroke="rgba(23,50,90,.12)" stroke-width="1" stroke-dasharray="3 8"/>
+            <text x="280" y="244" text-anchor="middle" fill="#647597" font-size="11" font-weight="700" letter-spacing="3">ФИНИШ</text>
+            <text x="280" y="315" text-anchor="middle" fill="#b87400" font-size="78" font-weight="900" letter-spacing="-4">47</text>
+            <text x="280" y="343" text-anchor="middle" fill="#a35f00" font-size="9.5" font-weight="800" letter-spacing="1.6" opacity=".85">НУЖЕН БИЛЕТ</text>
+          </svg>
+          <div class="float-chip ticket">
+            <span class="ico">🎫</span>
+            <span><b>Билет</b><small>4 000 ★</small></span>
+          </div>
+          <div class="float-chip mine">
+            <span class="ico">💣</span>
+            <span><b>Мина</b><small>−25 HP</small></span>
+          </div>
+          <div class="float-chip dice">
+            <span class="ico">🎲</span>
+            <span><b>Точный шаг</b><small>1–3 клетки</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="route" aria-label="Особые клетки на пути">
+        <span class="route-label">На пути</span>
+        <span class="route-item"><i style="--dot:#5eead4"></i>Старт</span>
+        <span class="route-item"><i style="--dot:#5aa7ff"></i>Полиция</span>
+        <span class="route-item"><i style="--dot:#a78bfa"></i>Влияние</span>
+        <span class="route-item"><i style="--dot:#ffd166"></i>Новости</span>
+        <span class="route-item"><i style="--dot:#ffb84d"></i>Колесо</span>
+        <span class="route-item"><i style="--dot:#5eead4"></i>Банкомат</span>
+        <span class="route-item"><i style="--dot:#ff7b88"></i>Финиш</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Правила за 30 секунд</p>
+        <h2 id="how-title">Всё решают три шага</h2>
+        <p>Никаких длинных инструкций: бросьте кубики, вложите ★ в билет и способности — и не дайте себя обогнать.</p>
+      </div>
+      <div class="how-grid">
+        <div class="steps">
+          <article class="step">
+            <div class="step-num" aria-hidden="true">01</div>
+            <div>
+              <h3>Бросайте кубики</h3>
+              <p>Два кубика — от <b>2 до 12</b> клеток вперёд. Обычная клетка приносит <b>№ × 10&nbsp;★</b>, а особая запускает событие.</p>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-num" aria-hidden="true">02</div>
+            <div>
+              <h3>Копите и покупайте</h3>
+              <p><b>★</b> пригодятся для билета и <b>12 способностей</b>. <b>HP</b> — чтобы не выйти из игры раньше времени.</p>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-num" aria-hidden="true">03</div>
+            <div>
+              <h3>Доберитесь до Финиша</h3>
+              <p>Дойдите до клетки <b>47 с билетом</b>. Без билета Финиш телепортирует назад — а соперники только этого и ждут.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="board-demo" id="demoCard">
+          <div>
+            <div class="demo-topline">
+              <span class="demo-label">Демо игрового поля</span>
+              <span class="demo-hint">13×13 · 48 клеток</span>
+            </div>
+            <h3>Прогуляйтесь по кругу</h3>
+            <p class="demo-desc">Нажмите «Сделать ход» — кубики брошены, фишка пошла. А клик по особой клетке покажет её эффект.</p>
+          </div>
+          <div class="demo-board-wrap">
+            <div class="demo-board" id="demoBoard" role="group" aria-label="Интерактивное демо игрового поля"></div>
+          </div>
+          <div class="demo-actions">
+            <button class="btn btn-primary demo-move-btn" id="moveBtn" type="button">Сделать ход</button>
+            <div class="demo-result" id="demoResult" aria-live="polite">Фишка на Старте. Нажмите «Сделать ход» — кубики брошены, фишка пойдёт по кругу.</div>
+            <p class="demo-hint-line">Кнопка — бросок и ход. Клик по клетке — её эффект, клик по «Старту» — сброс.</p>
+          </div>
+        </div>
+      </div>
+      <div class="duel-strip">
+        <span class="ico" aria-hidden="true">⚔️</span>
+        <p><b>Дуэль на одной клетке.</b> Встретились с соперником — предложите дуэль: ставка 100–500 ★, кубики решают, победитель забирает банк. Отказ — минус 50% ставки.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="abilities" aria-labelledby="abilities-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Коварство в деталях</p>
+        <h2 id="abilities-title">12 способностей, чтобы всё пошло не по плану</h2>
+        <p>Покупайте в магазине или получайте бесплатно на клетке Влияния. Цена зависит от стоимости билета.</p>
+      </div>
+
+      <div class="abilities-grid">
+        <article class="ability" style="--accent:#ff9a5a;--soft:rgba(255,154,90,.12)">
+          <div class="ability-icon" aria-hidden="true">💣</div>
+          <h3>Мина</h3>
+          <p>−25 HP тому, кто наступит. Владельцу — +250 ★ и +1 розыск. Сапёр может её обезвредить.</p>
+        </article>
+        <article class="ability" style="--accent:#a78bfa;--soft:rgba(167,139,250,.12)">
+          <div class="ability-icon" aria-hidden="true">🛠</div>
+          <h3>Сапёр</h3>
+          <p>Одноразовый помощник на чужой мине: уйти, обезвредить провод или перенастроить мину на себя.</p>
+        </article>
+        <article class="ability" style="--accent:#5aa7ff;--soft:rgba(90,167,255,.12)">
+          <div class="ability-icon" aria-hidden="true">↩️</div>
+          <h3>Возврат</h3>
+          <p>Отбрасывает соперника на 6 клеток назад. Защита может отразить атаку.</p>
+        </article>
+        <article class="ability" style="--accent:#7dd3fc;--soft:rgba(125,211,252,.12)">
+          <div class="ability-icon" aria-hidden="true">❄️</div>
+          <h3>Заморозка</h3>
+          <p>Цель пропускает ход и теряет 5% HP. Защита может отразить атаку.</p>
+        </article>
+        <article class="ability" style="--accent:#ff7b88;--soft:rgba(255,123,136,.12)">
+          <div class="ability-icon" aria-hidden="true">🚫</div>
+          <h3>Блокировка</h3>
+          <p>3 хода без очков и способностей. Если есть Защита, атакующий угадывает код 1–6.</p>
+        </article>
+        <article class="ability" style="--accent:#5eead4;--soft:rgba(94,234,212,.12)">
+          <div class="ability-icon" aria-hidden="true">🛡</div>
+          <h3>Защита</h3>
+          <p>3 заряда против возврата, заморозки и блокировки. Заряды тратятся на каждую попытку атаки.</p>
+        </article>
+        <article class="ability" style="--accent:#c084fc;--soft:rgba(192,132,252,.12)">
+          <div class="ability-icon" aria-hidden="true">🦠</div>
+          <h3>Вирус</h3>
+          <p>3 хода теряет до 100 ★ в начале хода. Передаётся соседу по клетке, если у того нет антивируса.</p>
+        </article>
+        <article class="ability" style="--accent:#2dd4bf;--soft:rgba(45,212,191,.12)">
+          <div class="ability-icon" aria-hidden="true">🧪</div>
+          <h3>Антивирус</h3>
+          <p>Иммунитет к вирусу на 6 ходов. Повторное применение продлевает защиту до 12 ходов.</p>
+        </article>
+        <article class="ability" style="--accent:#f472b6;--soft:rgba(244,114,182,.12)">
+          <div class="ability-icon" aria-hidden="true">🎭</div>
+          <h3>Марионетка</h3>
+          <p>Один ход чужими руками: бросок назад, кража билета или способности, удар его же способностью.</p>
+        </article>
+        <article class="ability" style="--accent:#ffd166;--soft:rgba(255,209,102,.12)">
+          <div class="ability-icon" aria-hidden="true">🎯</div>
+          <h3>Точный шаг</h3>
+          <p>Перемещение на 1–3 клетки без кубиков — удобно, когда нельзя рисковать лишним броском.</p>
+        </article>
+        <article class="ability" style="--accent:#ff8a95;--soft:rgba(255,138,149,.12)">
+          <div class="ability-icon" aria-hidden="true">🏥</div>
+          <h3>Аптечка</h3>
+          <p>Восстанавливает +25 HP в свой ход. Не выше максимального запаса здоровья.</p>
+        </article>
+        <article class="ability" style="--accent:#ffb84d;--soft:rgba(255,184,77,.12)">
+          <div class="ability-icon" aria-hidden="true">📰</div>
+          <h3>Ведущий новостей</h3>
+          <p>2 круга управлять событиями на клетке «Новости»: суммы инфляции и кризиса, амнистия, тренд.</p>
+        </article>
+      </div>
+
+      <p class="abilities-note">Цены и максимальные улучшения зависят от выбранного билета. Полный справочник — в игре, в разделе «📖 Правила».</p>
+
+      <div class="cells-band" aria-label="Особые клетки поля">
+        <div class="cell-tile">
+          <span class="ico" aria-hidden="true">🚔</span>
+          <span><b>Полиция</b><span>Розыск, штраф 500 ★ × звёзды или дубль для выхода.</span></span>
+        </div>
+        <div class="cell-tile">
+          <span class="ico" aria-hidden="true">✨</span>
+          <span><b>Влияние</b><span>Бесплатная способность на выбор.</span></span>
+        </div>
+        <div class="cell-tile">
+          <span class="ico" aria-hidden="true">📰</span>
+          <span><b>Новости</b><span>Инфляция, амнистия, удача, тренд или кризис.</span></span>
+        </div>
+        <div class="cell-tile">
+          <span class="ico" aria-hidden="true">🎡</span>
+          <span><b>Колесо</b><span>11 призов — от +200 ★ до жетона прокачки.</span></span>
+        </div>
+        <div class="cell-tile">
+          <span class="ico" aria-hidden="true">🏧</span>
+          <span><b>Банкомат</b><span>+200 ★, +500 ★, ноль или карта зажата.</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="modes" aria-labelledby="modes-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Выберите формат</p>
+        <h2 id="modes-title">Один стол — четыре режима</h2>
+        <p>Играйте за одним устройством, сразитесь с ботами или соберите друзей в онлайн-комнате.</p>
+      </div>
+      <div class="modes-grid">
+        <article class="mode">
+          <div class="mode-top">
+            <span class="mode-num">01</span>
+            <span class="mode-icon" aria-hidden="true">🎲</span>
+          </div>
+          <h3>За одним столом</h3>
+          <p>Вечерний формат: передавайте устройство и следите, кто первым наступит на вашу мину.</p>
+          <span class="mode-tag">2–4 игрока</span>
+        </article>
+        <article class="mode">
+          <div class="mode-top">
+            <span class="mode-num">02</span>
+            <span class="mode-icon" aria-hidden="true">🤖</span>
+          </div>
+          <h3>Против ботов</h3>
+          <p>Боты сами бросают кубики, покупают способности и принимают решения. Отличный способ освоить правила.</p>
+          <span class="mode-tag">Соло-практика</span>
+        </article>
+        <article class="mode">
+          <div class="mode-top">
+            <span class="mode-num">03</span>
+            <span class="mode-icon" aria-hidden="true">🤝</span>
+          </div>
+          <h3>2 на 2</h3>
+          <p>Четыре игрока, две команды. Побеждает та, чей участник первым дошёл до Финиша с билетом.</p>
+          <span class="mode-tag">Команды</span>
+        </article>
+        <article class="mode featured">
+          <div class="mode-top">
+            <span class="mode-num">04</span>
+            <span class="mode-icon" aria-hidden="true">🌐</span>
+          </div>
+          <h3>Онлайн</h3>
+          <p>Соберите комнату по коду: текстовый чат, голосовая связь и те же правила на разных устройствах.</p>
+          <span class="mode-tag">Чат + голос</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <div class="cta-card">
+        <h2 id="cta-title">Готовы бросить кубики?</h2>
+        <p>Один клик — и вы за столом. Правила, способности и ведущий новостей уже внутри.</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#how">Вспомнить правила</a>
+        </div>
+        <p class="cta-note">Полные правила — в игре, на кнопке <a href="game.html">«📖 Правила»</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <p class="footer-note">Кубики и коварство — браузерная игра без установки. Для онлайн-режима нужны интернет, а для голосового чата — разрешение на микрофон.</p>
+    <div class="footer-links">
+      <a href="#how">Как играть</a>
+      <a href="#abilities">Способности</a>
+      <a href="#modes">Режимы</a>
+      <a href="game.html">Открыть игру</a>
+    </div>
+  </div>
+</footer>
+
+<div class="mobile-cta" aria-label="Быстрый переход к игре">
+  <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const cellsGroup = document.getElementById("boardCells");
+  const tokensGroup = document.getElementById("boardTokens");
+  const TOTAL = 48, CX = 280, CY = 280, R = 212;
+  const specials = {
+    0: ["#c9f3df", "#22a06b", "#075c3a"],
+    12: ["#cfe0ff", "#4f83e8", "#15306e"],
+    24: ["#e8d9ff", "#8b5cf6", "#3c1a8a"],
+    30: ["#ffedb3", "#d39a00", "#6b4500"],
+    36: ["#ffe0b8", "#e08a00", "#7c3a00"],
+    42: ["#c5f4ec", "#12a594", "#0a4f47"],
+    47: ["#ffd0d6", "#e05263", "#7a1020"]
+  };
+
+  function svgEl(name, attrs) {
+    const el = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (key) { el.setAttribute(key, attrs[key]); });
+    return el;
+  }
+
+  if (cellsGroup) {
+    for (let i = 0; i < TOTAL; i++) {
+      const angle = -90 + i * (360 / TOTAL);
+      const rad = angle * Math.PI / 180;
+      const x = CX + Math.cos(rad) * R;
+      const y = CY + Math.sin(rad) * R;
+      const g = svgEl("g", { transform: "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ")" });
+      const sp = specials[i];
+      const rect = svgEl("rect", {
+        x: "-11.5", y: "-15.5", width: "23", height: "31", rx: "7",
+        transform: "rotate(" + (angle + 90).toFixed(2) + ")",
+        fill: sp ? sp[0] : "#f8fbff",
+        stroke: sp ? sp[1] : "#c7d6ea",
+        "stroke-width": sp ? "1.6" : "1.1"
+      });
+      g.appendChild(rect);
+      if (sp) {
+        const t = svgEl("text", {
+          x: "0", y: "3.4", "text-anchor": "middle", "font-size": "10", "font-weight": "800",
+          fill: sp[2], "font-family": "Segoe UI, Arial, sans-serif"
+        });
+        t.textContent = String(i);
+        g.appendChild(t);
+      }
+      cellsGroup.appendChild(g);
+    }
+  }
+
+  if (tokensGroup) {
+    const tokens = [
+      { cell: 5, color: "#ff5f5f" },
+      { cell: 16, color: "#4d9dff" },
+      { cell: 28, color: "#3ddc97" },
+      { cell: 39, color: "#ffc93c" }
+    ];
+    tokens.forEach(function (token) {
+      const angle = -90 + token.cell * (360 / TOTAL);
+      const rad = angle * Math.PI / 180;
+      const x = CX + Math.cos(rad) * 175;
+      const y = CY + Math.sin(rad) * 175;
+      tokensGroup.appendChild(svgEl("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: "8.5", fill: token.color, stroke: "#fff", "stroke-width": "2.2" }));
+      tokensGroup.appendChild(svgEl("circle", { cx: (x - 2.6).toFixed(2), cy: (y - 2.6).toFixed(2), r: "2", fill: "rgba(255,255,255,.55)" }));
+    });
+  }
+
+  const SIZE = 13;
+  const path = [];
+  for (let c = 0; c < SIZE; c++) path.push([0, c]);
+  for (let r = 1; r < SIZE; r++) path.push([r, SIZE - 1]);
+  for (let c = SIZE - 2; c >= 0; c--) path.push([SIZE - 1, c]);
+  for (let r = SIZE - 2; r >= 1; r--) path.push([r, 0]);
+
+  const DEMO_SPECIALS = {
+    0: { name: "Старт", icon: "🚩", cls: "start", effect: "Старт: +300 ★, +25 HP и −1 розыск после полного круга." },
+    12: { name: "Полиция", icon: "🚔", cls: "police", effect: "Полиция: при розыске — штраф или задержание; без розыска — пропуск хода." },
+    24: { name: "Влияние", icon: "✨", cls: "influence", effect: "Влияние: бесплатная способность на выбор." },
+    30: { name: "Новости", icon: "📰", cls: "news", effect: "Новости: инфляция, амнистия, удача, тренд или кризис." },
+    36: { name: "Колесо", icon: "🎡", cls: "wheel", effect: "Колесо: одно вращение и случайный приз." },
+    42: { name: "Банкомат", icon: "🏧", cls: "bank", effect: "Банкомат: +200 ★, +500 ★, ноль или −100 ★." },
+    47: { name: "Финиш", icon: "🏁", cls: "finish", effect: "Финиш: с билетом — победа, без билета — телепорт на случайную клетку." }
+  };
+
+  function cellEffect(idx) {
+    const sp = DEMO_SPECIALS[idx];
+    if (sp) return sp.effect;
+    return "Клетка " + idx + ": +" + (idx * 10) + " ★.";
+  }
+  function cellLabel(idx) {
+    const sp = DEMO_SPECIALS[idx];
+    if (sp) return "Клетка " + idx + ": " + sp.name + " — " + sp.effect;
+    return "Клетка " + idx + ": +" + (idx * 10) + " ★";
+  }
+
+  const demoBoard = document.getElementById("demoBoard");
+  const moveBtn = document.getElementById("moveBtn");
+  const demoResult = document.getElementById("demoResult");
+  const demoCells = [];
+  let demoToken = null;
+  let demoPos = 0;
+  let demoRolling = false;
+  let reduceMotion = false;
+  try { reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) {}
+
+  function updateTokenPosition() {
+    if (!demoToken || !demoCells[demoPos]) return;
+    const cell = demoCells[demoPos];
+    demoToken.style.left = (cell.offsetLeft + cell.offsetWidth - 5) + "px";
+    demoToken.style.top = (cell.offsetTop + cell.offsetHeight - 5) + "px";
+  }
+  function selectCell(idx) {
+    demoCells.forEach(function (c) { c.classList.remove("selected"); });
+    if (demoCells[idx]) demoCells[idx].classList.add("selected");
+  }
+  function showEffect(idx, prefix) {
+    if (!demoResult) return;
+    const body = cellEffect(idx);
+    demoResult.innerHTML = prefix ? prefix + " · <b>" + body + "</b>" : body;
+  }
+
+  if (demoBoard) {
+    const center = document.createElement("div");
+    center.className = "demo-center";
+    center.setAttribute("aria-hidden", "true");
+    center.innerHTML = '<span class="demo-center-mark">🎲</span><strong>Демо поля</strong><small>13×13 · 48 клеток</small>';
+    demoBoard.appendChild(center);
+
+    path.forEach(function (rc, idx) {
+      const sp = DEMO_SPECIALS[idx];
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "demo-cell" + (sp ? " special " + sp.cls : "") + (!sp && idx % 12 === 0 ? " check" : "");
+      cell.dataset.idx = String(idx);
+      cell.style.gridRow = String(rc[0] + 1);
+      cell.style.gridColumn = String(rc[1] + 1);
+      cell.setAttribute("aria-label", cellLabel(idx));
+      cell.title = cellLabel(idx);
+      if (sp) {
+        const ico = document.createElement("span");
+        ico.className = "cell-ico";
+        ico.setAttribute("aria-hidden", "true");
+        ico.textContent = sp.icon;
+        cell.appendChild(ico);
+      } else {
+        cell.textContent = String(idx);
+      }
+      cell.addEventListener("click", function () {
+        if (demoRolling) return;
+        if (idx === 0) {
+          demoPos = 0;
+          selectCell(0);
+          updateTokenPosition();
+          if (demoResult) demoResult.textContent = "Фишка на Старте. Нажмите «Сделать ход» — кубики брошены, фишка пойдёт по кругу.";
+          return;
+        }
+        selectCell(idx);
+        showEffect(idx, "");
+      });
+      demoBoard.appendChild(cell);
+      demoCells[idx] = cell;
+    });
+
+    demoToken = document.createElement("div");
+    demoToken.className = "demo-token";
+    demoToken.setAttribute("aria-hidden", "true");
+    demoBoard.appendChild(demoToken);
+    selectCell(0);
+    updateTokenPosition();
+    window.addEventListener("resize", updateTokenPosition);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(updateTokenPosition).observe(demoBoard); } catch (err) {}
+    }
+
+    if (moveBtn) {
+      moveBtn.addEventListener("click", function () {
+        if (demoRolling) return;
+        const a = 1 + Math.floor(Math.random() * 6);
+        const b = 1 + Math.floor(Math.random() * 6);
+        const sum = a + b;
+        demoPos = (demoPos + sum) % TOTAL;
+        selectCell(demoPos);
+        updateTokenPosition();
+        showEffect(demoPos, "Выпало <b>" + sum + "</b> (" + a + " + " + b + ")");
+        if (!reduceMotion) {
+          demoBoard.classList.add("rolling");
+          window.setTimeout(function () { demoBoard.classList.remove("rolling"); }, 420);
+        }
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
