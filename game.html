@@ -318,7 +318,7 @@
   .board.targeting .cell.own { outline: 2px solid var(--score); outline-offset: -1px; }
   .center { grid-area: 2 / 2 / 13 / 13; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; border-radius: 12px; background: var(--center-bg); box-shadow: inset 0 0 0 1px var(--center-ring); transition: background .35s ease, box-shadow .35s ease; }
   .dice-row { display: flex; gap: 14px; }
-  .die { width: clamp(34px,7vmin,52px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); padding: 15%; border-radius: 14px; background: var(--die-bg); box-shadow: var(--die-shadow); transition: background .35s ease, box-shadow .35s ease; }
+  .die { width: clamp(34px,7vmin,52px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); padding: clamp(4px,1.6vmin,7px); border-radius: 14px; background: var(--die-bg); box-shadow: var(--die-shadow); transition: background .35s ease, box-shadow .35s ease; }
   .pip { width: 72%; aspect-ratio: 1; align-self: center; justify-self: center; border-radius: 50%; background: var(--pip-bg); box-shadow: var(--pip-inset); transition: background .35s ease; }
   .action-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   button { font-family: inherit; font-size: clamp(10px,1.5vmin,12px); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--btn-text); padding: 10px 16px; border: none; border-radius: 10px; cursor: pointer; background: var(--btn-bg); box-shadow: 0 5px 0 var(--btn-shadow),0 8px 16px var(--btn-glow); transition: transform .08s, box-shadow .08s, filter .15s, background .2s ease; white-space: nowrap; }
@@ -730,6 +730,284 @@
   .rules-table th { color: var(--title); white-space: nowrap; }
   .rules-close-row { display: flex; justify-content: center; margin-top: 14px; }
   .rules-close-row .modal-btn { min-width: 200px; }
+
+  /* Журнал внутри центра игрового поля */
+  .center {
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 10px;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .center > .dice-row { flex: none; align-self: center; width: fit-content; }
+  .center > .action-row,
+  .center > .status,
+  .center > .ticket-info { flex: none; }
+  .center .log-panel {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 7px 9px;
+    border-radius: 10px;
+    gap: 3px;
+    text-align: left;
+    box-shadow: inset 0 0 0 1px var(--log-ring);
+  }
+  .center .log-panel .log-header { font-size: 9px; letter-spacing: 1px; padding-bottom: 3px; }
+  .center .log-panel .log-content { font-size: 10px; line-height: 1.45; }
+  .center .log-panel .log-clear-btn { font-size: 8px; padding: 2px 6px; }
+  body.fullscreen-mode .center .log-panel { flex: 1 1 auto; width: 100%; height: auto; max-width: none; }
+
+  /* Панель игрока — карточка */
+  .players { flex: 1 1 100%; justify-content: center; align-items: stretch; gap: 8px; }
+  .controls { flex: 1 1 100%; justify-content: center; }
+  .pchip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
+    flex: 0 0 auto;
+    max-width: 320px;
+    min-height: 0;
+    padding: 16px 12px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--shop-ring);
+    background: var(--chip-bg);
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: background .35s ease, box-shadow .2s ease, opacity .3s ease, transform .15s ease;
+  }
+  .pchip::before { display: none; }
+  .pchip .pavatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 2px 5px rgba(0,0,0,.55);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 0 0 4px var(--chip-ring), 0 6px 14px rgba(0,0,0,.25);
+    flex: none;
+  }
+  .pchip .pname-row { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; }
+  .pchip .pname {
+    flex: 0 1 auto;
+    max-width: 100%;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--pname);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+  }
+  .pchip .pbadges { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; width: 100%; }
+  .pchip .pscore {
+    color: var(--score);
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -.02em;
+    line-height: 1.05;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+  .pchip .pscore-goal { font-size: 11px; font-weight: 700; opacity: .65; margin-left: 3px; }
+  .pchip .pstats { display: flex; align-items: baseline; justify-content: center; gap: 4px; width: 100%; }
+  .pchip .php { font-size: 12px; font-weight: 800; }
+  .pchip .pstats-label { font-size: 9px; font-weight: 700; letter-spacing: .08em; opacity: .8; color: var(--status); }
+  .pchip .pbars { gap: 4px; margin-top: 1px; width: 100%; }
+  .pchip .phbar, .pchip .pbar { height: 4px; background: var(--pbar-bg); }
+  .pchip .ability-row { margin-top: 2px; justify-content: center; }
+  .pchip .ability-icon { background: var(--chip-ring); color: var(--text); }
+  .pchip .ability-icon b { color: var(--score); }
+  .pchip .ability-icon.clickable { background: rgba(120,160,230,.28); }
+  .pchip .ability-icon.clickable:hover { background: rgba(120,160,230,.5); }
+  .pchip.active {
+    background: linear-gradient(165deg, color-mix(in srgb, var(--pc) 86%, #fff 14%) 0%, color-mix(in srgb, var(--pc) 70%, #07101f 30%) 100%);
+    border-color: rgba(255,255,255,.85);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 0 5px color-mix(in srgb, var(--pc) 35%, transparent), 0 14px 30px rgba(0,0,0,.35);
+    filter: none;
+    color: #fff;
+  }
+  .pchip.active .turn-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    padding: 2px 6px;
+    background: #fff;
+    color: #0b1220;
+    font-size: 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.3);
+    pointer-events: none;
+  }
+  .pchip.active .pname, .pchip.active .pscore { color: #fff; }
+  .pchip.active .pscore { text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .pchip.active .pstats-label { color: #fff; opacity: .75; }
+  .pchip.active .ability-icon { background: rgba(255,255,255,.22); color: #fff; }
+  .pchip.active .ability-icon b { color: #fff; }
+  .pchip.active .phbar, .pchip.active .pbar { background: rgba(255,255,255,.25); }
+  .pchip.active .pbars .pbar i { background: rgba(255,255,255,.95) !important; }
+  .pchip.bot.active, .pchip.has-ticket.active, .pchip.defended.active, .pchip.ready.active {
+    box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 0 5px color-mix(in srgb, var(--pc) 35%, transparent), 0 14px 30px rgba(0,0,0,.35);
+  }
+  .pchip.clickable-own:hover { transform: translateY(-1px); }
+  .pchip.eliminated { opacity: .4; filter: grayscale(.8); }
+
+  @media (max-width: 900px) {
+    .center { gap: 4px; padding: 7px; }
+    .center .log-panel { padding: 5px 7px; }
+  }
+  @media (max-width: 700px) {
+    .players { gap: 7px; }
+    .pchip { padding: 13px 10px 10px; }
+    .pchip .pavatar { width: 40px; height: 40px; font-size: 17px; }
+    .pchip .pname { font-size: 12px; }
+    .pchip .pscore { font-size: 18px; }
+    .pchip .pscore-goal { font-size: 10px; }
+  }
+
+  /* Панель игроков справа от игрового поля */
+  .game-area > .players {
+    flex: 0 0 260px;
+    width: 260px;
+    height: var(--board-size);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 8px;
+    background: var(--shop-bg);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--shop-ring), 0 8px 20px rgba(0,0,0,.2);
+    transition: background .35s ease, box-shadow .35s ease;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--log-ring) transparent;
+    order: 0;
+  }
+  .game-area > .players::-webkit-scrollbar { width: 4px; }
+  .game-area > .players::-webkit-scrollbar-thumb { background: var(--log-ring); border-radius: 2px; }
+  .game-area > .players .pchip {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    min-height: 132px;
+  }
+  .hud { justify-content: center; }
+  body.fullscreen-mode .game-area > .players { flex: 0 0 300px; width: 300px; }
+
+  @media (max-width: 900px) {
+    .game-area > .players {
+      order: 2;
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 8px;
+      background: var(--shop-bg);
+      border-radius: 14px;
+      box-shadow: 0 0 0 1px var(--shop-ring), 0 8px 20px rgba(0,0,0,.2);
+    }
+    .game-area > .players .pchip {
+      flex: 1 1 160px;
+      width: auto;
+      min-width: 0;
+      max-width: 320px;
+      min-height: 124px;
+    }
+    body.fullscreen-mode .game-area > .players {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
+  .pchip .pbody {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Компактные карточки, чтобы 3–4 игрока помещались без прокрутки */
+  .game-area > .players.many { gap: 6px; overflow-y: hidden; }
+  .game-area > .players.many .pchip {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 9px;
+    text-align: left;
+    overflow: hidden;
+  }
+  .game-area > .players.many .pchip .pavatar {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--chip-ring);
+  }
+  .game-area > .players.many .pchip .pbody { align-items: flex-start; gap: 1px; flex: 1; width: auto; }
+  .game-area > .players.many .pchip .pname-row { justify-content: flex-start; }
+  .game-area > .players.many .pchip .pname { font-size: 11.5px; line-height: 1.15; }
+  .game-area > .players.many .pchip .pbadges { justify-content: flex-start; gap: 2px; }
+  .game-area > .players.many .pchip .pscore { font-size: 16px; line-height: 1; }
+  .game-area > .players.many .pchip .pscore-goal { font-size: 9px; }
+  .game-area > .players.many .pchip .pstats { justify-content: flex-start; }
+  .game-area > .players.many .pchip .php { font-size: 10px; }
+  .game-area > .players.many .pchip .pstats-label { font-size: 8px; }
+  .game-area > .players.many .pchip .pbars { margin-top: 0; }
+  .game-area > .players.many .pchip .phbar,
+  .game-area > .players.many .pchip .pbar { height: 3px; }
+  .game-area > .players.many .pchip .ability-row { margin-top: 0; justify-content: flex-start; }
+  .game-area > .players.many .pchip .ability-icon { font-size: 10px; padding: 0 3px; }
+  .game-area > .players.many .pchip .turn-badge { top: 5px; right: 6px; padding: 1px 4px; font-size: 7px; }
+
+  @media (max-width: 900px) {
+    .game-area > .players.many .pchip {
+      flex: 1 1 160px;
+      min-height: 0;
+      max-width: 320px;
+      height: auto;
+    }
+    .game-area > .players.many .pchip .pavatar { width: 40px; height: 40px; font-size: 17px; }
+    .game-area > .players.many .pchip .pbody { gap: 2px; }
+    .game-area > .players.many .pchip .pname { font-size: 12px; }
+    .game-area > .players.many .pchip .pscore { font-size: 17px; }
+  }
+
+  @media (min-width: 901px) {
+    .game-area > .players { order: 1; }
+    .game-area > .board { order: 2; }
+    .game-area > .shop { order: 3; }
+  }
 </style>
 </head>
 <body>
@@ -771,6 +1049,7 @@
 
 
   <div class="board" id="board"></div>
+  <div class="players" id="playersHud"></div>
   <div class="log-panel" id="logPanel">
     <div class="log-header">
       <span>📜 Журнал <span class="log-count" id="logCount">(0)</span></span>
@@ -781,7 +1060,6 @@
 </div>
 
 <div class="hud">
-  <div class="players" id="playersHud"></div>
   <div class="controls">
     <label>Игра:
       <select id="game">
@@ -1024,6 +1302,8 @@
     <div class="ticket-info" id="ticketInfo"></div>
   `;
   boardEl.appendChild(center);
+  const logPanelEl = document.getElementById("logPanel");
+  if (logPanelEl) center.appendChild(logPanelEl);
 
   const die1El       = center.querySelector("#die1");
   const die2El       = center.querySelector("#die2");
@@ -2670,6 +2950,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function updateHud() {
     closePlayerContextMenu();
     playersHud.innerHTML = "";
+    playersHud.classList.toggle("many", players.length >= 3);
     players.forEach((p, i) => {
       const isHolder = ticketHolder === p;
       const isMe = (netMode === 'guest' && i === netMyIndex);
@@ -2725,16 +3006,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const abilitiesHtml = abilities.length > 0    ? `<div class="ability-row">${abilities.map(a => `<span class="ability-icon${canClickAbilities ? ' clickable' : ''}" data-ability="${a.id}" title="${a.title}${canClickAbilities ? ' — кликните для активации' : ''}">${a.emoji}${a.count > 1 ? '<b>×'+a.count+'</b>' : ''}</span>`).join('')}</div>`
         : '';
 
+      const badgesHtml = `${teamBadge}${skipBadge}${anchorBadge}${negTrendBadge}${policeBadge}${wantedBadge}${virusBadge}${immuneBadge}${upgBadge}`;
+      const avatarText = p.isBot ? "🤖" : (p.name || "?").trim().charAt(0).toUpperCase();
       chip.innerHTML = `
         ${isActive ? '<span class="turn-badge">▶ ХОД</span>' : ''}
-        <span class="dot" style="background:${p.color}"></span>
-        <div class="pinfo">
-          <div class="ptop">
+        <span class="dot pavatar" style="background:${p.color}">${avatarText}</span>
+        <div class="pbody">
+          <div class="pname-row">
             <span class="pname">${meIcon}${ticketIcon}${p.isBot ? "🤖 " : ""}${p.name}${p.eliminated ? " ✖" : ""}${sapperIcon ? " " + sapperIcon : ""}${defenseIcon ? " " + defenseIcon : ""}</span>
-            ${teamBadge}${skipBadge}${anchorBadge}${negTrendBadge}${policeBadge}${wantedBadge}${virusBadge}${immuneBadge}${upgBadge}
-            <span class="php" style="color:${p.eliminated ? "#888" : hpColor(p.hp, p.maxHp)}">${p.hp}</span>
-            <span class="pscore">★ ${fmt(p.score)}<span style="opacity:.5">/${fmt(ticketPrice)}</span></span>
           </div>
+          ${badgesHtml ? `<div class="pbadges">${badgesHtml}</div>` : ''}
+          <div class="pscore">★ ${fmt(p.score)}<span class="pscore-goal">/${fmt(ticketPrice)}</span></div>
+          <div class="pstats"><span class="php" style="color:${p.eliminated ? "#999" : hpColor(p.hp, p.maxHp)}">${p.hp}</span><span class="pstats-label">HP</span></div>
           <div class="pbars">
             <span class="phbar"><i style="width:${hpPct}%;background:${hpColor(p.hp, p.maxHp)}"></i></span>
             <span class="pbar"><i style="width:${progPct}%;background:${p.color}"></i></span>
