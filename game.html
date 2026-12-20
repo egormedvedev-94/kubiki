@@ -7027,4 +7027,454 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (teamsAlive.size <= 1) { checkGameOverAfterElimination(); return; }
     } else if (alive.length <= 1) { checkGameOverAfterElimination(); return; }
 
-    const justPlayed = players
+    const justPlayed = players[current];
+    if (justPlayed && !justPlayed.eliminated && justPlayed.blockedTurns > 0) {
+      justPlayed.blockedTurns--;
+      if (justPlayed.blockedTurns === 0) logEvent(`✅ Блокировка ${pName(justPlayed)} истекла`, 'success');
+    }
+
+    do { current = (current + 1) % players.length; } while (players[current].eliminated);
+
+    let skipGuard = 0;
+    while (players[current] && (players[current].frozen || players[current].skipNextTurn) && skipGuard++ < players.length) {
+      const skippedPlayer = players[current];
+      const wasFrozen = !!skippedPlayer.frozen;
+      const policeSkip = !!skippedPlayer.skipNextTurn;
+      skippedPlayer.frozen = false;
+      skippedPlayer.skipNextTurn = false;
+      updateHud(); updatePieces();
+      if (wasFrozen && policeSkip) {
+        logEvent(`❄️🚔 ${pName(skippedPlayer)}: заморозка и полиция — пропуск хода`, 'warning');
+      } else if (wasFrozen) {
+        logEvent(`❄️ ${pName(skippedPlayer)} заморожен — пропуск хода`, 'warning');
+      } else {
+        logEvent(`🚔 ${pName(skippedPlayer)} пропускает ход (полиция)`, 'warning');
+      }
+      await sleep(1500);
+      do { current = (current + 1) % players.length; } while (players[current].eliminated);
+    }
+
+    await processVirusAtTurnStart(players[current]);
+
+    busy = false;
+    updateHud();
+    logEvent(`Ход: ${pName(players[current])}`, 'system');
+    if (players[current].isBot && netMode !== 'guest') scheduleBotTurn();
+    else if (netMode === 'guest' && current === netMyIndex) { rollBtn.disabled = false; setStatus(); }
+    else if (netMode !== 'guest') { rollBtn.disabled = false; setStatus(); }
+    else { rollBtn.disabled = true; setStatus(); }
+
+    if (netMode === 'host') {
+      updateHud();
+      setTimeout(() => broadcastState(), 100);
+    }
+  }
+
+  async function scheduleBotTurn() {
+    if (gameOver || busy || netMode === 'guest') return;
+    const bot = players[current];
+    if (!bot || !bot.isBot || bot.eliminated) return;
+
+    const gen = generation;
+    busy = true; rollBtn.disabled = true;
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton();
+    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); 
+    updateShopBalance();
+    setStatus(`🤖 ${bot.name} думает…`);
+
+    setTimeout(async () => {
+      if (gen !== generation || gameOver) return;
+      if (bot.blockedTurns > 0) { busy = false; doRoll(); return; }
+      if (bot.inPolice && bot.wanted > 0) { busy = false; doRoll(); return; }
+
+      // === Использование накопленного ===
+      if (bot.medkitCount > 0 && bot.hp <= 50) { useMedkitFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
+      if (bot.antivirusCount > 0 && bot.virusImmunityTurns === 0 && Math.random() < 0.7) { useAntivirusFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
+      if (bot.blockCount > 0 && Math.random() < 0.55) { const u = await botUseBlock(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
+      if (bot.freezeCount > 0 && Math.random() < 0.6) { const u = await botUseFreeze(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
+      if (bot.hasReturn && Math.random() < 0.5) { const u = await botUseReturn(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
+      if (bot.virusCount > 0 && Math.random() < 0.45) {
+        const opponents = players.filter(x => !x.eliminated && x !== bot && x.virusImmunityTurns === 0);
+        if (opponents.length > 0) {
+          const target = opponents.find(x => x === ticketHolder) || opponents[Math.floor(Math.random() * opponents.length)];
+          bot.virusCount--;
+          await applyVirus(bot, target);
+          await sleep(400);
+          if (gen !== generation || gameOver) return;
+        }
+      }
+      if (bot.preciseStepCount > 0 && Math.random() < 0.4) {
+        bot.preciseStepCount--;
+        const steps = 1 + Math.floor(Math.random() * 3);
+        busy = true;
+        const result = await executePreciseStep(bot, steps);
+        if (result !== 'ok') return;
+        if (gen !== generation || gameOver) return;
+      }
+
+      // === Покупки ===
+      if (!bot.hasDefense && canBuyDefenseFor(bot)) {
+        const priority = (bot.score > ticketPrice * 0.8 || ticketHolder === bot) ? 0.35 : 0.15;
+        if (Math.random() < priority) { buyDefenseFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
+      }
+      if (!newsAnchor && canBuyNewsAnchorFor(bot) && Math.random() < 0.2) { buyNewsAnchorFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (bot.medkitCount === 0 && canBuyMedkitFor(bot) && bot.hp <= 60 && Math.random() < 0.6) { buyMedkitFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (bot.blockCount === 0 && canBuyBlockFor(bot) && Math.random() < 0.15) { buyBlockFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (bot.freezeCount === 0 && canBuyFreezeFor(bot) && Math.random() < 0.2) { buyFreezeFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (!bot.hasReturn && canBuyReturnFor(bot) && Math.random() < 0.2) { buyReturnFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (!bot.hasSapper && canBuySapperFor(bot) && Math.random() < 0.25) { buySapperFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if (bot.preciseStepCount === 0 && canBuyPreciseStepFor(bot) && Math.random() < 0.15) { buyPreciseStepFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if (bot.virusCount === 0 && canBuyVirusFor(bot) && Math.random() < 0.15) { buyVirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if (bot.antivirusCount === 0 && canBuyAntivirusFor(bot) && Math.random() < 0.2) { buyAntivirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (Math.random() < 0.35 && bot.score >= mineCost()) {
+        const valid = [...getValidMineCells(bot)];
+        if (valid.length > 0) {
+          const idx = valid[Math.floor(Math.random() * valid.length)];
+          if (bot.mineCount > 0) {
+            if (placeMineAt(bot, idx, false)) {
+              setStatus(`🤖 ${bot.name} поставил мину`);
+              updateHud();
+              await sleep(700);
+              if (gen !== generation || gameOver) return;
+            }
+          } else if (canBuyMineFor(bot)) {
+            buyMineFor(bot);
+            await sleep(200);
+            if (placeMineAt(bot, idx, false)) {
+              setStatus(`🤖 ${bot.name} поставил мину`);
+              updateHud();
+              await sleep(700);
+              if (gen !== generation || gameOver) return;
+            }
+          }
+        }
+      }
+      busy = false;
+      doRoll();
+    }, 900);
+  }
+
+  async function botUseBlock(bot) {
+    const opponents = players.filter(x => !x.eliminated && x !== bot && x.blockedTurns === 0);
+    if (opponents.length === 0) return false;
+    let target = opponents.find(x => x === ticketHolder);
+    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    bot.blockCount--;
+    const applied = await executeBlock(bot, target);
+    updateHud();
+    return applied;
+  }
+  async function botUseFreeze(bot) {
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.frozen && !x.inPolice);
+    if (opponents.length === 0) return false;
+    let target = opponents.find(x => x === ticketHolder);
+    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    bot.freezeCount--;
+    await executeFreeze(bot, target);
+    updateHud();
+    return true;
+  }
+  async function botUseReturn(bot) {
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.inPolice);
+    if (opponents.length === 0) return false;
+    let target = opponents.find(x => x === ticketHolder);
+    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    bot.hasReturn = false;
+    await executeReturn(bot, target);
+    updateHud();
+    return true;
+  }
+  function botSapperChoice() {
+    const r = Math.random();
+    if (r < 0.55) return "reconfigure";
+    if (r < 0.85) return "defuse";
+    return "leave";
+  }
+
+  async function doRoll() {
+    if (busy || gameOver) return;
+    if (netMode === 'guest') {
+      if (current !== netMyIndex || netApplyingState) return;
+      sendGuestAction('roll');
+      return;
+    }
+
+    exitMineTargeting(); exitReturnTargeting(); exitFreezeTargeting(); exitBlockTargeting(); exitVirusTargeting();
+    const p = players[current];
+    if (!p || p.eliminated) return;
+
+    busy = true; rollBtn.disabled = true;
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton();
+    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+
+    let d1, d2, total;
+    let skipRollAnimation = false;
+    const pre = p.isBot ? "🤖 " : "";
+
+    if (p.pos === POLICE_IDX && p.wanted > 0 && !p.inPolice) {
+      p.inPolice = true;
+      spendNewsAnchorOnPolice(p);
+      updateHud(); updatePieces();
+      logEvent(`🚔 ${pName(p)} в полиции`, 'danger');
+    }
+
+    if (p.inPolice && p.wanted > 0) {
+      const escapeResult = await handlePoliceEscape(p);
+      if (escapeResult === "stuck") { busy = false; await endTurn(); return; }
+      else if (escapeResult === "paid") { /* continue */ }
+      else { d1 = escapeResult.d1; d2 = escapeResult.d2; total = d1 + d2; skipRollAnimation = true; }
+    }
+
+    if (!skipRollAnimation) {
+      const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
+      await sleep(650);
+      clearInterval(animId);
+      d1 = rnd6(); d2 = rnd6();
+      renderDie(die1El, d1); renderDie(die2El, d2);
+      total = d1 + d2;
+      setStatus(`${pre}${p.name}: ${d1} + ${d2} = <b>${total}</b>`);
+      logEvent(`🎲 ${pName(p)}: ${d1} + ${d2} = <b>${total}</b>`, 'info');
+      await sleep(280);
+    }
+
+    const moveResult = await movePlayer(p, total);
+    const result = await processLanding(p, moveResult.stoppedAtFinish, moveResult.passedStart);
+
+    if (result === 'win') return;
+    if (result === 'eliminated' || result === 'stolen') { await endTurn(); return; }
+
+       if (p._pendingExtraRoll) {
+      p._pendingExtraRoll = false;
+      busy = false;
+      updateHud();
+      rollBtn.disabled = false;
+      logEvent(`🎲 ${pName(p)}: доп. бросок (Дублёр)`, 'warning');
+      if (p.isBot && netMode !== 'guest') {
+        setTimeout(() => doRoll(), 500);
+      }
+      return;
+    }
+
+    await endTurn();
+  }
+
+  rollBtn.addEventListener("click", () => {
+    if (netMode === 'guest') {
+      if (current !== netMyIndex || netApplyingState) return;
+      sendGuestAction('roll');
+      return;
+    }
+    doRoll();
+  });
+  buyBtn.addEventListener("click", () => {
+    if (netMode === 'guest') {
+      if (current !== netMyIndex || netApplyingState) return;
+      if (!canBuyTicket()) return;
+      sendGuestAction('buyTicket');
+      return;
+    }
+    if (canBuyTicket()) buyTicketFor(players[current]);
+  });
+
+  // === Обработчики кнопок магазина — теперь только ПОКУПКА ===
+  mineBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (netMode === 'guest') { sendGuestAction('buyMine'); return; }
+    buyMineFor(p);
+  });
+  sapperBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot || p.hasSapper) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (netMode === 'guest') { sendGuestAction('buySapper'); return; }
+    if (canBuySapperFor(p)) buySapperFor(p);
+  });
+  medkitBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.medkitCount > 0) {
+      if (p.hp >= (p.maxHp || MAX_HP)) { setStatus('HP уже максимальное'); return; }
+      if (netMode === 'guest') { sendGuestAction('useMedkit'); return; }
+      useMedkitFor(p);
+      return;
+    }
+    if (netMode === 'guest') { sendGuestAction('buyMedkit'); return; }
+    buyMedkitFor(p);
+  });
+  returnBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.hasReturn) { enterReturnTargeting(); return; }
+    if (netMode === 'guest') { sendGuestAction('buyReturn'); return; }
+    if (canBuyReturnFor(p)) buyReturnFor(p);
+  });
+  freezeBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.freezeCount > 0) { enterFreezeTargeting(); return; }
+    if (netMode === 'guest') { sendGuestAction('buyFreeze'); return; }
+    buyFreezeFor(p);
+  });
+  blockBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.blockCount > 0) { enterBlockTargeting(); return; }
+    if (netMode === 'guest') { sendGuestAction('buyBlock'); return; }
+    buyBlockFor(p);
+  });
+  defenseBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot || p.hasDefense) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (netMode === 'guest') { sendGuestAction('buyDefense'); return; }
+    if (canBuyDefenseFor(p)) buyDefenseFor(p);
+  });
+  virusBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.virusCount > 0) { enterVirusTargeting(); return; }
+    if (netMode === 'guest') { sendGuestAction('buyVirus'); return; }
+    buyVirusFor(p);
+  });
+  antivirusBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.antivirusCount > 0) {
+      if (p.virusImmunityTurns >= ANTIVIRUS_MAX_UPGRADE) { setStatus('Антивирус уже на максимуме'); return; }
+      if (netMode === 'guest') { sendGuestAction('useAntivirus'); return; }
+      useAntivirusFor(p);
+      return;
+    }
+    if (netMode === 'guest') { sendGuestAction('buyAntivirus'); return; }
+    buyAntivirusFor(p);
+  });
+  puppetBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.puppetCount > 0) { enterPuppetTargeting(); return; }
+    if (netMode === 'guest') { sendGuestAction('buyPuppet'); return; }
+    buyPuppetFor(p);
+  });
+  newsAnchorBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (netMode === 'guest') { sendGuestAction('buyNewsAnchor'); return; }
+    buyNewsAnchorFor(p);
+  });
+  preciseStepBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (netMode === 'guest') { sendGuestAction('buyPreciseStep'); return; }
+    buyPreciseStepFor(p);
+  });
+
+  if (onlineChatSendBtn) onlineChatSendBtn.addEventListener("click", sendOnlineChatMessage);
+  if (onlineChatInput) {
+    onlineChatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendOnlineChatMessage(); }
+      e.stopPropagation();
+    });
+  }
+  if (onlineChatCollapseBtn) {
+    onlineChatCollapseBtn.addEventListener("click", () => {
+      onlineChatPanel.classList.toggle("collapsed");
+      onlineChatCollapseBtn.textContent = onlineChatPanel.classList.contains("collapsed") ? "▴" : "▾";
+    });
+  }
+  if (voiceToggleBtn) voiceToggleBtn.addEventListener("click", toggleVoiceChat);
+  if (voiceSoundBtn) voiceSoundBtn.addEventListener("click", toggleVoiceSound);
+
+  if (rulesBtn) rulesBtn.addEventListener("click", showRulesModal);
+
+  onlineBtn.addEventListener("click", () => {
+    if (netMode !== 'local') {
+      if (confirm("Вы в онлайн-режиме. Выйти и вернуться к локальной игре?")) {
+        if (netPeer) { netPeer.destroy(); netPeer = null; }
+        netMode = 'local';
+        netGuestConns = [];
+        netHostConn = null;
+        netMyIndex = -1;
+        netStatusEl.classList.remove('active');
+        resetOnlineChatAndVoice();
+        init(gameSel.value);
+      }
+      return;
+    }
+    showOnlineModal();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    if (netMode !== 'local') {
+      if (!confirm("Сбросить игру? Гости будут отключены.")) return;
+      if (netPeer) { netPeer.destroy(); netPeer = null; }
+      netMode = 'local';
+      netGuestConns = [];
+      netHostConn = null;
+      netMyIndex = -1;
+      netStatusEl.classList.remove('active');
+      resetOnlineChatAndVoice();
+    }
+    init(gameSel.value);
+  });
+  gameSel.addEventListener("change", () => {
+    if (netMode !== 'local') return;
+    init(gameSel.value);
+  });
+  ticketSel.addEventListener("change", () => {
+    if (netMode !== 'local') return;
+    init(gameSel.value);
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.target && e.target.matches && e.target.matches("input, select, textarea")) return;
+    if (e.code === "Escape") {
+    if (targetingTeleport) { return; }
+       if (targetingMine) { exitMineTargeting(); return; }
+      if (targetingReturn) { exitReturnTargeting(); return; }
+      if (targetingFreeze) { exitFreezeTargeting(); return; }
+      if (targetingBlock) { exitBlockTargeting(); return; }
+      if (targetingVirus) { exitVirusTargeting(); return; }
+      if (targetingPuppet) { exitPuppetTargeting(); return; }
+    }
+    if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (e.target.matches("input, select, textarea")) return;
+      e.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+    if (e.code === "Space") {
+      if (targetingTeleport) { e.preventDefault(); return; }
+      if (targetingMine) { exitMineTargeting(); return; }
+      if (targetingReturn) { exitReturnTargeting(); return; }
+      if (targetingFreeze) { exitFreezeTargeting(); return; }
+      if (targetingBlock) { exitBlockTargeting(); return; }
+      if (targetingVirus) { exitVirusTargeting(); return; }
+      if (targetingPuppet) { exitPuppetTargeting(); return; }
+      e.preventDefault();
+      if (netMode === 'guest') {
+        if (current !== netMyIndex || netApplyingState) return;
+        sendGuestAction('roll');
+        return;
+      }
+      doRoll();
+    }
+  });
+
+applyTheme(loadTheme()); 
+init(gameSel.value); 
+})();
+</script>
+</body>
+</html>
