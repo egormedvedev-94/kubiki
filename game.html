@@ -1626,6 +1626,23 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   /* ==================== ONLINE UI ==================== */
+  const PEER_CONNECT_OPTIONS = {
+    host: "0.peerjs.com",
+    port: 443,
+    path: "/",
+    secure: true,
+    key: "peerjs",
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: "stun:stun.cloudflare.com:3478" },
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:global.stun.twilio.com:3478" }
+      ]
+    }
+  };
+  const PEER_RETRYABLE_ERRORS = new Set(["server-error", "network", "socket-error", "socket-closed", "disconnected", "timeout"]);
+
   function showOnlineModal() {
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
@@ -1710,27 +1727,29 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const teamCheckbox = overlay.querySelector("#teamModeCheckbox");
     teamCheckbox.addEventListener("change", updateLobbyList);
 
-    try {
-      netPeer = new Peer("race-" + netRoomCode, { debug: 0 });
-    } catch (err) {
-      alert("Ошибка создания Peer: " + err.message);
-      netMode = 'local';
-      overlay.remove();
+    let hostClosed = false;
+    let hostAttempts = 0;
+    let hostRetryTimer = null;
+    const hostMaxAttempts = 4;
+    const roomCodeDisplay = overlay.querySelector("#roomCodeDisplay");
+
+    const destroyHostPeer = () => {
+      const oldPeer = netPeer;
+      netPeer = null;
+      if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+    };
+
+    const closeHostLobby = () => {
+      hostClosed = true;
+      if (hostRetryTimer) { clearTimeout(hostRetryTimer); hostRetryTimer = null; }
+      destroyHostPeer();
+      netGuestConns = [];
+      netStatusEl.classList.remove('active');
       resetOnlineChatAndVoice();
-      return;
-    }
+    };
 
-    setupVoicePeerHandlers();
-    netPeer.on('open', () => { broadcastRoster(); updateLobbyList(); updateOnlineChatStatus(); });
-
-    netPeer.on('error', (err) => {
-      console.error("Peer error:", err);
-      if (err.type === 'unavailable-id') alert("Код комнаты уже занят. Попробуйте ещё раз.");
-      else if (err.type === 'peer-unavailable') { /* ignore */ }
-      else alert("Ошибка соединения: " + (err.message || err.type));
-    });
-
-    netPeer.on('connection', (conn) => {
+    const handleHostConnection = (conn) => {
+      if (hostClosed) { try { conn.close(); } catch (e) {} return; }
       if (netGuestConns.length >= 3) {
         conn.on('open', () => {
           try { conn.send({ type: 'room_full' }); } catch (e) {}
@@ -1755,24 +1774,82 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
       });
       conn.on('error', (err) => console.warn("Conn error:", err));
-    });
+    };
+
+    const handleHostPeerError = (err) => {
+      console.error("Peer error:", err);
+      if (hostClosed) return;
+      if (err && err.type === 'peer-unavailable') return;
+      if (err && err.type === 'unavailable-id' && hostAttempts < hostMaxAttempts - 1) {
+        hostAttempts++;
+        netRoomCode = generateRoomCode();
+        if (roomCodeDisplay) roomCodeDisplay.textContent = netRoomCode;
+        netStatusTextEl.textContent = `Хост · новый код…`;
+        destroyHostPeer();
+        hostRetryTimer = setTimeout(() => { if (!hostClosed) createHostPeer(); }, 800);
+        return;
+      }
+      const retryable = !err || !err.type || PEER_RETRYABLE_ERRORS.has(err.type);
+      if (retryable && hostAttempts < hostMaxAttempts - 1) {
+        hostAttempts++;
+        netStatusTextEl.textContent = `Хост · переподключение (${hostAttempts + 1}/${hostMaxAttempts})…`;
+        destroyHostPeer();
+        netGuestConns = [];
+        hostRetryTimer = setTimeout(() => { if (!hostClosed) createHostPeer(); }, 1000 * hostAttempts);
+        return;
+      }
+      alert("Не удалось подключиться к серверу комнат" + (err && err.type ? ` (${err.type})` : "") + ". Проверьте интернет и попробуйте снова.");
+      closeHostLobby();
+      netMode = 'local';
+      overlay.remove();
+    };
+
+    function createHostPeer() {
+      if (hostClosed) return;
+      destroyHostPeer();
+      let peer;
+      try {
+        peer = new Peer("race-" + netRoomCode, PEER_CONNECT_OPTIONS);
+      } catch (err) {
+        handleHostPeerError(err);
+        return;
+      }
+      netPeer = peer;
+      setupVoicePeerHandlers();
+      peer.on('open', () => {
+        if (hostClosed || netPeer !== peer) return;
+        hostAttempts = 0;
+        netStatusEl.classList.add('active');
+        netStatusTextEl.textContent = `Хост · ${netRoomCode}`;
+        broadcastRoster(); updateLobbyList(); updateOnlineChatStatus();
+      });
+      peer.on('error', (err) => {
+        if (hostClosed || netPeer !== peer) return;
+        handleHostPeerError(err);
+      });
+      peer.on('connection', (conn) => {
+        if (hostClosed || netPeer !== peer) { try { conn.close(); } catch (e) {} return; }
+        handleHostConnection(conn);
+      });
+    }
+
+    createHostPeer();
 
     overlay.querySelector("#cancelHostBtn").addEventListener("click", () => {
       overlay.remove();
-      if (netPeer) { netPeer.destroy(); netPeer = null; }
+      closeHostLobby();
       netMode = 'local';
-      netGuestConns = [];
-      netStatusEl.classList.remove('active');
-      resetOnlineChatAndVoice();
     });
 
     overlay.querySelector("#startOnlineBtn").addEventListener("click", () => {
+      hostClosed = true;
+      if (hostRetryTimer) { clearTimeout(hostRetryTimer); hostRetryTimer = null; }
       overlay.remove();
       startOnlineGame(teamCheckbox.checked);
     });
 
     netStatusEl.classList.add('active');
-    netStatusTextEl.textContent = `Хост · ${netRoomCode}`;
+    netStatusTextEl.textContent = `Хост · подключение…`;
   }
 
   function updateLobbyList() {
@@ -1835,58 +1912,132 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       netNickname = nick;
       netRoomCode = code;
 
-      try { netPeer = new Peer({ debug: 0 }); }
-      catch (err) { alert("Ошибка Peer: " + err.message); netMode = 'local'; resetOnlineChatAndVoice(); resolve(false); return; }
-      setupVoicePeerHandlers();
-
+      const maxAttempts = 4;
+      let attempt = 0;
+      let settled = false;
       let connected = false;
+      let retryTimer = null;
+      let overallTimer = null;
 
-      netPeer.on('open', () => {
-        netHostConn = netPeer.connect("race-" + code, { reliable: true });
-
-        netHostConn.on('open', () => {
-          connected = true;
-          netHostConn.send({ type: 'join', nickname: nick });
-          netStatusEl.classList.add('active');
-          netStatusTextEl.textContent = `Гость · ${code}`;
-        });
-
-        netHostConn.on('data', (data) => handleHostMessage(data));
-
-        netHostConn.on('close', () => {
-          if (!gameOver) {
-            alert("Соединение с хостом потеряно");
-            netStatusEl.classList.remove('active');
-            netMode = 'local';
-          }
-          resetOnlineChatAndVoice();
-        });
-
-        netHostConn.on('error', (err) => console.warn("HostConn error:", err));
-      });
-
-      netPeer.on('error', (err) => {
-        console.error("Peer error:", err);
-        if (err.type === 'peer-unavailable') alert("Комната не найдена или хост отключён.");
-        else alert("Ошибка: " + (err.message || err.type));
-        netStatusEl.classList.remove('active');
-        netMode = 'local';
-        resetOnlineChatAndVoice();
-        resolve(false);
-      });
-
-      setTimeout(() => {
-        if (!connected && netMode === 'guest') {
-          netStatusEl.classList.remove('active');
-          netMode = 'local';
-          if (netPeer) netPeer.destroy();
+      const cleanupJoin = (success) => {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        if (overallTimer) { clearTimeout(overallTimer); overallTimer = null; }
+        if (!success) {
+          const oldPeer = netPeer;
           netPeer = null;
+          if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+          const oldConn = netHostConn;
+          netHostConn = null;
+          if (oldConn) { try { oldConn.close(); } catch (e) {} }
+          netMode = 'local';
+          netStatusEl.classList.remove('active');
+          netStatusTextEl.textContent = 'Онлайн';
           resetOnlineChatAndVoice();
-          resolve(false);
         }
-      }, 10000);
+        if (!settled) { settled = true; resolve(success); }
+      };
 
-      setTimeout(() => resolve(connected), 2000);
+      const scheduleGuestRetry = (delay) => {
+        const oldPeer = netPeer;
+        netPeer = null;
+        if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+        const oldConn = netHostConn;
+        netHostConn = null;
+        if (oldConn) { try { oldConn.close(); } catch (e) {} }
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          if (netMode === 'guest' && !connected) createGuestPeer();
+        }, delay);
+      };
+
+      const failGuestJoin = (err) => {
+        if (connected || netMode !== 'guest' || retryTimer) return;
+        const type = err && err.type ? err.type : "";
+        if (type === 'peer-unavailable') {
+          if (attempt < maxAttempts - 1) {
+            attempt++;
+            netStatusTextEl.textContent = `Гость · ожидание комнаты (${attempt + 1}/${maxAttempts})…`;
+            scheduleGuestRetry(1400);
+            return;
+          }
+          alert("Комната не найдена или хост отключён.");
+          cleanupJoin(false);
+          return;
+        }
+        const retryable = !type || PEER_RETRYABLE_ERRORS.has(type);
+        if (retryable && attempt < maxAttempts - 1) {
+          attempt++;
+          netStatusTextEl.textContent = `Гость · подключение к серверу (${attempt + 1}/${maxAttempts})…`;
+          scheduleGuestRetry(1000 * attempt);
+          return;
+        }
+        if (retryable) alert("Не удалось подключиться к серверу комнат. Проверьте интернет и попробуйте снова.");
+        else alert("Ошибка подключения" + (err && err.message ? ": " + err.message : type ? ": " + type : "."));
+        cleanupJoin(false);
+      };
+
+      function createGuestPeer() {
+        if (netMode !== 'guest' || connected) return;
+        let peer;
+        try {
+          peer = new Peer(PEER_CONNECT_OPTIONS);
+        } catch (err) {
+          failGuestJoin(err);
+          return;
+        }
+        netPeer = peer;
+        setupVoicePeerHandlers();
+
+        peer.on('open', () => {
+          if (netPeer !== peer || netMode !== 'guest' || connected) return;
+          const conn = peer.connect("race-" + code, { reliable: true });
+          netHostConn = conn;
+
+          conn.on('open', () => {
+            if (netPeer !== peer || netHostConn !== conn) return;
+            connected = true;
+            if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (overallTimer) { clearTimeout(overallTimer); overallTimer = null; }
+            conn.send({ type: 'join', nickname: nick });
+            netStatusEl.classList.add('active');
+            netStatusTextEl.textContent = `Гость · ${code}`;
+            if (!settled) { settled = true; resolve(true); }
+          });
+
+          conn.on('data', (data) => handleHostMessage(data));
+
+          conn.on('close', () => {
+            if (netHostConn !== conn || !connected) return;
+            connected = false;
+            if (!gameOver) {
+              alert("Соединение с хостом потеряно");
+              netStatusEl.classList.remove('active');
+              netMode = 'local';
+              netHostConn = null;
+              resetOnlineChatAndVoice();
+            }
+          });
+
+          conn.on('error', (err) => {
+            console.warn("HostConn error:", err);
+            if (!connected) failGuestJoin(err);
+          });
+        });
+
+        peer.on('error', (err) => {
+          if (netPeer !== peer || netMode !== 'guest' || connected) return;
+          failGuestJoin(err);
+        });
+      }
+
+      overallTimer = setTimeout(() => {
+        if (!connected && netMode === 'guest') {
+          alert("Не удалось подключиться. Проверьте код комнаты и интернет.");
+          cleanupJoin(false);
+        }
+      }, 30000);
+
+      createGuestPeer();
     });
   }
 
