@@ -857,7 +857,7 @@
   const DEFENSE_CODE_MAX = 6;
   const POLICE_FINE_PER_STAR = 500;
   const POLICE_REWARD_PER_STAR = 500;
-  const MYSTERY_SPAWN_EVERY = 8;
+  const NEWS_RESET_EVERY = 8;
   const LOG_MAX_ENTRIES = 200;
   const NEWS_ANCHOR_LAPS = 2;
   const MINE_BLAST_RADIUS = 2;
@@ -1105,7 +1105,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   let newsAnchor = null;
   let newsAnchorLapsLeft = 0;
   const mines        = new Map();
-  const mysteryItems = new Map();
 
   let teamMode = false;
   let playerTeams = [];
@@ -1892,7 +1891,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       newsAnchorIdx: newsAnchor ? players.indexOf(newsAnchor) : -1,
       newsAnchorLapsLeft,
       mines: Array.from(mines.entries()).map(([idx, owner]) => [idx, players.indexOf(owner)]),
-      mysteryKeys: Array.from(mysteryItems.keys()),
  teleportOwnerIdx: teleportOwner ? players.indexOf(teleportOwner) : -1,
       teleportOptions: targetingTeleport ? teleportOptions.slice() : []
     };
@@ -1974,13 +1972,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       if (!owner) return;
       mines.set(idx, owner);
       renderMineMarker(idx, owner);
-    });
-
-    cellEls.forEach(c => { if (c) c.classList.remove("mystery"); });
-    mysteryItems.clear();
-    (state.mysteryKeys || []).forEach(idx => {
-      if (cellEls[idx]) cellEls[idx].classList.add("mystery");
-      mysteryItems.set(idx, MYSTERY_POOL[0]);
     });
 
        updatePieces();
@@ -2484,40 +2475,12 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return true;
   }
 
-  function spawnMysteryItem() {
-    if (mysteryItems.size > 0) {
-      for (const idx of Array.from(mysteryItems.keys())) removeMysteryMarker(idx);
-      mysteryItems.clear();
-      logEvent(`✨ Загадочный предмет исчез, так как его не подобрали`, 'system');
-    }
-    const candidates = [];
-    for (let i = 1; i < FINISH_IDX; i++) {
-      if (i === INFLUENCE_IDX || i === POLICE_IDX || i === NEWS_IDX || i === WHEEL_IDX || i === BANK_IDX) continue;
-      if (mines.has(i)) continue;
-      if (players.some(x => !x.eliminated && ((x.pos % PERIM) + PERIM) % PERIM === i)) continue;
-      candidates.push(i);
-    }
-    if (candidates.length === 0) return;
-    const idx = candidates[Math.floor(Math.random() * candidates.length)];
-    const item = MYSTERY_POOL[Math.floor(Math.random() * MYSTERY_POOL.length)];
-    mysteryItems.set(idx, item);
-    if (cellEls[idx]) cellEls[idx].classList.add("mystery");
-    pulseCell(idx);
-    logEvent(`✨ На клетке <b>${idx}</b> появился новый загадочный предмет`, 'system');
-  }
-
-  function removeMysteryMarker(idx) {
-    const cell = cellEls[idx];
-    if (cell) cell.classList.remove("mystery");
-  }
-
   function bumpTurnCounter() {
     turnCounter++;
-    if (turnCounter >= MYSTERY_SPAWN_EVERY) {
-     turnCounter = 0;
-    newsInflationLevel = 0;
-    newsCrisisLevel = 0;
-    mysteryItems.clear();
+    if (turnCounter >= NEWS_RESET_EVERY) {
+      turnCounter = 0;
+      newsInflationLevel = 0;
+      newsCrisisLevel = 0;
     }
   }
 
@@ -2736,6 +2699,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const progPct = Math.min(100, p.score / ticketPrice * 100);
       const ticketIcon = isHolder ? "🎫 " : "";
       const meIcon = isMe ? "⭐ " : "";
+      const sapperIcon = p.hasSapper ? '<span class="sapper-icon" title="Сапёр">🛠️</span>' : "";
+      const defenseIcon = p.hasDefense
+        ? `<span class="defense-icon" title="Защита ×${p.defenseCount || 1}">🛡️</span>` + ((p.defenseCount || 1) > 1 ? `<span style="font-size:9px;font-weight:800;color:#22c55e;margin-left:1px">×${p.defenseCount}</span>` : '')
+        : "";
       const wantedBadge = p.wanted > 0 ? `<span class="wanted-badge">${"🚨".repeat(p.wanted)}</span>` : "";
       const policeBadge = p.inPolice ? `<span class="police-badge">🚔</span>` : "";
       const skipBadge = p.skipNextTurn ? `<span class="skip-badge" title="Пропуск следующего хода (полиция)">⏭</span>` : "";
@@ -2763,7 +2730,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         <span class="dot" style="background:${p.color}"></span>
         <div class="pinfo">
           <div class="ptop">
-            <span class="pname">${meIcon}${ticketIcon}${p.isBot ? "🤖 " : ""}${p.name}${p.eliminated ? " ✖" : ""}</span>
+            <span class="pname">${meIcon}${ticketIcon}${p.isBot ? "🤖 " : ""}${p.name}${p.eliminated ? " ✖" : ""}${sapperIcon ? " " + sapperIcon : ""}${defenseIcon ? " " + defenseIcon : ""}</span>
             ${teamBadge}${skipBadge}${anchorBadge}${negTrendBadge}${policeBadge}${wantedBadge}${virusBadge}${immuneBadge}${upgBadge}
             <span class="php" style="color:${p.eliminated ? "#888" : hpColor(p.hp, p.maxHp)}">${p.hp}</span>
             <span class="pscore">★ ${fmt(p.score)}<span style="opacity:.5">/${fmt(ticketPrice)}</span></span>
@@ -2939,8 +2906,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function updateTicketInfo() {
     let holderStr = "никто";
     if (ticketHolder) holderStr = `<b style="color:${ticketHolder.color}">${ticketHolder.isBot ? "🤖 " : ""}${ticketHolder.name}</b>`;
-    const turnsUntilMystery = MYSTERY_SPAWN_EVERY - turnCounter;
-    ticketInfoEl.innerHTML = `🎫 Билет: <b>${fmt(ticketPrice)}</b> ★ · Держит: ${holderStr} · ✨ Предмет через ${turnsUntilMystery} х.`;
+    ticketInfoEl.innerHTML = `🎫 Билет: <b>${fmt(ticketPrice)}</b> ★ · Держит: ${holderStr}`;
   }
 
   function getValidMineCells(placer) {
@@ -4817,13 +4783,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       }
     }
 
-    if (!stoppedAtFinish && mysteryItems.has(cellIdx)) {
-      const item = mysteryItems.get(cellIdx);
-      mysteryItems.delete(cellIdx);
-      removeMysteryMarker(cellIdx);
-      const result = await applyMysteryItem(p, item);
-      if (result === 'eliminated' || gameOver) return 'eliminated';
-    }
     // Кража билета возможна только через способность «🎭 Марионетка».
 
     if (!stoppedAtFinish && p.virusTurns > 0) {
@@ -5427,7 +5386,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     influenceMineResolve = null;
     freeMineMode = false;
     turnCounter = 0;
-    mysteryItems.clear();
     newsAnchor = null;
     newsAnchorLapsLeft = 0;
     teamMode = !!teamModeFlag;
@@ -5445,11 +5403,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     blockBtn.classList.remove("targeting");
     virusBtn.classList.remove("targeting");
     puppetBtn.classList.remove("targeting");
-    cellEls.forEach(c => { if (c) c.classList.remove("valid", "invalid", "own", "steal-zone", "mystery"); });
+    cellEls.forEach(c => { if (c) c.classList.remove("valid", "invalid", "own", "steal-zone"); });
     document.querySelectorAll(".piece, .float, .mine-marker, .modal-overlay").forEach(e => e.remove());
     cellEls.forEach(c => {
       if (!c) return;
-      c.classList.remove("pulse", "mine", "mystery", "anchored");
+      c.classList.remove("pulse", "mine", "anchored");
       c.style.removeProperty("--mc");
       c.style.removeProperty("--anchor-color");
     });
