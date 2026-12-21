@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Онлайн-лобби — Кубики и коварство</title>
+<meta name="description" content="Онлайн-лобби «Кубики и коварство»: общий чат, комнаты игроков, создание комнаты и присоединение к ней.">
+<style>
+  :root {
+    --bg: #070d1a;
+    --surface: rgba(16, 29, 55, .86);
+    --surface-2: rgba(24, 41, 74, .8);
+    --line: rgba(132, 168, 255, .16);
+    --line-strong: rgba(132, 168, 255, .28);
+    --text: #eef3ff;
+    --muted: #95a8cc;
+    --dim: #758aae;
+    --gold: #ffd166;
+    --gold-deep: #a65a12;
+    --violet: #8b5cf6;
+    --green: #34d399;
+    --danger: #ff7b88;
+    --font: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-family: var(--font);
+    color: var(--text);
+    background: linear-gradient(180deg, #08101f 0%, #060b16 60%, #070d1a 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  a { color: inherit; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .bg-orbs {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(900px 560px at 85% -5%, rgba(139, 92, 246, .24), transparent 62%),
+      radial-gradient(800px 600px at 4% 28%, rgba(96, 165, 250, .16), transparent 60%),
+      radial-gradient(700px 520px at 78% 90%, rgba(52, 211, 153, .10), transparent 60%);
+  }
+  .bg-orbs::after {
+    content: ""; position: absolute; inset: 0; opacity: .5;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 68% 12%, rgba(255,255,255,.55) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 38% 62%, rgba(255,255,255,.45) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 84% 48%, rgba(255,255,255,.5) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 22% 86%, rgba(255,255,255,.45) 0 1px, transparent 1.6px);
+    background-size: 320px 320px, 380px 380px, 420px 420px, 300px 300px, 360px 360px;
+  }
+  .page { position: relative; z-index: 1; }
+  .view { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar {
+    width: min(100% - 32px, 1120px);
+    margin: 0 auto;
+    padding: 20px 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+    font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .brand-die { font-size: 20px; line-height: 1; color: #ffd166; filter: drop-shadow(0 3px 8px rgba(255, 209, 102, .35)); }
+  .brand-name {
+    display: inline-flex; align-items: center; gap: .2em;
+    color: #c4b5fd;
+    background: linear-gradient(135deg, #ffe49a 0%, #ffb638 42%, #a78bfa 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand-mine { -webkit-text-fill-color: initial; color: #ff7b88; font-size: .92em; }
+  .back-link {
+    color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 700;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.03); transition: color .2s, border-color .2s, background .2s;
+  }
+  .back-link:hover { color: #fff; border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+
+  /* ===== Вход ===== */
+  .login-main { flex: 1; display: grid; place-items: center; padding: 26px 18px 64px; }
+  .login-card {
+    position: relative; width: min(100%, 480px); overflow: hidden;
+    padding: 34px 32px 28px; border-radius: 24px;
+    background: linear-gradient(180deg, rgba(22, 38, 72, .93), rgba(10, 19, 38, .94));
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .login-card::before {
+    content: ""; position: absolute; inset: -120px -80px auto auto; width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(255, 209, 102, .18), transparent 68%);
+    pointer-events: none;
+  }
+  .login-card > * { position: relative; }
+  .login-badge {
+    display: inline-flex; align-items: center; gap: 7px; margin-bottom: 14px;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 209, 102, .28); background: rgba(255, 209, 102, .10);
+    color: #ffe49a; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+  }
+  .login-card h1 { margin: 0 0 10px; font-size: clamp(25px, 4vw, 32px); line-height: 1.12; letter-spacing: -.02em; }
+  .login-lead { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .login-form { display: flex; flex-direction: column; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label { font-size: 12.5px; font-weight: 800; color: #d9e4ff; letter-spacing: .02em; }
+  .field input {
+    width: 100%; height: 50px; padding: 0 14px; border-radius: 13px;
+    border: 1px solid var(--line-strong); outline: none;
+    background: rgba(4, 10, 24, .68); color: var(--text);
+    font-size: 15px; font-weight: 600; transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field input::placeholder { color: #6f84a8; font-weight: 500; }
+  .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .18); background: rgba(4, 10, 24, .85); }
+  .field input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(255, 123, 136, .15); }
+  .code-row { display: flex; gap: 8px; align-items: stretch; }
+  .code-row input { flex: 1; min-width: 0; }
+  .btn-code-gen {
+    flex: none; height: 50px; padding: 0 13px; border-radius: 13px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .05); color: #e8f0ff;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+    transition: background .2s, border-color .2s, transform .12s;
+  }
+  .btn-code-gen:hover { background: rgba(139, 92, 246, .22); border-color: rgba(167, 139, 250, .55); }
+  .btn-code-gen:active { transform: translateY(1px); }
+  .btn-code-gen:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .field-hint { margin: 0; font-size: 11.5px; color: var(--dim); line-height: 1.4; }
+  .field-error { margin: 0; font-size: 12px; font-weight: 700; color: var(--danger); line-height: 1.35; }
+  .field-error:empty { display: none; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid transparent; border-radius: 13px; cursor: pointer;
+    font-weight: 800; text-decoration: none; white-space: nowrap;
+    transition: transform .15s, filter .15s, box-shadow .15s, background .2s, border-color .2s;
+  }
+  .btn:focus-visible, .btn-plus:focus-visible, .btn-room:focus-visible, .btn-logout:focus-visible, .modal-x:focus-visible, .back-link:focus-visible, .brand:focus-visible {
+    outline: 3px solid #60a5fa; outline-offset: 3px;
+  }
+  .btn-primary {
+    color: #2a1600; background: linear-gradient(180deg, #ffe49a 0%, #ffc94d 55%, #ffb638 100%);
+    box-shadow: 0 5px 0 var(--gold-deep), 0 12px 24px rgba(255, 184, 56, .18);
+  }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.04); }
+  .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn-wide { width: 100%; min-height: 50px; padding: 12px 18px; font-size: 14.5px; margin-top: 4px; }
+  .login-note { margin: 16px 0 0; text-align: center; font-size: 11.5px; color: var(--dim); line-height: 1.45; }
+
+  /* ===== Лобби ===== */
+  .lobby-topbar { align-items: center; }
+  .topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+    border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+    color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.2;
+  }
+  .conn-pill i { width: 7px; height: 7px; border-radius: 50%; background: #8fa3c7; flex: none; }
+  .conn-pill[data-mode="online"] { color: #a7f3d0; border-color: rgba(52, 211, 153, .3); background: rgba(52, 211, 153, .09); }
+  .conn-pill[data-mode="online"] i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .conn-pill[data-mode="pending"] { color: #fde68a; border-color: rgba(255, 209, 102, .28); background: rgba(255, 209, 102, .08); }
+  .conn-pill[data-mode="pending"] i { background: var(--gold); animation: blink 1.2s ease-in-out infinite; }
+  .conn-pill[data-mode="local"] { color: #bfdbfe; border-color: rgba(96, 165, 250, .25); background: rgba(96, 165, 250, .08); }
+  .conn-pill[data-mode="local"] i { background: #60a5fa; }
+  .user-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 4px 11px 4px 4px;
+    border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
+    min-width: 0;
+  }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    color: #231300; font-size: 12px; font-weight: 900;
+    background: linear-gradient(145deg, #ffe49a, #ffb638);
+  }
+  .user-name { font-size: 12.5px; font-weight: 800; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-logout {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .04); color: #dbe6ff; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .btn-logout:hover { background: rgba(255, 123, 136, .12); border-color: rgba(255, 123, 136, .4); color: #ffe4e6; }
+
+  .lobby-main { flex: 1; width: min(100% - 32px, 1080px); margin: 0 auto; padding: 8px 0 44px; }
+  .lobby-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 6px 0 20px; }
+  .eyebrow {
+    margin: 0 0 8px; color: #ffd76e; font-size: 10.5px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  .lobby-heading h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -.02em; }
+  .lobby-sub { margin: 0; max-width: 400px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  .panel {
+    padding: 18px; border-radius: 20px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(17, 31, 58, .88), rgba(9, 18, 36, .9));
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .05);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .panel + .panel { margin-top: 18px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .panel-head h2 { margin: 0; font-size: 18px; line-height: 1.25; }
+  .panel-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+  .panel-meta { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--muted); font-size: 11px; font-weight: 700; }
+
+  .chat-messages {
+    height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border-radius: 14px; background: rgba(3, 9, 22, .55);
+    border: 1px solid rgba(132, 168, 255, .1);
+    scrollbar-width: thin; scrollbar-color: rgba(132, 168, 255, .3) transparent;
+  }
+  .chat-messages::-webkit-scrollbar { width: 5px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: rgba(132, 168, 255, .3); border-radius: 3px; }
+  .chat-msg { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 13px; line-height: 1.45; word-break: break-word; }
+  .chat-time { flex: none; color: #7489ae; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .chat-author { flex: none; font-weight: 800; }
+  .chat-text { min-width: 0; color: #e3ecff; }
+  .chat-msg.mine .chat-text { color: #fff8e1; }
+  .chat-invite {
+    flex: none; margin-left: auto; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(132, 168, 255, .28); background: rgba(96, 165, 250, .12);
+    color: #bfdbfe; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .chat-invite:hover { background: rgba(96, 165, 250, .25); border-color: rgba(96, 165, 250, .55); color: #fff; }
+  .chat-invite:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .chat-empty {
+    margin: auto; max-width: 360px; text-align: center; color: var(--muted);
+    font-size: 12.5px; line-height: 1.55; padding: 10px;
+  }
+  .chat-empty b { display: block; color: #dbe6ff; font-size: 13.5px; margin-bottom: 4px; }
+  .chat-form { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-form input {
+    flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; outline: none;
+    border: 1px solid var(--line-strong); background: rgba(4, 10, 24, .68); color: var(--text);
+    font-size: 13.5px; transition: border-color .2s, box-shadow .2s;
+  }
+  .chat-form input::placeholder { color: #6f84a8; }
+  .chat-form input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139, 92, 246, .2); }
+  .btn-send {
+    flex: none; height: 44px; padding: 0 18px; border: none; border-radius: 12px; cursor: pointer;
+    color: #fff; background: linear-gradient(180deg, #a78bfa, #7c3aed);
+    box-shadow: 0 4px 0 #4c1d95; font-size: 12.5px; font-weight: 800;
+  }
+  .btn-send:hover { filter: brightness(1.08); }
+  .btn-send:active { transform: translateY(2px); box-shadow: 0 2px 0 #4c1d95; }
+  .btn-send:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+
+  .btn-plus {
+    flex: none; width: 46px; height: 46px; display: grid; place-items: center;
+    border: none; border-radius: 14px; cursor: pointer;
+    color: #2a1600; font-size: 30px; line-height: 1; font-weight: 500;
+    background: linear-gradient(180deg, #ffe49a, #ffc94d);
+    box-shadow: 0 5px 0 var(--gold-deep), 0 10px 22px rgba(255, 184, 56, .2);
+    transition: transform .15s, filter .15s, box-shadow .15s;
+  }
+  .btn-plus:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .btn-plus:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--gold-deep); }
+
+  .rooms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; min-height: 116px; }
+  .rooms-empty {
+    grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 26px 18px; text-align: center; border-radius: 16px;
+    border: 1.5px dashed rgba(132, 168, 255, .24); background: rgba(4, 10, 24, .25);
+    color: var(--muted); font-size: 12.5px; line-height: 1.5;
+  }
+  .rooms-empty-icon { font-size: 28px; margin-bottom: 8px; }
+  .rooms-empty b { display: block; color: #dbe6ff; font-size: 14px; margin-bottom: 4px; }
+  .rooms-empty p { margin: 0; max-width: 370px; }
+
+  .room-card {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 15px; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(155deg, rgba(29, 47, 84, .82), rgba(13, 24, 46, .84));
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .room-card:hover { border-color: rgba(132, 168, 255, .38); }
+  .room-card.is-joined { border-color: rgba(52, 211, 153, .65); box-shadow: 0 0 0 1px rgba(52, 211, 153, .28), 0 12px 28px rgba(0, 0, 0, .26); }
+  .room-card.is-full:not(.is-joined) { opacity: .88; }
+  .room-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .room-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .room-icon {
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center;
+    border-radius: 11px; font-size: 18px;
+    background: rgba(124, 58, 237, .18); border: 1px solid rgba(167, 139, 250, .28);
+  }
+  .room-title { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+  .room-meta { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+  .room-count {
+    flex: none; padding: 5px 9px; border-radius: 999px;
+    border: 1px solid rgba(255, 209, 102, .24); background: rgba(255, 209, 102, .1);
+    color: var(--gold); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .room-players { display: flex; flex-wrap: wrap; gap: 6px; }
+  .room-player {
+    display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0;
+    padding: 4px 9px 4px 4px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .06);
+    font-size: 11.5px; font-weight: 700;
+  }
+  .room-player.me { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .12); }
+  .mini-avatar {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    color: #101a30; font-size: 9.5px; font-weight: 900;
+  }
+  .p-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+  .p-owner { font-size: 10px; color: var(--gold); flex: none; }
+  .room-slot {
+    display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+    border: 1px dashed rgba(132, 168, 255, .22); color: #6f84a8; font-size: 11px; font-weight: 600;
+  }
+  .room-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+  .room-status { color: var(--muted); font-size: 11.5px; font-weight: 700; }
+  .room-card.is-joined .room-status { color: #6ee7b7; }
+  .room-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-room {
+    padding: 8px 13px; border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+    transition: transform .12s, filter .15s, background .2s;
+  }
+  .btn-room.join { color: #06251a; background: linear-gradient(180deg, #86efac, #22c55e); box-shadow: 0 3px 0 #15803d; }
+  .btn-room.join:hover { filter: brightness(1.06); }
+  .btn-room.join:active { transform: translateY(2px); box-shadow: 0 1px 0 #15803d; }
+  .btn-room.leave { color: #ffe4e6; background: rgba(255, 123, 136, .13); border-color: rgba(255, 123, 136, .35); }
+  .btn-room.leave:hover { background: rgba(255, 123, 136, .22); }
+  .btn-room:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.35); box-shadow: none; }
+
+  .lobby-footer { width: min(100% - 32px, 1080px); margin: 0 auto; padding: 0 0 26px; font-size: 12px; }
+  .lobby-footer a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  .lobby-footer a:hover { color: var(--gold); }
+
+  /* ===== Модальное окно создания комнаты ===== */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(2, 7, 18, .76);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    animation: fadeIn .18s ease;
+  }
+  .modal-card {
+    position: relative; width: min(100%, 440px); padding: 26px 24px 22px; border-radius: 22px;
+    background: linear-gradient(165deg, #172b52, #0c1830);
+    border: 1px solid rgba(150, 180, 255, .26);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 209, 102, .07);
+    animation: modalIn .2s ease;
+  }
+  .modal-x {
+    position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0;
+    border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+    color: #cfe0ff; font-size: 19px; line-height: 1; cursor: pointer;
+  }
+  .modal-x:hover { background: rgba(255, 255, 255, .09); }
+  .modal-icon {
+    width: 46px; height: 46px; margin-bottom: 12px; display: grid; place-items: center;
+    border-radius: 14px; font-size: 22px;
+    background: rgba(124, 58, 237, .2); border: 1px solid rgba(167, 139, 250, .3);
+  }
+  .modal-card h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.2; }
+  .modal-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .players-picker { border: 0; padding: 0; margin: 18px 0 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .player-option { position: relative; cursor: pointer; }
+  .player-option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .player-option-box {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 78px; border-radius: 14px; border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .03);
+    transition: border-color .18s, background .18s, box-shadow .18s, transform .15s;
+  }
+  .player-option:hover .player-option-box { border-color: rgba(255, 209, 102, .5); }
+  .player-option-box b { font-size: 22px; line-height: 1; color: #eef3ff; }
+  .player-option-box small { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .player-option input:checked + .player-option-box {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(255, 209, 102, .2), rgba(255, 209, 102, .06));
+    box-shadow: 0 0 0 1px var(--gold), 0 10px 24px rgba(255, 209, 102, .14);
+  }
+  .player-option input:checked + .player-option-box b { color: var(--gold); }
+  .player-option input:focus-visible + .player-option-box { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .modal-hint { margin-bottom: 18px !important; font-size: 12px !important; min-height: 18px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .modal-actions .btn { min-height: 42px; padding: 10px 18px; font-size: 13px; }
+  .btn-ghost-dark { color: #dbe6ff; background: rgba(255, 255, 255, .04); border-color: var(--line-strong); }
+  .btn-ghost-dark:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 209, 102, .45); }
+  .invite-backdrop { z-index: 110; }
+  .invite-card p b { color: #ffe49a; }
+  .invite-details { margin-top: 8px !important; color: var(--muted); font-size: 12.5px !important; }
+  .invite-card .modal-actions { margin-top: 18px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 120; max-width: calc(100% - 28px);
+    padding: 10px 16px; border-radius: 999px; pointer-events: none; text-align: center;
+    background: rgba(18, 33, 62, .97); border: 1px solid rgba(150, 180, 255, .3);
+    color: #eef3ff; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+    opacity: 0; transform: translate(-50%, 14px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes blink { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+  @media (max-width: 760px) {
+    .topbar { padding-top: 16px; }
+    .brand { font-size: 12px; letter-spacing: .04em; }
+    .brand-die { font-size: 17px; }
+    .lobby-topbar { align-items: flex-start; }
+    .topbar-right { width: 100%; justify-content: flex-start; }
+    .lobby-heading { margin: 2px 0 16px; gap: 8px; }
+    .lobby-sub { max-width: none; }
+    .panel { padding: 14px; border-radius: 16px; }
+    .chat-messages { height: 210px; padding: 10px; }
+    .rooms-list { grid-template-columns: 1fr; }
+    .room-card { padding: 13px; }
+    .login-card { padding: 26px 20px 22px; border-radius: 20px; }
+  }
+  @media (max-width: 520px) {
+    .topbar { width: min(100% - 24px, 1120px); }
+    .lobby-main { width: min(100% - 24px, 1080px); }
+    .lobby-footer { width: min(100% - 24px, 1080px); }
+    .topbar-right { gap: 6px; }
+    .conn-pill { order: 3; }
+    .user-name { max-width: 105px; }
+    .chat-form { flex-direction: column; }
+    .btn-send { width: 100%; height: 42px; }
+    .panel-head { align-items: flex-start; }
+    .modal-card { padding: 22px 18px 18px; }
+    .modal-actions .btn { flex: 1; }
+    .room-foot { align-items: flex-start; flex-direction: column; }
+    .room-actions { width: 100%; justify-content: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+
+  /* ===== Переключатель тем ===== */
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-theme {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 34px; height: 34px; padding: 0; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .05); color: var(--text);
+    font-size: 15px; line-height: 1; transition: background .2s, border-color .2s, transform .12s;
+  }
+  .btn-theme:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 209, 102, .5); }
+  .btn-theme:active { transform: translateY(1px); }
+  .btn-theme:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+
+  /* ===== Светлая тема ===== */
+  [data-theme="light"] {
+    --bg: #f4f8ff;
+    --surface: rgba(255, 255, 255, .92);
+    --surface-2: rgba(244, 248, 255, .95);
+    --line: rgba(23, 50, 90, .13);
+    --line-strong: rgba(23, 50, 90, .24);
+    --text: #10203a;
+    --muted: #526581;
+    --dim: #70809b;
+    --gold: #b87400;
+    --gold-deep: #a35a12;
+    --violet: #6d28d9;
+    --green: #0f8f82;
+    --danger: #c2283a;
+  }
+  [data-theme="light"] body { background: linear-gradient(180deg, #f8faff 0%, #eef3fb 42%, #f8faff 100%); }
+  [data-theme="light"] .bg-orbs {
+    background:
+      radial-gradient(900px 560px at 85% -5%, rgba(124, 58, 237, .12), transparent 62%),
+      radial-gradient(800px 600px at 4% 28%, rgba(37, 99, 235, .10), transparent 60%),
+      radial-gradient(700px 520px at 78% 90%, rgba(255, 193, 7, .14), transparent 60%);
+  }
+  [data-theme="light"] .bg-orbs::after {
+    opacity: .45;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(16, 32, 58, .16) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 68% 12%, rgba(16, 32, 58, .12) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 38% 62%, rgba(16, 32, 58, .1) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 84% 48%, rgba(16, 32, 58, .12) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 22% 86%, rgba(16, 32, 58, .1) 0 1px, transparent 1.6px);
+  }
+  [data-theme="light"] .brand-die { color: #b87400; filter: drop-shadow(0 3px 8px rgba(184, 116, 0, .25)); }
+  [data-theme="light"] .back-link { color: #4e617e; border-color: rgba(23, 50, 90, .16); background: rgba(255, 255, 255, .78); }
+  [data-theme="light"] .back-link:hover { color: #10203a; border-color: rgba(190, 130, 0, .45); background: #fff; }
+  [data-theme="light"] .btn-theme { background: #fff; border-color: rgba(23, 50, 90, .18); color: #334a6b; }
+  [data-theme="light"] .btn-theme:hover { background: #f8faff; border-color: rgba(184, 116, 0, .45); }
+  [data-theme="light"] .login-card { background: linear-gradient(180deg, #ffffff, #f3f7ff); border-color: rgba(190, 130, 0, .28); box-shadow: 0 24px 60px rgba(49, 81, 135, .16), inset 0 1px 0 #fff; }
+  [data-theme="light"] .login-card::before { background: radial-gradient(circle, rgba(255, 193, 7, .18), transparent 68%); }
+  [data-theme="light"] .login-badge { color: #7a4d00; border-color: rgba(190, 130, 0, .28); background: rgba(255, 193, 7, .15); }
+  [data-theme="light"] .login-lead,
+  [data-theme="light"] .panel-sub,
+  [data-theme="light"] .lobby-sub,
+  [data-theme="light"] .room-meta,
+  [data-theme="light"] .room-status,
+  [data-theme="light"] .chat-empty,
+  [data-theme="light"] .lobby-footer a { color: var(--muted); }
+  [data-theme="light"] .field label { color: #334a6b; }
+  [data-theme="light"] .field input,
+  [data-theme="light"] .chat-form input { background: #fff; border-color: rgba(23, 50, 90, .2); color: #10203a; }
+  [data-theme="light"] .field input::placeholder,
+  [data-theme="light"] .chat-form input::placeholder { color: #7c8eab; }
+  [data-theme="light"] .field input:focus { background: #fff; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 116, 0, .16); }
+  [data-theme="light"] .chat-form input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(109, 40, 217, .14); }
+  [data-theme="light"] .btn-code-gen { color: #334a6b; background: #f5f8ff; border-color: rgba(23, 50, 90, .2); }
+  [data-theme="light"] .btn-code-gen:hover { background: rgba(109, 40, 217, .08); border-color: rgba(109, 40, 217, .4); }
+  [data-theme="light"] .field-hint,
+  [data-theme="light"] .login-note { color: var(--dim); }
+  [data-theme="light"] .conn-pill { background: rgba(255, 255, 255, .78); border-color: rgba(23, 50, 90, .14); color: #526581; }
+  [data-theme="light"] .conn-pill[data-mode="local"] { color: #1d4ed8; border-color: rgba(37, 99, 235, .25); background: rgba(37, 99, 235, .08); }
+  [data-theme="light"] .conn-pill[data-mode="online"] { color: #047857; border-color: rgba(15, 143, 130, .3); background: rgba(15, 143, 130, .1); }
+  [data-theme="light"] .conn-pill[data-mode="pending"] { color: #92400e; border-color: rgba(184, 116, 0, .3); background: rgba(255, 193, 7, .14); }
+  [data-theme="light"] .user-chip { background: rgba(255, 255, 255, .82); border-color: rgba(23, 50, 90, .14); }
+  [data-theme="light"] .btn-logout { color: #334a6b; background: rgba(255, 255, 255, .75); border-color: rgba(23, 50, 90, .18); }
+  [data-theme="light"] .btn-logout:hover { background: rgba(220, 59, 79, .08); border-color: rgba(220, 59, 79, .35); color: #a01e2a; }
+  [data-theme="light"] .eyebrow { color: #8a5200; }
+  [data-theme="light"] .panel { background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(244, 248, 255, .95)); border-color: rgba(23, 50, 90, .12); box-shadow: 0 16px 40px rgba(49, 81, 135, .1), inset 0 1px 0 #fff; }
+  [data-theme="light"] .panel-meta { background: rgba(255, 255, 255, .75); border-color: rgba(23, 50, 90, .14); color: #526581; }
+  [data-theme="light"] .chat-messages { background: #f5f8ff; border-color: rgba(23, 50, 90, .1); scrollbar-color: rgba(23, 50, 90, .25) transparent; }
+  [data-theme="light"] .chat-messages::-webkit-scrollbar-thumb { background: rgba(23, 50, 90, .25); }
+  [data-theme="light"] .chat-time { color: #70809b; }
+  [data-theme="light"] .chat-text { color: #17233a; }
+  [data-theme="light"] .chat-msg.mine .chat-text { color: #10203a; font-weight: 700; }
+  [data-theme="light"] .chat-empty b { color: #10203a; }
+  [data-theme="light"] .chat-invite { color: #1d4ed8; border-color: rgba(37, 99, 235, .28); background: rgba(37, 99, 235, .08); }
+  [data-theme="light"] .chat-invite:hover { color: #1e3a8a; border-color: rgba(37, 99, 235, .5); background: rgba(37, 99, 235, .16); }
+  [data-theme="light"] .rooms-empty { border-color: rgba(23, 50, 90, .2); background: rgba(255, 255, 255, .55); color: #526581; }
+  [data-theme="light"] .rooms-empty b { color: #10203a; }
+  [data-theme="light"] .room-card { background: linear-gradient(155deg, #ffffff, #f1f6ff); border-color: rgba(23, 50, 90, .12); }
+  [data-theme="light"] .room-card:hover { border-color: rgba(23, 50, 90, .26); }
+  [data-theme="light"] .room-card.is-joined { border-color: rgba(15, 143, 130, .55); box-shadow: 0 0 0 1px rgba(15, 143, 130, .18), 0 12px 28px rgba(49, 81, 135, .1); }
+  [data-theme="light"] .room-icon { background: rgba(124, 58, 237, .1); border-color: rgba(124, 58, 237, .22); }
+  [data-theme="light"] .room-count { color: #8a5200; border-color: rgba(184, 116, 0, .25); background: rgba(255, 193, 7, .14); }
+  [data-theme="light"] .room-player { background: rgba(23, 50, 90, .05); border-color: rgba(23, 50, 90, .08); color: #17233a; }
+  [data-theme="light"] .room-player.me { border-color: rgba(15, 143, 130, .45); background: rgba(15, 143, 130, .1); }
+  [data-theme="light"] .room-slot { border-color: rgba(23, 50, 90, .2); color: #70809b; }
+  [data-theme="light"] .room-card.is-joined .room-status { color: #047857; }
+  [data-theme="light"] .btn-room.leave { color: #a01e2a; background: rgba(220, 59, 79, .08); border-color: rgba(220, 59, 79, .3); }
+  [data-theme="light"] .btn-room.leave:hover { background: rgba(220, 59, 79, .15); }
+  [data-theme="light"] .modal-backdrop { background: rgba(16, 32, 58, .38); }
+  [data-theme="light"] .modal-card { background: linear-gradient(165deg, #ffffff, #f3f7ff); border-color: rgba(190, 130, 0, .28); box-shadow: 0 24px 60px rgba(16, 32, 58, .22), 0 0 0 1px rgba(190, 130, 0, .1); }
+  [data-theme="light"] .modal-icon { background: rgba(124, 58, 237, .1); border-color: rgba(124, 58, 237, .22); }
+  [data-theme="light"] .modal-x { color: #334a6b; background: #fff; border-color: rgba(23, 50, 90, .16); }
+  [data-theme="light"] .modal-x:hover { background: #f1f5fc; }
+  [data-theme="light"] .player-option-box { background: #f7faff; border-color: rgba(23, 50, 90, .18); }
+  [data-theme="light"] .player-option-box b { color: #10203a; }
+  [data-theme="light"] .player-option input:checked + .player-option-box { border-color: var(--gold); background: linear-gradient(180deg, rgba(255, 193, 7, .18), rgba(255, 193, 7, .05)); box-shadow: 0 0 0 1px var(--gold), 0 10px 24px rgba(184, 116, 0, .12); }
+  [data-theme="light"] .btn-ghost-dark { color: #334a6b; background: #fff; border-color: rgba(23, 50, 90, .18); }
+  [data-theme="light"] .btn-ghost-dark:hover { background: rgba(190, 130, 0, .08); border-color: rgba(190, 130, 0, .4); }
+  [data-theme="light"] .invite-card p b { color: #8a5200; }
+  [data-theme="light"] .toast { background: rgba(255, 255, 255, .98); border-color: rgba(23, 50, 90, .2); color: #10203a; box-shadow: 0 12px 30px rgba(16, 32, 58, .2); }
+
+  /* ===== Новогодняя тема ===== */
+  [data-theme="newyear"] {
+    --bg: #08121e;
+    --surface: rgba(16, 42, 30, .88);
+    --surface-2: rgba(22, 52, 38, .82);
+    --line: rgba(255, 215, 110, .16);
+    --line-strong: rgba(255, 215, 110, .3);
+    --text: #f5f0e6;
+    --muted: #a9c0b4;
+    --dim: #7e9a8e;
+    --gold: #ffd76e;
+    --gold-deep: #8b5a12;
+    --violet: #34d399;
+    --green: #34d399;
+    --danger: #ff7b88;
+  }
+  [data-theme="newyear"] body { background: radial-gradient(circle at 50% 0%, #1a3a2a 0%, #08121e 70%); background-attachment: fixed; }
+  [data-theme="newyear"] .bg-orbs {
+    background:
+      radial-gradient(900px 560px at 85% -5%, rgba(255, 209, 102, .16), transparent 62%),
+      radial-gradient(800px 600px at 4% 28%, rgba(52, 211, 153, .16), transparent 60%),
+      radial-gradient(700px 520px at 78% 90%, rgba(255, 95, 95, .08), transparent 60%);
+  }
+  [data-theme="newyear"] .bg-orbs::after { opacity: .8; }
+  [data-theme="newyear"] .brand-die { color: #ffd76e; }
+  [data-theme="newyear"] .back-link { color: #d8e8dc; border-color: rgba(255, 215, 110, .24); background: rgba(255, 255, 255, .04); }
+  [data-theme="newyear"] .back-link:hover { color: #fff; border-color: rgba(255, 215, 110, .5); background: rgba(255, 255, 255, .08); }
+  [data-theme="newyear"] .btn-theme { background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .28); color: #f5f0e6; }
+  [data-theme="newyear"] .btn-theme:hover { background: rgba(255, 215, 110, .14); border-color: rgba(255, 215, 110, .55); }
+  [data-theme="newyear"] .login-card { background: linear-gradient(180deg, rgba(22, 52, 38, .94), rgba(8, 22, 20, .96)); border-color: rgba(255, 215, 110, .28); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 50px rgba(52, 211, 153, .08), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  [data-theme="newyear"] .login-card::before { background: radial-gradient(circle, rgba(255, 209, 102, .2), transparent 68%); }
+  [data-theme="newyear"] .field label { color: #f0e6c8; }
+  [data-theme="newyear"] .field input,
+  [data-theme="newyear"] .chat-form input { background: rgba(4, 16, 12, .68); border-color: rgba(255, 215, 110, .28); color: #f5f0e6; }
+  [data-theme="newyear"] .field input::placeholder,
+  [data-theme="newyear"] .chat-form input::placeholder { color: #86a295; }
+  [data-theme="newyear"] .field input:focus { background: rgba(4, 16, 12, .86); border-color: #ffd76e; box-shadow: 0 0 0 3px rgba(255, 209, 102, .18); }
+  [data-theme="newyear"] .chat-form input:focus { border-color: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .18); }
+  [data-theme="newyear"] .btn-code-gen { color: #f5f0e6; background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .24); }
+  [data-theme="newyear"] .btn-code-gen:hover { background: rgba(255, 215, 110, .14); border-color: rgba(255, 215, 110, .5); }
+  [data-theme="newyear"] .conn-pill { background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .18); }
+  [data-theme="newyear"] .user-chip { background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .2); }
+  [data-theme="newyear"] .btn-logout { color: #f0e6c8; background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .24); }
+  [data-theme="newyear"] .panel { background: linear-gradient(180deg, rgba(16, 42, 30, .9), rgba(7, 22, 18, .92)); border-color: rgba(255, 215, 110, .18); box-shadow: 0 18px 48px rgba(0, 0, 0, .32), 0 0 34px rgba(52, 211, 153, .05), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  [data-theme="newyear"] .panel-meta { background: rgba(255, 215, 110, .08); border-color: rgba(255, 215, 110, .22); color: #e6d6a8; }
+  [data-theme="newyear"] .chat-messages { background: rgba(4, 18, 14, .62); border-color: rgba(255, 215, 110, .12); scrollbar-color: rgba(255, 215, 110, .3) transparent; }
+  [data-theme="newyear"] .chat-messages::-webkit-scrollbar-thumb { background: rgba(255, 215, 110, .3); }
+  [data-theme="newyear"] .chat-time { color: #8ba89a; }
+  [data-theme="newyear"] .chat-text { color: #f5f0e6; }
+  [data-theme="newyear"] .chat-msg.mine .chat-text { color: #ffe9a8; }
+  [data-theme="newyear"] .chat-empty b { color: #f5f0e6; }
+  [data-theme="newyear"] .chat-invite { color: #ffe49a; border-color: rgba(255, 209, 102, .32); background: rgba(255, 209, 102, .1); }
+  [data-theme="newyear"] .chat-invite:hover { color: #fff7d6; border-color: rgba(255, 209, 102, .55); background: rgba(255, 209, 102, .2); }
+  [data-theme="newyear"] .btn-send { color: #052e16; background: linear-gradient(180deg, #6ee7b7, #10b981); box-shadow: 0 4px 0 #065f46; }
+  [data-theme="newyear"] .btn-send:active { box-shadow: 0 2px 0 #065f46; }
+  [data-theme="newyear"] .rooms-empty { border-color: rgba(255, 215, 110, .22); background: rgba(4, 18, 14, .32); }
+  [data-theme="newyear"] .rooms-empty b { color: #f5f0e6; }
+  [data-theme="newyear"] .room-card { background: linear-gradient(155deg, rgba(18, 48, 34, .84), rgba(8, 24, 20, .86)); border-color: rgba(255, 215, 110, .16); }
+  [data-theme="newyear"] .room-card:hover { border-color: rgba(255, 215, 110, .38); }
+  [data-theme="newyear"] .room-card.is-joined { border-color: rgba(52, 211, 153, .7); box-shadow: 0 0 0 1px rgba(52, 211, 153, .28), 0 12px 28px rgba(0, 0, 0, .28); }
+  [data-theme="newyear"] .room-icon { background: rgba(255, 209, 102, .12); border-color: rgba(255, 215, 110, .26); }
+  [data-theme="newyear"] .room-count { border-color: rgba(255, 215, 110, .26); background: rgba(255, 215, 110, .1); color: #ffd76e; }
+  [data-theme="newyear"] .room-player { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .06); }
+  [data-theme="newyear"] .room-player.me { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .12); }
+  [data-theme="newyear"] .room-slot { border-color: rgba(255, 215, 110, .2); color: #8ba89a; }
+  [data-theme="newyear"] .room-card.is-joined .room-status { color: #6ee7b7; }
+  [data-theme="newyear"] .modal-backdrop { background: rgba(2, 12, 8, .78); }
+  [data-theme="newyear"] .modal-card { background: linear-gradient(165deg, #173b2a, #0a1d18); border-color: rgba(255, 215, 110, .28); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 40px rgba(52, 211, 153, .08); }
+  [data-theme="newyear"] .modal-icon { background: rgba(255, 209, 102, .12); border-color: rgba(255, 215, 110, .28); }
+  [data-theme="newyear"] .modal-x { color: #f0e6c8; background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .22); }
+  [data-theme="newyear"] .player-option-box { background: rgba(255, 255, 255, .04); border-color: rgba(255, 215, 110, .22); }
+  [data-theme="newyear"] .player-option-box b { color: #f5f0e6; }
+  [data-theme="newyear"] .btn-ghost-dark { color: #f0e6c8; background: rgba(255, 255, 255, .05); border-color: rgba(255, 215, 110, .25); }
+  [data-theme="newyear"] .btn-ghost-dark:hover { background: rgba(255, 215, 110, .12); border-color: rgba(255, 215, 110, .5); }
+  [data-theme="newyear"] .invite-card p b { color: #ffe49a; }
+  [data-theme="newyear"] .toast { background: rgba(8, 26, 20, .97); border-color: rgba(255, 215, 110, .3); color: #f5f0e6; }
+
+  /* ===== Тема Fallout ===== */
+  [data-theme="fallout"] {
+    --bg: #020602;
+    --surface: rgba(6, 24, 8, .9);
+    --surface-2: rgba(10, 32, 12, .85);
+    --line: rgba(65, 255, 65, .18);
+    --line-strong: rgba(65, 255, 65, .35);
+    --text: #41ff41;
+    --muted: #5dff5d;
+    --dim: #3f9f3f;
+    --gold: #ffb000;
+    --gold-deep: #7a4a00;
+    --violet: #41ff41;
+    --green: #41ff41;
+    --danger: #ff6b6b;
+  }
+  [data-theme="fallout"] body {
+    font-family: Consolas, "Courier New", var(--font);
+    background: radial-gradient(circle at 50% 0%, #0a1a08 0%, #020602 70%);
+    background-attachment: fixed;
+    text-shadow: 0 0 3px rgba(65, 255, 65, .32);
+  }
+  [data-theme="fallout"] .bg-orbs { background: radial-gradient(900px 600px at 50% 0%, rgba(65, 255, 65, .1), transparent 64%); }
+  [data-theme="fallout"] .bg-orbs::after {
+    opacity: .5;
+    background-image: repeating-linear-gradient(0deg, rgba(65, 255, 65, .07) 0 1px, transparent 1px 3px);
+    background-size: auto;
+  }
+  [data-theme="fallout"] .brand-name { background: none; -webkit-text-fill-color: #7dff7d; color: #7dff7d; text-shadow: 0 0 8px rgba(65, 255, 65, .55); }
+  [data-theme="fallout"] .brand-die { color: #ffb000; filter: drop-shadow(0 0 8px rgba(255, 176, 0, .5)); }
+  [data-theme="fallout"] .brand-mine { color: #ff6b6b; }
+  [data-theme="fallout"] .back-link { color: #5dff5d; border-color: rgba(65, 255, 65, .28); background: rgba(65, 255, 65, .05); }
+  [data-theme="fallout"] .back-link:hover { color: #bfff00; border-color: rgba(65, 255, 65, .55); background: rgba(65, 255, 65, .1); }
+  [data-theme="fallout"] .btn-theme { background: rgba(65, 255, 65, .06); border-color: rgba(65, 255, 65, .3); color: #7dff7d; }
+  [data-theme="fallout"] .btn-theme:hover { background: rgba(65, 255, 65, .15); border-color: rgba(65, 255, 65, .55); }
+  [data-theme="fallout"] .login-card { background: linear-gradient(180deg, rgba(8, 28, 10, .95), rgba(3, 12, 4, .97)); border-color: rgba(65, 255, 65, .32); box-shadow: 0 0 0 1px rgba(65, 255, 65, .1), 0 30px 80px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(65, 255, 65, .08); }
+  [data-theme="fallout"] .login-card::before { background: radial-gradient(circle, rgba(65, 255, 65, .16), transparent 68%); }
+  [data-theme="fallout"] .login-badge { color: #ffb000; border-color: rgba(255, 176, 0, .35); background: rgba(255, 176, 0, .08); }
+  [data-theme="fallout"] .login-card h1,
+  [data-theme="fallout"] .lobby-heading h1,
+  [data-theme="fallout"] .panel-head h2,
+  [data-theme="fallout"] .room-title,
+  [data-theme="fallout"] .modal-card h2 { color: #7dff7d; }
+  [data-theme="fallout"] .eyebrow { color: #ffb000; }
+  [data-theme="fallout"] .field label { color: #5dff5d; }
+  [data-theme="fallout"] .field input,
+  [data-theme="fallout"] .chat-form input { background: rgba(2, 10, 3, .82); border-color: rgba(65, 255, 65, .28); color: #41ff41; }
+  [data-theme="fallout"] .field input::placeholder,
+  [data-theme="fallout"] .chat-form input::placeholder { color: #2e7d2e; }
+  [data-theme="fallout"] .field input:focus,
+  [data-theme="fallout"] .chat-form input:focus { background: rgba(2, 10, 3, .92); border-color: #41ff41; box-shadow: 0 0 0 3px rgba(65, 255, 65, .18); }
+  [data-theme="fallout"] .btn-code-gen { color: #7dff7d; background: rgba(65, 255, 65, .06); border-color: rgba(65, 255, 65, .3); }
+  [data-theme="fallout"] .btn-code-gen:hover { background: rgba(65, 255, 65, .15); border-color: rgba(65, 255, 65, .55); }
+  [data-theme="fallout"] .field-hint,
+  [data-theme="fallout"] .login-note { color: #3f9f3f; }
+  [data-theme="fallout"] .btn-primary { color: #021a02; background: linear-gradient(180deg, #7dff7d, #41ff41); box-shadow: 0 5px 0 #0a4d0a, 0 12px 24px rgba(65, 255, 65, .2); }
+  [data-theme="fallout"] .btn-primary:active { box-shadow: 0 2px 0 #0a4d0a; }
+  [data-theme="fallout"] .conn-pill { background: rgba(65, 255, 65, .05); border-color: rgba(65, 255, 65, .25); color: #5dff5d; }
+  [data-theme="fallout"] .conn-pill[data-mode="local"] { color: #8aff8a; border-color: rgba(65, 255, 65, .3); background: rgba(65, 255, 65, .07); }
+  [data-theme="fallout"] .conn-pill[data-mode="online"] { color: #bfff00; border-color: rgba(65, 255, 65, .4); background: rgba(65, 255, 65, .1); }
+  [data-theme="fallout"] .conn-pill[data-mode="pending"] { color: #ffb000; border-color: rgba(255, 176, 0, .3); background: rgba(255, 176, 0, .08); }
+  [data-theme="fallout"] .user-chip { background: rgba(65, 255, 65, .06); border-color: rgba(65, 255, 65, .28); }
+  [data-theme="fallout"] .user-avatar { background: #41ff41; color: #021a02; }
+  [data-theme="fallout"] .btn-logout { color: #7dff7d; background: rgba(65, 255, 65, .06); border-color: rgba(65, 255, 65, .3); }
+  [data-theme="fallout"] .btn-logout:hover { color: #ff8a8a; background: rgba(255, 107, 107, .1); border-color: rgba(255, 107, 107, .35); }
+  [data-theme="fallout"] .panel { background: linear-gradient(180deg, rgba(8, 28, 10, .88), rgba(3, 12, 4, .93)); border-color: rgba(65, 255, 65, .2); box-shadow: 0 18px 48px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(65, 255, 65, .05); }
+  [data-theme="fallout"] .panel-meta { background: rgba(65, 255, 65, .07); border-color: rgba(65, 255, 65, .25); color: #5dff5d; }
+  [data-theme="fallout"] .panel-sub,
+  [data-theme="fallout"] .lobby-sub,
+  [data-theme="fallout"] .room-meta,
+  [data-theme="fallout"] .room-status,
+  [data-theme="fallout"] .chat-empty,
+  [data-theme="fallout"] .lobby-footer a { color: #4bb84b; }
+  [data-theme="fallout"] .chat-messages { background: rgba(1, 8, 2, .75); border-color: rgba(65, 255, 65, .15); scrollbar-color: rgba(65, 255, 65, .3) transparent; }
+  [data-theme="fallout"] .chat-messages::-webkit-scrollbar-thumb { background: rgba(65, 255, 65, .3); }
+  [data-theme="fallout"] .chat-time { color: #3f9f3f; }
+  [data-theme="fallout"] .chat-text { color: #5dff5d; }
+  [data-theme="fallout"] .chat-msg.mine .chat-text { color: #bfff00; }
+  [data-theme="fallout"] .chat-empty b { color: #7dff7d; }
+  [data-theme="fallout"] .chat-invite { color: #7dff7d; border-color: rgba(65, 255, 65, .32); background: rgba(65, 255, 65, .08); }
+  [data-theme="fallout"] .chat-invite:hover { color: #bfff00; border-color: rgba(65, 255, 65, .6); background: rgba(65, 255, 65, .16); }
+  [data-theme="fallout"] .btn-send { color: #021a02; background: linear-gradient(180deg, #7dff7d, #41ff41); box-shadow: 0 4px 0 #0a4d0a; }
+  [data-theme="fallout"] .btn-send:active { box-shadow: 0 2px 0 #0a4d0a; }
+  [data-theme="fallout"] .rooms-empty { border-color: rgba(65, 255, 65, .25); background: rgba(65, 255, 65, .03); }
+  [data-theme="fallout"] .rooms-empty b { color: #7dff7d; }
+  [data-theme="fallout"] .room-card { background: linear-gradient(155deg, rgba(10, 34, 12, .85), rgba(4, 16, 6, .88)); border-color: rgba(65, 255, 65, .18); }
+  [data-theme="fallout"] .room-card:hover { border-color: rgba(65, 255, 65, .4); }
+  [data-theme="fallout"] .room-card.is-joined { border-color: rgba(65, 255, 65, .7); box-shadow: 0 0 0 1px rgba(65, 255, 65, .3), 0 12px 28px rgba(0, 0, 0, .3); }
+  [data-theme="fallout"] .room-icon { background: rgba(65, 255, 65, .08); border-color: rgba(65, 255, 65, .25); }
+  [data-theme="fallout"] .room-count { border-color: rgba(255, 176, 0, .3); background: rgba(255, 176, 0, .1); color: #ffb000; }
+  [data-theme="fallout"] .room-player { background: rgba(65, 255, 65, .06); border-color: rgba(65, 255, 65, .14); color: #7dff7d; }
+  [data-theme="fallout"] .room-player.me { border-color: rgba(65, 255, 65, .5); background: rgba(65, 255, 65, .12); }
+  [data-theme="fallout"] .room-slot { border-color: rgba(65, 255, 65, .22); color: #3f9f3f; }
+  [data-theme="fallout"] .room-card.is-joined .room-status { color: #bfff00; }
+  [data-theme="fallout"] .btn-room.leave { color: #ff8a8a; background: rgba(255, 107, 107, .1); border-color: rgba(255, 107, 107, .35); }
+  [data-theme="fallout"] .btn-room.leave:hover { background: rgba(255, 107, 107, .18); }
+  [data-theme="fallout"] .btn-plus { color: #1a1000; background: linear-gradient(180deg, #ffd166, #ffb000); box-shadow: 0 5px 0 #7a4a00, 0 10px 22px rgba(255, 176, 0, .2); }
+  [data-theme="fallout"] .modal-backdrop { background: rgba(0, 8, 2, .82); }
+  [data-theme="fallout"] .modal-card { background: linear-gradient(165deg, #0a2210, #031006); border-color: rgba(65, 255, 65, .32); box-shadow: 0 0 0 1px rgba(65, 255, 65, .1), 0 30px 80px rgba(0, 0, 0, .65); }
+  [data-theme="fallout"] .modal-icon { background: rgba(65, 255, 65, .1); border-color: rgba(65, 255, 65, .3); }
+  [data-theme="fallout"] .modal-card p { color: #4bb84b; }
+  [data-theme="fallout"] .modal-x { color: #7dff7d; background: rgba(65, 255, 65, .05); border-color: rgba(65, 255, 65, .25); }
+  [data-theme="fallout"] .modal-x:hover { background: rgba(65, 255, 65, .12); }
+  [data-theme="fallout"] .player-option-box { background: rgba(65, 255, 65, .04); border-color: rgba(65, 255, 65, .22); }
+  [data-theme="fallout"] .player-option-box b { color: #7dff7d; }
+  [data-theme="fallout"] .player-option-box small { color: #4bb84b; }
+  [data-theme="fallout"] .player-option:hover .player-option-box { border-color: rgba(65, 255, 65, .5); }
+  [data-theme="fallout"] .player-option input:checked + .player-option-box { border-color: #41ff41; background: linear-gradient(180deg, rgba(65, 255, 65, .18), rgba(65, 255, 65, .05)); box-shadow: 0 0 0 1px #41ff41, 0 10px 24px rgba(65, 255, 65, .15); }
+  [data-theme="fallout"] .player-option input:checked + .player-option-box b { color: #bfff00; }
+  [data-theme="fallout"] .btn-ghost-dark { color: #7dff7d; background: rgba(65, 255, 65, .05); border-color: rgba(65, 255, 65, .25); }
+  [data-theme="fallout"] .btn-ghost-dark:hover { background: rgba(65, 255, 65, .12); border-color: rgba(65, 255, 65, .5); }
+  [data-theme="fallout"] .invite-card p b { color: #ffb000; }
+  [data-theme="fallout"] .toast { background: rgba(4, 18, 6, .97); border-color: rgba(65, 255, 65, .3); color: #7dff7d; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+</style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"></div>
+<div class="page">
+
+  <section class="view login-view" id="loginView" aria-labelledby="loginTitle">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Кубики и коварство — на главную">
+        <span class="brand-die" aria-hidden="true">🎲</span>
+        <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+        <a class="back-link" href="index.html">← На главную</a>
+      </div>
+    </header>
+    <main class="login-main">
+      <div class="login-card">
+        <div class="login-badge">🌐 Онлайн-режим</div>
+        <h1 id="loginTitle">Вход в онлайн-лобби</h1>
+        <p class="login-lead">Введите никнейм и личный 6-значный код. Для нового никнейма код можно сгенерировать — он закрепится за вами.</p>
+        <form class="login-form" id="loginForm" novalidate>
+          <div class="field">
+            <label for="nickInput">Никнейм</label>
+            <input id="nickInput" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="Например, Алекс" required aria-describedby="nickError">
+            <p class="field-error" id="nickError" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="codeInput">Личный код</label>
+            <div class="code-row">
+              <input id="codeInput" name="accessCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 цифр" required aria-describedby="codeError codeHint">
+              <button class="btn-code-gen" id="generateCodeBtn" type="button" title="Сгенерировать личный 6-значный код">Сгенерировать</button>
+            </div>
+            <p class="field-hint" id="codeHint">6 цифр. Для нового никнейма нажмите «Сгенерировать» — код закрепится за никнеймом.</p>
+            <p class="field-error" id="codeError" role="alert"></p>
+          </div>
+          <button class="btn btn-primary btn-wide" id="loginSubmit" type="submit">Войти в онлайн <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="login-note">Без регистрации и установки. Личный код закрепляется за никнеймом в этом браузере.</p>
+      </div>
+    </main>
+  </section>
+
+  <section class="view lobby-view" id="lobbyView" hidden aria-labelledby="lobbyTitle">
+    <header class="topbar lobby-topbar">
+      <a class="brand" href="index.html" aria-label="Кубики и коварство — на главную">
+        <span class="brand-die" aria-hidden="true">🎲</span>
+        <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
+      </a>
+      <div class="topbar-right">
+        <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+        <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
+        <span class="user-chip" title="Вы вошли в онлайн-режим"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span></span>
+        <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
+      </div>
+    </header>
+
+    <main class="lobby-main">
+      <div class="lobby-heading">
+        <div>
+          <p class="eyebrow">Онлайн-режим</p>
+          <h1 id="lobbyTitle">Общий чат и комнаты</h1>
+        </div>
+        <p class="lobby-sub">Общайтесь в общем чате, создавайте комнаты и присоединяйтесь к другим игрокам.</p>
+      </div>
+
+      <section class="panel chat-panel" aria-labelledby="chatTitle">
+        <div class="panel-head">
+          <h2 id="chatTitle">💬 Общий чат</h2>
+          <span class="panel-meta" id="chatOnlineCount">В лобби: 1</span>
+        </div>
+        <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-label="Сообщения общего чата"></div>
+        <form class="chat-form" id="chatForm" novalidate>
+          <label class="sr-only" for="chatInput">Сообщение в общий чат</label>
+          <input id="chatInput" type="text" maxlength="300" placeholder="Написать сообщение в общий чат…" autocomplete="off" enterkeyhint="send">
+          <button class="btn-send" type="submit">Отправить</button>
+        </form>
+      </section>
+
+      <section class="panel rooms-panel" aria-labelledby="roomsTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="roomsTitle">🏠 Комнаты игроков</h2>
+            <p class="panel-sub">Нажмите «Присоединиться», чтобы войти в комнату</p>
+          </div>
+          <button class="btn-plus" id="createRoomBtn" type="button" aria-label="Создать комнату" title="Создать комнату" aria-haspopup="dialog">+</button>
+        </div>
+        <div class="rooms-list" id="roomsList"></div>
+      </section>
+    </main>
+
+    <footer class="lobby-footer"><a href="index.html">← Вернуться на главную</a></footer>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="createRoomModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="createRoomTitle" aria-describedby="createRoomDesc">
+    <button class="modal-x" id="closeRoomModal" type="button" aria-label="Закрыть окно создания комнаты">×</button>
+    <div class="modal-icon" aria-hidden="true">🏠</div>
+    <h2 id="createRoomTitle">Создать комнату</h2>
+    <p id="createRoomDesc">Выберите количество игроков в комнате.</p>
+    <fieldset class="players-picker">
+      <legend class="sr-only">Количество игроков в комнате</legend>
+      <label class="player-option">
+        <input type="radio" name="roomPlayers" value="2">
+        <span class="player-option-box"><b>2</b><small>игрока</small></span>
+      </label>
+      <label class="player-option">
+        <input type="radio" name="roomPlayers" value="3">
+        <span class="player-option-box"><b>3</b><small>игрока</small></span>
+      </label>
+      <label class="player-option">
+        <input type="radio" name="roomPlayers" value="4" checked>
+        <span class="player-option-box"><b>4</b><small>игрока</small></span>
+      </label>
+    </fieldset>
+    <p class="modal-hint" id="roomPlayersHint">В комнате смогут разместиться 4 игрока: вы и ещё 3.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost-dark" id="cancelCreateRoom" type="button">Отмена</button>
+      <button class="btn btn-primary" id="confirmCreateRoom" type="button">Создать</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop invite-backdrop" id="inviteModal" hidden>
+  <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="inviteTitle" aria-describedby="inviteDesc inviteDetails">
+    <div class="modal-icon" aria-hidden="true">✉️</div>
+    <h2 id="inviteTitle">Приглашение в комнату</h2>
+    <p id="inviteDesc">Игрок <b id="inviteFromName"></b> приглашает вас присоединиться к комнате.</p>
+    <p class="invite-details" id="inviteDetails"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost-dark" id="declineInviteBtn" type="button">Отклонить</button>
+      <button class="btn btn-primary" id="acceptInviteBtn" type="button">Принять</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "kubiki_online_v2_state";
+  const EVENT_KEY = "kubiki_online_v2_event";
+  const SESSION_KEY = "kubiki_online_v2_session";
+  const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const CODE_HINT_DEFAULT = "6 цифр. Для нового никнейма нажмите «Сгенерировать» — код закрепится за никнеймом.";
+  const CHANNEL_NAME = "kubiki-online-lobby-v2";
+  const MQTT_TOPIC = "kubiki/v2/lobby/global/events";
+  const RELAY_BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://mqtt-dashboard.com:8884/mqtt"
+  ];
+  const MAX_CHAT = 100;
+  const MAX_ROOM_AGE = 15000;
+  const PEER_TTL = 15000;
+  const HEARTBEAT_MS = 4000;
+  const COLORS = ["#ff7b88", "#60a5fa", "#34d399", "#ffd166", "#c084fc", "#2dd4bf", "#f472b6", "#fb923c"];
+
+  const els = {
+    loginView: document.getElementById("loginView"),
+    lobbyView: document.getElementById("lobbyView"),
+    loginForm: document.getElementById("loginForm"),
+    nickInput: document.getElementById("nickInput"),
+    codeInput: document.getElementById("codeInput"),
+    nickError: document.getElementById("nickError"),
+    codeError: document.getElementById("codeError"),
+    codeHint: document.getElementById("codeHint"),
+    generateCodeBtn: document.getElementById("generateCodeBtn"),
+    logoutBtn: document.getElementById("logoutBtn"),
+    connStatus: document.getElementById("connStatus"),
+    connStatusText: document.getElementById("connStatusText"),
+    userAvatar: document.getElementById("userAvatar"),
+    userName: document.getElementById("userName"),
+    chatMessages: document.getElementById("chatMessages"),
+    chatOnlineCount: document.getElementById("chatOnlineCount"),
+    chatForm: document.getElementById("chatForm"),
+    chatInput: document.getElementById("chatInput"),
+    createRoomBtn: document.getElementById("createRoomBtn"),
+    roomsList: document.getElementById("roomsList"),
+    createRoomModal: document.getElementById("createRoomModal"),
+    closeRoomModal: document.getElementById("closeRoomModal"),
+    cancelCreateRoom: document.getElementById("cancelCreateRoom"),
+    confirmCreateRoom: document.getElementById("confirmCreateRoom"),
+    roomPlayersHint: document.getElementById("roomPlayersHint"),
+    inviteModal: document.getElementById("inviteModal"),
+    inviteFromName: document.getElementById("inviteFromName"),
+    inviteDetails: document.getElementById("inviteDetails"),
+    acceptInviteBtn: document.getElementById("acceptInviteBtn"),
+    declineInviteBtn: document.getElementById("declineInviteBtn"),
+    toast: document.getElementById("toast")
+  };
+
+  const THEME_KEY = "perimeter-race-theme";
+  const THEME_ORDER = ["dark", "light", "newyear", "fallout"];
+  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️" };
+  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout" };
+  const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+
+  function applyTheme(theme) {
+    const next = THEME_ORDER.indexOf(theme) >= 0 ? theme : "dark";
+    document.documentElement.dataset.theme = next;
+    themeButtons.forEach(function (btn) {
+      btn.textContent = THEME_ICONS[next];
+      btn.title = THEME_TITLES[next];
+      btn.setAttribute("aria-label", "Сменить тему (сейчас: " + THEME_TITLES[next] + ")");
+    });
+  }
+  function saveTheme(theme) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch (err) {}
+  }
+  function loadTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+    if (THEME_ORDER.indexOf(saved) >= 0) return saved;
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) return "light";
+    } catch (err) {}
+    return "dark";
+  }
+  themeButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const currentTheme = document.documentElement.dataset.theme || "dark";
+      const idx = THEME_ORDER.indexOf(currentTheme);
+      const next = THEME_ORDER[(idx >= 0 ? idx + 1 : 0) % THEME_ORDER.length];
+      applyTheme(next);
+      saveTheme(next);
+    });
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key === THEME_KEY && THEME_ORDER.indexOf(e.newValue) >= 0) applyTheme(e.newValue);
+  });
+  applyTheme(loadTheme());
+
+  let me = null;
+  let state = createState();
+  let heartbeatTimer = null;
+  let pruneTimer = null;
+  let toastTimer = null;
+  let modalPrevFocus = null;
+  let activeInvite = null;
+  let inviteQueue = [];
+  let invitePrevFocus = null;
+  const pendingInvitees = new Map();
+
+  function createState() {
+    return { messages: [], rooms: new Map(), seen: new Set(), peers: new Map() };
+  }
+
+  /* ==================== Утилиты ==================== */
+  function newId(prefix) {
+    let rnd;
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        rnd = Array.from(window.crypto.getRandomValues(new Uint8Array(6)))
+          .map(function (b) { return b.toString(36).padStart(2, "0"); }).join("");
+      } else {
+        rnd = Math.random().toString(36).slice(2, 12);
+      }
+    } catch (err) {
+      rnd = Math.random().toString(36).slice(2, 12);
+    }
+    return (prefix || "id") + "-" + Date.now().toString(36) + "-" + rnd;
+  }
+
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function colorForNick(nick) {
+    let hash = 0;
+    const s = String(nick || "");
+    for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    return COLORS[hash % COLORS.length];
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts || Date.now()).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function playersWord(n) {
+    return n === 1 ? "игрок" : (n >= 2 && n <= 4 ? "игрока" : "игроков");
+  }
+
+  function normalizePlayer(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const sid = String(raw.sid || "").slice(0, 64);
+    const nick = String(raw.nick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!sid || !nick) return null;
+    return { sid: sid, nick: nick };
+  }
+
+  function normalizeRoom(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = String(raw.id || "").slice(0, 48);
+    const owner = normalizePlayer(raw.owner);
+    if (!id || !owner) return null;
+    const maxPlayers = Math.max(2, Math.min(4, Number(raw.maxPlayers) || 4));
+    const players = [];
+    function addPlayer(p) {
+      const clean = normalizePlayer(p);
+      if (clean && !players.some(function (x) { return x.sid === clean.sid; }) && players.length < maxPlayers) {
+        players.push(clean);
+      }
+    }
+    addPlayer(owner);
+    if (Array.isArray(raw.players)) raw.players.forEach(addPlayer);
+    const createdAt = Number(raw.createdAt) || Date.now();
+    const updatedAt = Number(raw.updatedAt) || createdAt;
+    return { id: id, owner: owner, maxPlayers: maxPlayers, players: players, createdAt: createdAt, updatedAt: updatedAt };
+  }
+
+  function normalizeMessage(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const player = raw.player && typeof raw.player === "object" ? raw.player : null;
+    const id = String(raw.id || "").slice(0, 80);
+    const sid = String(raw.sid || (player && player.sid) || "").slice(0, 64);
+    const nick = String(raw.nick || (player && player.nick) || "").replace(/\s+/g, " ").trim().slice(0, 20);
+    const text = typeof raw.text === "string" ? raw.text.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+    if (!id || !sid || !nick || !text) return null;
+    return { id: id, sid: sid, nick: nick, text: text, ts: Number(raw.ts) || Date.now() };
+  }
+
+  function publicMe() {
+    return me ? { sid: me.sid, nick: me.nick } : null;
+  }
+
+  function snapshotRoom(room) {
+    return {
+      id: room.id,
+      owner: { sid: room.owner.sid, nick: room.owner.nick },
+      maxPlayers: room.maxPlayers,
+      players: room.players.map(function (p) { return { sid: p.sid, nick: p.nick }; }),
+      createdAt: room.createdAt,
+      updatedAt: room.updatedAt
+    };
+  }
+
+  function rememberEvent(id) {
+    if (!id) return;
+    state.seen.add(id);
+    if (state.seen.size > 700) {
+      const keep = Array.from(state.seen).slice(-350);
+      state.seen = new Set(keep);
+    }
+  }
+
+  function showToast(text) {
+    if (!els.toast) return;
+    els.toast.textContent = text;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2600);
+  }
+
+  function setConnStatus(text, mode) {
+    if (!els.connStatusText) return;
+    els.connStatusText.textContent = text;
+    if (els.connStatus) els.connStatus.dataset.mode = mode || "local";
+  }
+
+  /* ==================== MQTT-транспорт (как в game.html) ==================== */
+  const mqttEnc = new TextEncoder();
+  const mqttDec = new TextDecoder();
+  function mqttStr(s) {
+    const b = mqttEnc.encode(s);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = b.length >> 8; out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+  function mqttCat() {
+    let len = 0;
+    for (let i = 0; i < arguments.length; i++) len += arguments[i].length;
+    const out = new Uint8Array(len);
+    let pos = 0;
+    for (let i = 0; i < arguments.length; i++) { out.set(arguments[i], pos); pos += arguments[i].length; }
+    return out;
+  }
+
+  class MiniMqtt {
+    constructor(url, clientId, handlers) {
+      this.url = url;
+      this.clientId = clientId;
+      this.handlers = handlers || {};
+      this.ws = null;
+      this.buf = new Uint8Array(0);
+      this.closed = false;
+      this.ready = false;
+      this.packetId = 1;
+      this.subCb = null;
+      this.pingTimer = null;
+      this.openTimer = null;
+    }
+    connect() {
+      this.openTimer = setTimeout(() => this.fail(), 7000);
+      try { this.ws = new WebSocket(this.url, "mqtt"); }
+      catch (err) { this.fail(); return; }
+      this.ws.binaryType = "arraybuffer";
+      this.ws.onopen = () => this._sendConnect();
+      this.ws.onmessage = (ev) => this._onData(ev.data);
+      this.ws.onerror = () => {};
+      this.ws.onclose = () => this._closedByRemote();
+    }
+    fail() {
+      if (this.closed) return;
+      this.closed = true;
+      clearTimeout(this.openTimer); clearInterval(this.pingTimer);
+      try { if (this.ws) this.ws.close(); } catch (err) {}
+      if (this.handlers.onClose) this.handlers.onClose();
+    }
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      clearTimeout(this.openTimer); clearInterval(this.pingTimer);
+      try { if (this.ws) this.ws.close(); } catch (err) {}
+    }
+    _closedByRemote() {
+      if (this.closed) return;
+      this.closed = true;
+      clearTimeout(this.openTimer); clearInterval(this.pingTimer);
+      if (this.handlers.onClose) this.handlers.onClose();
+    }
+    _sendRaw(bytes) {
+      try { if (this.ws && this.ws.readyState === 1) this.ws.send(bytes); } catch (err) {}
+    }
+    _sendPacket(first, body) {
+      const lenBytes = [];
+      let n = body.length;
+      do {
+        let d = n % 128; n = Math.floor(n / 128);
+        if (n > 0) d |= 128;
+        lenBytes.push(d);
+      } while (n > 0);
+      const pkt = new Uint8Array(1 + lenBytes.length + body.length);
+      pkt[0] = first; pkt.set(lenBytes, 1); pkt.set(body, 1 + lenBytes.length);
+      this._sendRaw(pkt);
+    }
+    _sendConnect() {
+      this._sendPacket(0x10, mqttCat(mqttStr("MQTT"), new Uint8Array([4, 2, 0, 60]), mqttStr(this.clientId)));
+    }
+    subscribe(topic, cb) {
+      const id = this.packetId++ & 0xffff;
+      this.subCb = cb;
+      this._sendPacket(0x82, mqttCat(new Uint8Array([id >> 8, id & 255]), mqttStr(topic), new Uint8Array([0])));
+    }
+    publish(topic, payload) {
+      if (this.closed) return;
+      this._sendPacket(0x30, mqttCat(mqttStr(topic), mqttEnc.encode(payload)));
+    }
+    _onData(data) {
+      if (this.closed) return;
+      if (data instanceof Blob) {
+        data.arrayBuffer().then((b) => this._ingest(new Uint8Array(b))).catch(() => {});
+        return;
+      }
+      this._ingest(new Uint8Array(data));
+    }
+    _ingest(chunk) {
+      if (!chunk || !chunk.length) return;
+      const merged = new Uint8Array(this.buf.length + chunk.length);
+      merged.set(this.buf, 0); merged.set(chunk, this.buf.length); this.buf = merged;
+      while (this.buf.length >= 2) {
+        let mult = 1, len = 0, pos = 1, byte = 0;
+        while (true) {
+          if (pos >= this.buf.length) return;
+          byte = this.buf[pos++];
+          len += (byte & 127) * mult;
+          mult *= 128;
+          if ((byte & 128) === 0) break;
+        }
+        const total = pos + len;
+        if (this.buf.length < total) return;
+        const first = this.buf[0];
+        const type = first >> 4;
+        const packet = this.buf.subarray(0, total);
+        if (type === 2) {
+          if (packet[pos + 1] === 0) {
+            this.ready = true;
+            clearTimeout(this.openTimer);
+            this.pingTimer = setInterval(() => this._sendRaw(new Uint8Array([0xc0, 0])), 25000);
+            if (this.handlers.onReady) this.handlers.onReady();
+          } else {
+            this.buf = this.buf.slice(total);
+            this.fail();
+            return;
+          }
+        } else if (type === 9) {
+          const cb = this.subCb; this.subCb = null;
+          if (cb) cb();
+        } else if (type === 3) {
+          let p = pos;
+          if (p + 1 < total) {
+            const topicLen = (packet[p] << 8) | packet[p + 1]; p += 2;
+            const topic = mqttDec.decode(packet.subarray(p, p + topicLen)); p += topicLen;
+            const qos = (first >> 1) & 3;
+            if (qos > 0) p += 2;
+            const payload = mqttDec.decode(packet.subarray(p, total));
+            if (this.handlers.onMessage) this.handlers.onMessage(topic, payload);
+          }
+        }
+        this.buf = this.buf.slice(total);
+      }
+    }
+  }
+
+  const LobbyTransport = {
+    bc: null,
+    mqtt: null,
+    mqttReady: false,
+    mqttBrokerIdx: 0,
+    mqttFailStreak: 0,
+    mqttRetryTimer: null,
+    allowMqtt: false,
+
+    init: function () {
+      this.destroy();
+      this.allowMqtt = (window.location.protocol === "http:" || window.location.protocol === "https:");
+      try {
+        if (typeof BroadcastChannel !== "undefined") {
+          this.bc = new BroadcastChannel(CHANNEL_NAME);
+          this.bc.onmessage = (ev) => { handleIncomingEvent(ev.data); };
+        }
+      } catch (err) { this.bc = null; }
+      window.addEventListener("storage", onStorageEvent);
+      window.addEventListener("beforeunload", onBeforeUnload);
+      if (this.allowMqtt) {
+        this.mqttFailStreak = 0;
+        this.connectMqtt(0);
+      } else {
+        setConnStatus("Локальный режим", "local");
+      }
+    },
+
+    send: function (ev) {
+      try { if (this.bc) this.bc.postMessage(ev); } catch (err) {}
+      try { localStorage.setItem(EVENT_KEY, JSON.stringify(ev)); } catch (err) {}
+      if (this.mqttReady && this.mqtt) {
+        try { this.mqtt.publish(MQTT_TOPIC, JSON.stringify(ev)); } catch (err) {}
+      }
+    },
+
+    connectMqtt: function (index) {
+      if (!me) return;
+      this.disconnectMqtt();
+      this.mqttBrokerIdx = index % RELAY_BROKERS.length;
+      setConnStatus("Подключение к серверу…", "pending");
+      let everReady = false;
+      let client = null;
+      client = new MiniMqtt(RELAY_BROKERS[this.mqttBrokerIdx], "kl-" + Math.random().toString(36).slice(2, 10), {
+        onReady: () => {
+          if (this.mqtt !== client) { try { client.close(); } catch (err) {} return; }
+          client.subscribe(MQTT_TOPIC, () => {
+            if (this.mqtt !== client) return;
+            everReady = true;
+            this.mqttReady = true;
+            this.mqttFailStreak = 0;
+            setConnStatus("Онлайн-сервер подключён", "online");
+            announceSelf();
+            publishPresence();
+          });
+        },
+        onMessage: (topic, payload) => {
+          if (topic !== MQTT_TOPIC) return;
+          try { handleIncomingEvent(JSON.parse(payload)); } catch (err) {}
+        },
+        onClose: () => {
+          if (this.mqtt !== client) return;
+          this.mqttReady = false;
+          if (!everReady) {
+            this.mqttFailStreak++;
+            if (this.mqttFailStreak >= RELAY_BROKERS.length) {
+              this.mqttFailStreak = 0;
+              setConnStatus("Локальный режим", "local");
+              this.scheduleMqtt(20000);
+            } else {
+              this.scheduleMqtt(700);
+            }
+          } else {
+            setConnStatus("Переподключение…", "pending");
+            this.scheduleMqtt(1800);
+          }
+        }
+      });
+      this.mqtt = client;
+      client.connect();
+    },
+
+    scheduleMqtt: function (delay) {
+      clearTimeout(this.mqttRetryTimer);
+      this.mqttRetryTimer = setTimeout(() => {
+        if (!me) return;
+        this.connectMqtt((this.mqttBrokerIdx + 1) % RELAY_BROKERS.length);
+      }, delay || 1000);
+    },
+
+    disconnectMqtt: function () {
+      clearTimeout(this.mqttRetryTimer);
+      this.mqttRetryTimer = null;
+      this.mqttReady = false;
+      if (this.mqtt) {
+        const old = this.mqtt;
+        this.mqtt = null;
+        try { old.close(); } catch (err) {}
+      }
+    },
+
+    destroy: function () {
+      clearTimeout(this.mqttRetryTimer);
+      this.mqttRetryTimer = null;
+      this.mqttReady = false;
+      if (this.mqtt) { try { this.mqtt.close(); } catch (err) {} this.mqtt = null; }
+      if (this.bc) { try { this.bc.close(); } catch (err) {} this.bc = null; }
+    }
+  };
+
+  function onStorageEvent(e) {
+    if (!me || e.key !== EVENT_KEY || !e.newValue) return;
+    try { handleIncomingEvent(JSON.parse(e.newValue)); } catch (err) {}
+  }
+
+  let unloadRooms = [];
+  function onBeforeUnload() {
+    if (!me) return;
+    try {
+      for (const room of state.rooms.values()) {
+        if (room.players.some(function (p) { return p.sid === me.sid; })) {
+          LobbyTransport.send(makeEvent("room_leave", { roomId: room.id, player: publicMe() }));
+        }
+      }
+    } catch (err) {}
+  }
+
+  /* ==================== Сохранение и загрузка ==================== */
+  function saveState() {
+    if (!me) return;
+    try {
+      const payload = {
+        v: 2,
+        savedAt: Date.now(),
+        messages: state.messages.slice(-MAX_CHAT),
+        rooms: Array.from(state.rooms.values()).map(snapshotRoom)
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {}
+  }
+
+  function loadState() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (err) {}
+    if (!saved || saved.v !== 2) return;
+    if (Array.isArray(saved.messages)) {
+      saved.messages.forEach(function (m) { addChatMessage(m); });
+    }
+    if (Array.isArray(saved.rooms)) {
+      const now = Date.now();
+      saved.rooms.forEach(function (raw) {
+        const room = normalizeRoom(raw);
+        if (!room) return;
+        if (now - room.updatedAt > MAX_ROOM_AGE) return;
+        room.lastSeen = room.updatedAt;
+        state.rooms.set(room.id, room);
+      });
+    }
+  }
+
+  /* ==================== События и применение ==================== */
+  function makeEvent(kind, data) {
+    const ev = { v: 2, id: newId("e"), kind: kind, ts: Date.now() };
+    if (data) Object.keys(data).forEach(function (k) { ev[k] = data[k]; });
+    return ev;
+  }
+
+  function dispatch(ev) {
+    rememberEvent(ev.id);
+    applyEvent(ev, true);
+    saveState();
+    LobbyTransport.send(ev);
+  }
+
+  function publishOnly(ev) {
+    rememberEvent(ev.id);
+    LobbyTransport.send(ev);
+  }
+
+  function handleIncomingEvent(ev) {
+    if (!me || !ev || typeof ev !== "object") return;
+    if (ev.v !== 2 || typeof ev.id !== "string" || typeof ev.kind !== "string") return;
+    if (state.seen.has(ev.id)) return;
+    rememberEvent(ev.id);
+    applyEvent(ev, false);
+    saveState();
+  }
+
+  function applyEvent(ev, local) {
+    const player = normalizePlayer(ev.player);
+    switch (ev.kind) {
+      case "presence": {
+        if (!player) return;
+        state.peers.set(player.sid, { sid: player.sid, nick: player.nick, lastSeen: Date.now() });
+        renderOnlineCount();
+        break;
+      }
+      case "hello": {
+        if (player) state.peers.set(player.sid, { sid: player.sid, nick: player.nick, lastSeen: Date.now() });
+        renderOnlineCount();
+        if (!local && me) respondToHello();
+        break;
+      }
+      case "chat": {
+        const msg = normalizeMessage({ id: ev.id, player: ev.player, text: ev.text, ts: ev.ts });
+        if (!msg) return;
+        addChatMessage(msg);
+        break;
+      }
+      case "invite": {
+        if (!me || (ev.to !== me.sid && !(ev.toNick && ev.toNick === me.nick))) return;
+        enqueueInvite(ev);
+        break;
+      }
+      case "invite_response": {
+        if (!me || (ev.to !== me.sid && !(ev.toNick && ev.toNick === me.nick))) return;
+        const fromPlayer = normalizePlayer(ev.from);
+        const who = fromPlayer ? fromPlayer.nick : "Игрок";
+        if (fromPlayer) pendingInvitees.delete(fromPlayer.sid);
+        if (ev.accepted) showToast("Приглашение принято: " + who + " присоединяется к комнате");
+        else if (ev.reason && ev.reason !== "declined") showToast("Игрок " + who + " не смог присоединиться: " + ev.reason);
+        else showToast("Игрок " + who + " отклонил приглашение");
+        break;
+      }
+      case "room_create": {
+        const room = normalizeRoom(ev.room);
+        if (!room) return;
+        room.lastSeen = Date.now();
+        state.rooms.set(room.id, room);
+        renderRooms();
+        break;
+      }
+      case "room_heartbeat": {
+        const room = normalizeRoom(ev.room);
+        if (!room || !room.owner) return;
+        const existing = state.rooms.get(room.id);
+        if (existing && existing.updatedAt > room.updatedAt) {
+          existing.lastSeen = Date.now();
+        } else {
+          room.lastSeen = Date.now();
+          state.rooms.set(room.id, room);
+          if (me && me.sid && !room.players.some(function (p) { return p.sid === me.sid; }) && existing && existing.players.some(function (p) { return p.sid === me.sid; })) {
+            showToast("Комната уже заполнена");
+          }
+        }
+        renderRooms();
+        break;
+      }
+      case "room_join": {
+        const roomId = String(ev.roomId || (ev.room && ev.room.id) || "");
+        let room = state.rooms.get(roomId);
+        if (!room && ev.room) {
+          const snap = normalizeRoom(ev.room);
+          if (snap) { snap.lastSeen = Date.now(); state.rooms.set(snap.id, snap); room = snap; }
+        }
+        if (!room || !player) return;
+        const already = room.players.some(function (p) { return p.sid === player.sid; });
+        if (!already && room.players.length >= room.maxPlayers) return;
+        if (!already) room.players.push(player);
+        room.updatedAt = Date.now();
+        room.lastSeen = Date.now();
+        state.rooms.set(room.id, room);
+        renderRooms();
+        if (me && room.owner.sid === me.sid) publishRoomHeartbeat(room);
+        break;
+      }
+      case "room_leave": {
+        const room = state.rooms.get(String(ev.roomId || ""));
+        if (!room) return;
+        const sid = player ? player.sid : String(ev.sid || "");
+        if (!sid) return;
+        if (sid === room.owner.sid) {
+          state.rooms.delete(room.id);
+        } else {
+          const before = room.players.length;
+          room.players = room.players.filter(function (p) { return p.sid !== sid; });
+          if (before !== room.players.length) {
+            room.updatedAt = Date.now();
+            room.lastSeen = Date.now();
+          }
+        }
+        renderRooms();
+        if (me && room.owner.sid === me.sid && state.rooms.has(room.id)) publishRoomHeartbeat(room);
+        break;
+      }
+      case "state_batch": {
+        if (Array.isArray(ev.messages)) ev.messages.forEach(function (m) { addChatMessage(m); });
+        if (Array.isArray(ev.rooms)) {
+          ev.rooms.forEach(function (raw) {
+            const room = normalizeRoom(raw);
+            if (!room) return;
+            const existing = state.rooms.get(room.id);
+            if (!existing || room.updatedAt >= existing.updatedAt) {
+              room.lastSeen = Date.now();
+              state.rooms.set(room.id, room);
+            } else {
+              existing.lastSeen = Date.now();
+            }
+          });
+          renderRooms();
+        }
+        break;
+      }
+    }
+  }
+
+  function addChatMessage(raw) {
+    const msg = normalizeMessage(raw);
+    if (!msg) return;
+    if (state.messages.some(function (m) { return m.id === msg.id; })) return;
+    state.messages.push(msg);
+    state.messages.sort(function (a, b) { return a.ts - b.ts; });
+    if (state.messages.length > MAX_CHAT) state.messages.splice(0, state.messages.length - MAX_CHAT);
+    renderChat();
+  }
+
+  function publishPresence() {
+    if (!me) return;
+    publishOnly(makeEvent("presence", { player: publicMe() }));
+  }
+
+  function announceSelf() {
+    if (!me) return;
+    publishOnly(makeEvent("hello", { player: publicMe() }));
+  }
+
+  function respondToHello() {
+    if (!me) return;
+    publishPresence();
+    const rooms = [];
+    for (const room of state.rooms.values()) {
+      if (room.owner.sid === me.sid) {
+        rooms.push(snapshotRoom(room));
+        publishRoomHeartbeat(room);
+      }
+    }
+    publishOnly(makeEvent("state_batch", { messages: state.messages.slice(-40), rooms: rooms }));
+  }
+
+  function publishRoomHeartbeat(room) {
+    if (!me || !room || room.owner.sid !== me.sid) return;
+    room.lastSeen = Date.now();
+    publishOnly(makeEvent("room_heartbeat", { room: snapshotRoom(room) }));
+  }
+
+  /* ==================== Действия с комнатами ==================== */
+  function myRooms() {
+    if (!me) return [];
+    return Array.from(state.rooms.values()).filter(function (r) {
+      return r.players.some(function (p) { return p.sid === me.sid; });
+    });
+  }
+
+  function leaveMyRooms(silent) {
+    if (!me) return;
+    const rooms = myRooms();
+    rooms.forEach(function (room) {
+      const wasOwner = room.owner.sid === me.sid;
+      dispatch(makeEvent("room_leave", { roomId: room.id, player: publicMe() }));
+      if (!silent) showToast(wasOwner ? "Комната закрыта" : "Вы покинули комнату");
+    });
+  }
+
+  function createRoom(maxPlayers) {
+    if (!me) return;
+    leaveMyRooms(true);
+    const max = Math.max(2, Math.min(4, Number(maxPlayers) || 4));
+    const now = Date.now();
+    const room = {
+      id: newId("r"),
+      owner: publicMe(),
+      maxPlayers: max,
+      players: [publicMe()],
+      createdAt: now,
+      updatedAt: now
+    };
+    dispatch(makeEvent("room_create", { room: snapshotRoom(room) }));
+    showToast("Комната на " + max + " " + playersWord(max) + " создана");
+  }
+
+  function joinRoom(roomId) {
+    if (!me) return;
+    const room = state.rooms.get(String(roomId));
+    if (!room) return;
+    if (room.players.some(function (p) { return p.sid === me.sid; })) {
+      showToast("Вы уже в этой комнате");
+      return;
+    }
+    if (room.players.length >= room.maxPlayers) {
+      showToast("Комната заполнена");
+      return;
+    }
+    leaveMyRooms(true);
+    const fresh = state.rooms.get(String(roomId));
+    if (!fresh) return;
+    dispatch(makeEvent("room_join", { roomId: fresh.id, player: publicMe(), room: snapshotRoom(fresh) }));
+    showToast("Вы присоединились к комнате " + fresh.owner.nick);
+  }
+
+  function leaveRoom(roomId) {
+    if (!me) return;
+    const room = state.rooms.get(String(roomId));
+    if (!room) return;
+    const isOwner = room.owner.sid === me.sid;
+    dispatch(makeEvent("room_leave", { roomId: room.id, player: publicMe() }));
+    showToast(isOwner ? "Комната закрыта" : "Вы покинули комнату");
+  }
+
+  /* ==================== Приглашения из чата ==================== */
+  function sendInviteResponse(invite, accepted, reason) {
+    if (!me || !invite || !invite.from || !invite.from.sid) return;
+    dispatch(makeEvent("invite_response", {
+      from: publicMe(),
+      to: invite.from.sid,
+      toNick: invite.from.nick || "",
+      inviteId: invite.id,
+      accepted: !!accepted,
+      reason: reason || "",
+      roomId: invite.roomId || (invite.room && invite.room.id) || ""
+    }));
+  }
+
+  function invitePlayer(sid, nick) {
+    if (!me) return;
+    const targetNick = String(nick || "Игрок").slice(0, 20);
+    let targetSid = String(sid || "");
+    if (targetSid === me.sid) return;
+    if (!targetSid || !state.peers.has(targetSid)) {
+      const active = Array.from(state.peers.values()).find(function (p) {
+        return p.sid !== me.sid && p.nick === targetNick;
+      });
+      if (active) targetSid = active.sid;
+    }
+    if (!targetSid && !targetNick) return;
+    const room = myRooms()[0];
+    if (!room) {
+      showToast("Сначала создайте комнату или присоединитесь к ней");
+      return;
+    }
+    if (room.players.length >= room.maxPlayers) {
+      showToast("В вашей комнате нет свободных мест");
+      return;
+    }
+    if (room.players.some(function (p) { return p.sid === targetSid || p.nick === targetNick; })) {
+      showToast(targetNick + " уже в вашей комнате");
+      return;
+    }
+    const pendingKey = targetSid || targetNick;
+    const now = Date.now();
+    const last = pendingInvitees.get(pendingKey) || 0;
+    if (now - last < 8000) {
+      showToast("Приглашение уже отправлено");
+      return;
+    }
+    pendingInvitees.set(pendingKey, now);
+    dispatch(makeEvent("invite", {
+      from: publicMe(),
+      to: targetSid,
+      toNick: targetNick,
+      roomId: room.id,
+      room: snapshotRoom(room)
+    }));
+    showToast("Приглашение отправлено игроку " + targetNick);
+  }
+
+  function acceptInvitation(inv) {
+    if (!me || !inv) return;
+    const snap = normalizeRoom(inv.room);
+    if (snap) {
+      const existing = state.rooms.get(snap.id);
+      if (!existing || snap.updatedAt >= existing.updatedAt) {
+        snap.lastSeen = Date.now();
+        state.rooms.set(snap.id, snap);
+        renderRooms();
+      }
+    }
+    const room = state.rooms.get(inv.roomId || (inv.room && inv.room.id));
+    if (!room) {
+      sendInviteResponse(inv, false, "комната уже закрыта");
+      showToast("Не удалось присоединиться: комната уже закрыта");
+      return;
+    }
+    if (room.players.some(function (p) { return p.sid === me.sid; })) {
+      sendInviteResponse(inv, true, "");
+      showToast("Вы уже в этой комнате");
+      return;
+    }
+    if (room.players.length >= room.maxPlayers) {
+      sendInviteResponse(inv, false, "комната заполнена");
+      showToast("Не удалось присоединиться: комната заполнена");
+      return;
+    }
+    sendInviteResponse(inv, true, "");
+    joinRoom(room.id);
+  }
+
+  function enqueueInvite(ev) {
+    if (!me) return;
+    const fromPlayer = normalizePlayer(ev.from);
+    const room = normalizeRoom(ev.room);
+    if (!fromPlayer || !room || fromPlayer.sid === me.sid) return;
+    if (activeInvite && activeInvite.id === ev.id) return;
+    if (inviteQueue.some(function (x) { return x.id === ev.id; })) return;
+    const inv = { id: ev.id, from: fromPlayer, roomId: room.id, room: snapshotRoom(room), ts: ev.ts };
+    const existingRoom = state.rooms.get(room.id);
+    if (existingRoom && existingRoom.players.some(function (p) { return p.sid === me.sid; })) {
+      sendInviteResponse(inv, true, "");
+      return;
+    }
+    inviteQueue.push(inv);
+    showNextInvite();
+  }
+
+  function showNextInvite() {
+    if (activeInvite || !inviteQueue.length || !me) return;
+    activeInvite = inviteQueue.shift();
+    const inv = activeInvite;
+    if (els.inviteFromName) els.inviteFromName.textContent = inv.from.nick;
+    if (els.inviteDetails) {
+      const room = normalizeRoom(inv.room);
+      els.inviteDetails.textContent = room
+        ? "Комната " + room.owner.nick + " · занято " + room.players.length + " из " + room.maxPlayers + " мест"
+        : "Комната уже недоступна";
+    }
+    invitePrevFocus = document.activeElement;
+    if (els.inviteModal) els.inviteModal.hidden = false;
+    if (els.acceptInviteBtn) els.acceptInviteBtn.focus();
+  }
+
+  function respondToActiveInvite(accepted) {
+    const inv = activeInvite;
+    if (!inv) return;
+    activeInvite = null;
+    if (els.inviteModal) els.inviteModal.hidden = true;
+    if (accepted) {
+      acceptInvitation(inv);
+    } else {
+      sendInviteResponse(inv, false, "declined");
+      showToast("Приглашение отклонено");
+    }
+    if (invitePrevFocus && typeof invitePrevFocus.focus === "function") {
+      try { invitePrevFocus.focus(); } catch (err) {}
+    }
+    invitePrevFocus = null;
+    showNextInvite();
+  }
+
+  function resetInviteUI() {
+    activeInvite = null;
+    inviteQueue = [];
+    invitePrevFocus = null;
+    pendingInvitees.clear();
+    if (els.inviteModal) els.inviteModal.hidden = true;
+  }
+
+  /* ==================== Отрисовка ==================== */
+  function renderUser() {
+    if (!me) return;
+    if (els.userName) els.userName.textContent = me.nick;
+    if (els.userAvatar) els.userAvatar.textContent = (me.nick.trim().charAt(0) || "И").toUpperCase();
+    if (els.userName) els.userName.title = "Вы вошли как " + me.nick;
+  }
+
+  function renderOnlineCount() {
+    if (!els.chatOnlineCount) return;
+    if (me) state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
+    const count = Math.max(1, state.peers.size);
+    els.chatOnlineCount.textContent = "В лобби: " + count;
+  }
+
+  function renderChat() {
+    if (!els.chatMessages) return;
+    els.chatMessages.innerHTML = "";
+    if (!state.messages.length) {
+      const empty = node("div", "chat-empty");
+      const b = node("b", "", "Пока тихо");
+      empty.appendChild(b);
+      empty.appendChild(document.createTextNode("Напишите первым — сообщение увидят все вошедшие в онлайн-режим."));
+      els.chatMessages.appendChild(empty);
+      return;
+    }
+    state.messages.forEach(function (m) {
+      const row = node("div", "chat-msg" + (me && m.sid === me.sid ? " mine" : ""));
+      row.dataset.msgId = m.id;
+      const time = node("span", "chat-time", formatTime(m.ts));
+      const author = node("span", "chat-author", m.nick + ":");
+      author.style.color = colorForNick(m.nick);
+      const text = node("span", "chat-text", m.text);
+      row.append(time, author, text);
+      if (!(me && m.sid === me.sid)) {
+        const inviteBtn = node("button", "chat-invite", "Пригласить");
+        inviteBtn.type = "button";
+        inviteBtn.dataset.inviteSid = m.sid;
+        inviteBtn.dataset.inviteNick = m.nick;
+        inviteBtn.title = "Пригласить " + m.nick + " в вашу комнату";
+        row.appendChild(inviteBtn);
+      }
+      els.chatMessages.appendChild(row);
+    });
+    els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+  }
+
+  function renderRooms() {
+    if (!els.roomsList) return;
+    els.roomsList.innerHTML = "";
+    if (!state.rooms.size) {
+      const empty = node("div", "rooms-empty");
+      empty.appendChild(node("div", "rooms-empty-icon", "🏠"));
+      const wrap = node("div");
+      wrap.appendChild(node("b", "", "Пока нет комнат"));
+      wrap.appendChild(node("p", "", "Нажмите «+», выберите количество игроков и создайте первую комнату."));
+      empty.appendChild(wrap);
+      els.roomsList.appendChild(empty);
+      return;
+    }
+    const rooms = Array.from(state.rooms.values()).sort(function (a, b) {
+      const am = me && a.players.some(function (p) { return p.sid === me.sid; }) ? 1 : 0;
+      const bm = me && b.players.some(function (p) { return p.sid === me.sid; }) ? 1 : 0;
+      if (am !== bm) return bm - am;
+      return b.createdAt - a.createdAt;
+    });
+    rooms.forEach(function (room) {
+      const joined = !!(me && room.players.some(function (p) { return p.sid === me.sid; }));
+      const isOwner = !!(me && room.owner.sid === me.sid);
+      const isFull = room.players.length >= room.maxPlayers;
+      const card = node("article", "room-card" + (joined ? " is-joined" : "") + (isFull ? " is-full" : ""));
+      card.dataset.roomId = room.id;
+
+      const head = node("div", "room-head");
+      const titleWrap = node("div", "room-title-wrap");
+      titleWrap.appendChild(node("span", "room-icon", "🏠"));
+      const titleBox = node("div");
+      titleBox.appendChild(node("h3", "room-title", "Комната " + room.owner.nick));
+      const ownerLabel = "Создатель: " + room.owner.nick + (isOwner ? " (вы)" : "") + " · " + formatTime(room.createdAt);
+      titleBox.appendChild(node("p", "room-meta", ownerLabel));
+      titleWrap.appendChild(titleBox);
+      head.appendChild(titleWrap);
+      head.appendChild(node("span", "room-count", room.players.length + "/" + room.maxPlayers));
+      card.appendChild(head);
+
+      const players = node("div", "room-players");
+      for (let i = 0; i < room.maxPlayers; i++) {
+        const p = room.players[i];
+        if (p) {
+          const chip = node("span", "room-player" + (me && p.sid === me.sid ? " me" : ""));
+          const av = node("span", "mini-avatar", (p.nick.trim().charAt(0) || "И").toUpperCase());
+          av.style.background = colorForNick(p.nick);
+          chip.appendChild(av);
+          chip.appendChild(node("span", "p-nick", p.nick + (me && p.sid === me.sid ? " (вы)" : "")));
+          if (p.sid === room.owner.sid) chip.appendChild(node("span", "p-owner", "★"));
+          players.appendChild(chip);
+        } else {
+          players.appendChild(node("span", "room-slot", "Свободно"));
+        }
+      }
+      card.appendChild(players);
+
+      const foot = node("div", "room-foot");
+      const statusText = joined ? "Вы в комнате" : (isFull ? "Комната заполнена" : "Открыта для присоединения");
+      foot.appendChild(node("span", "room-status", statusText));
+      const actions = node("div", "room-actions");
+      if (joined) {
+        const leaveBtn = node("button", "btn-room leave", isOwner ? "Закрыть комнату" : "Покинуть");
+        leaveBtn.type = "button";
+        leaveBtn.dataset.roomAction = "leave";
+        actions.appendChild(leaveBtn);
+      } else if (isFull) {
+        const fullBtn = node("button", "btn-room join", "Комната заполнена");
+        fullBtn.type = "button";
+        fullBtn.disabled = true;
+        actions.appendChild(fullBtn);
+      } else {
+        const joinBtn = node("button", "btn-room join", "Присоединиться");
+        joinBtn.type = "button";
+        joinBtn.dataset.roomAction = "join";
+        actions.appendChild(joinBtn);
+      }
+      foot.appendChild(actions);
+      card.appendChild(foot);
+      els.roomsList.appendChild(card);
+    });
+  }
+
+  /* ==================== Таймеры ==================== */
+  function startTimers() {
+    clearInterval(heartbeatTimer);
+    clearInterval(pruneTimer);
+    heartbeatTimer = setInterval(function () {
+      if (!me) return;
+      state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
+      publishPresence();
+      for (const room of state.rooms.values()) {
+        if (room.owner.sid === me.sid) {
+          room.updatedAt = Date.now();
+          publishRoomHeartbeat(room);
+        }
+      }
+      renderOnlineCount();
+    }, HEARTBEAT_MS);
+    pruneTimer = setInterval(pruneLobby, 5000);
+  }
+
+  function pruneLobby() {
+    if (!me) return;
+    const now = Date.now();
+    let peersChanged = false;
+    for (const [sid, p] of state.peers) {
+      if (sid === me.sid) { p.lastSeen = now; continue; }
+      if (now - p.lastSeen > PEER_TTL) { state.peers.delete(sid); peersChanged = true; }
+    }
+    if (peersChanged) renderOnlineCount();
+    let roomsChanged = false;
+    for (const [id, room] of state.rooms) {
+      if (room.owner.sid === me.sid) { room.lastSeen = now; continue; }
+      const last = room.lastSeen || room.updatedAt || 0;
+      if (now - last > MAX_ROOM_AGE) { state.rooms.delete(id); roomsChanged = true; }
+    }
+    if (roomsChanged) { renderRooms(); saveState(); }
+  }
+
+  /* ==================== Вход и выход ==================== */
+  function validateNick(raw) {
+    const nick = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!nick) return { ok: false, error: "Введите никнейм" };
+    if (nick.length < 2) return { ok: false, error: "Никнейм должен быть не короче 2 символов" };
+    if (nick.length > 20) return { ok: false, error: "Никнейм должен быть не длиннее 20 символов" };
+    return { ok: true, value: nick };
+  }
+
+  function validateCode(raw) {
+    const code = String(raw || "").trim();
+    if (!code) return { ok: false, error: "Введите 6-значный код" };
+    if (!/^\d{6}$/.test(code)) return { ok: false, error: "Код должен состоять ровно из 6 цифр" };
+    return { ok: true, value: code };
+  }
+
+  function accountKey(nick) {
+    return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function generatePersonalCode() {
+    let value = "";
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        value = String(100000 + (buf[0] % 900000));
+      }
+    } catch (err) {}
+    if (!/^\d{6}$/.test(value)) value = String(100000 + Math.floor(Math.random() * 900000));
+    return value;
+  }
+
+  function hashPersonalCode(nick, code) {
+    const source = accountKey(nick) + "|" + String(code) + "|kubiki-online-v2";
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+
+  function loadAccounts() {
+    try {
+      const raw = localStorage.getItem(ACCOUNTS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+
+  function saveAccounts(accounts) {
+    try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (err) {}
+  }
+
+  function verifyOrRegisterAccount(nick, code) {
+    const accounts = loadAccounts();
+    const key = accountKey(nick);
+    const codeHash = hashPersonalCode(nick, code);
+    const existing = accounts[key];
+    if (existing && existing.codeHash) {
+      if (existing.codeHash !== codeHash) {
+        return { ok: false, error: "Неверный личный код для этого никнейма" };
+      }
+      return { ok: true, registered: false };
+    }
+    accounts[key] = { nick: nick, codeHash: codeHash, createdAt: Date.now() };
+    saveAccounts(accounts);
+    return { ok: true, registered: true };
+  }
+
+  function setFieldError(input, errorEl, message) {
+    if (errorEl) errorEl.textContent = message || "";
+    if (input) {
+      if (message) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+  }
+
+  function saveSession() {
+    if (!me) return;
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ sid: me.sid, nick: me.nick, code: me.code })); } catch (err) {}
+  }
+
+  function readSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.nick || !s.code) return null;
+      const nick = validateNick(s.nick);
+      const code = validateCode(s.code);
+      if (!nick.ok || !code.ok) return null;
+      return { sid: String(s.sid || newId("p")), nick: nick.value, code: code.value };
+    } catch (err) { return null; }
+  }
+
+  function enterLobby(session) {
+    me = { sid: session.sid || newId("p"), nick: session.nick, code: session.code };
+    saveSession();
+    state = createState();
+    els.loginView.hidden = true;
+    els.lobbyView.hidden = false;
+    renderUser();
+    loadState();
+    renderChat();
+    renderRooms();
+    state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
+    renderOnlineCount();
+    setConnStatus(LobbyTransport.allowMqtt ? "Подключение к серверу…" : "Локальный режим", LobbyTransport.allowMqtt ? "pending" : "local");
+    LobbyTransport.init();
+    announceSelf();
+    publishPresence();
+    startTimers();
+    window.scrollTo(0, 0);
+    if (els.chatInput) els.chatInput.focus({ preventScroll: true });
+  }
+
+  function logout() {
+    if (!me) return;
+    leaveMyRooms(true);
+    saveState();
+    clearInterval(heartbeatTimer);
+    clearInterval(pruneTimer);
+    heartbeatTimer = null;
+    pruneTimer = null;
+    LobbyTransport.destroy();
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
+    me = null;
+    state = createState();
+    closeCreateRoomModal(true);
+    resetInviteUI();
+    els.lobbyView.hidden = true;
+    els.loginView.hidden = false;
+    els.loginForm.reset();
+    setFieldError(els.nickInput, els.nickError, "");
+    setFieldError(els.codeInput, els.codeError, "");
+    if (els.codeHint) els.codeHint.textContent = CODE_HINT_DEFAULT;
+    els.chatMessages.innerHTML = "";
+    els.roomsList.innerHTML = "";
+    els.chatOnlineCount.textContent = "В лобби: 1";
+    window.scrollTo(0, 0);
+    els.nickInput.focus();
+  }
+
+  /* ==================== Модальное окно ==================== */
+  function updateRoomHint() {
+    const checked = els.createRoomModal.querySelector('input[name="roomPlayers"]:checked');
+    const n = checked ? Number(checked.value) : 4;
+    if (els.roomPlayersHint) {
+      els.roomPlayersHint.textContent = "В комнате смогут разместиться " + n + " " + playersWord(n) + ": вы и ещё " + (n - 1) + ".";
+    }
+  }
+
+  function openCreateRoomModal() {
+    if (!me) return;
+    modalPrevFocus = document.activeElement;
+    els.createRoomModal.hidden = false;
+    els.createRoomBtn.setAttribute("aria-expanded", "true");
+    updateRoomHint();
+    const checked = els.createRoomModal.querySelector('input[name="roomPlayers"]:checked');
+    if (checked) checked.focus();
+    else els.confirmCreateRoom.focus();
+  }
+
+  function closeCreateRoomModal(silent) {
+    if (!els.createRoomModal || els.createRoomModal.hidden) return;
+    els.createRoomModal.hidden = true;
+    els.createRoomBtn.setAttribute("aria-expanded", "false");
+    if (!silent && modalPrevFocus && typeof modalPrevFocus.focus === "function") {
+      try { modalPrevFocus.focus(); } catch (err) {}
+    }
+    modalPrevFocus = null;
+  }
+
+  /* ==================== Обработчики ==================== */
+  els.loginForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const nickRes = validateNick(els.nickInput.value);
+    const codeRes = validateCode(els.codeInput.value);
+    setFieldError(els.nickInput, els.nickError, nickRes.ok ? "" : nickRes.error);
+    setFieldError(els.codeInput, els.codeError, codeRes.ok ? "" : codeRes.error);
+    if (!nickRes.ok) { els.nickInput.focus(); return; }
+    if (!codeRes.ok) { els.codeInput.focus(); return; }
+    const account = verifyOrRegisterAccount(nickRes.value, codeRes.value);
+    if (!account.ok) {
+      setFieldError(els.codeInput, els.codeError, account.error);
+      els.codeInput.focus();
+      els.codeInput.select();
+      return;
+    }
+    enterLobby({ sid: newId("p"), nick: nickRes.value, code: codeRes.value });
+    showToast(account.registered ? "Личный код закреплён за никнеймом «" + nickRes.value + "»" : "С возвращением, " + nickRes.value + "!");
+  });
+
+  els.generateCodeBtn.addEventListener("click", function () {
+    const code = generatePersonalCode();
+    els.codeInput.value = code;
+    setFieldError(els.codeInput, els.codeError, "");
+    if (els.codeHint) els.codeHint.textContent = "Код сгенерирован. Сохраните его — он понадобится для входа под этим никнеймом.";
+    els.codeInput.focus();
+    els.codeInput.select();
+    showToast("Личный код сгенерирован: " + code);
+  });
+
+  els.nickInput.addEventListener("input", function () {
+    if (els.nickInput.getAttribute("aria-invalid") === "true") setFieldError(els.nickInput, els.nickError, "");
+  });
+  els.codeInput.addEventListener("input", function () {
+    els.codeInput.value = els.codeInput.value.replace(/\D/g, "").slice(0, 6);
+    if (els.codeInput.getAttribute("aria-invalid") === "true") setFieldError(els.codeInput, els.codeError, "");
+    if (els.codeHint && els.codeHint.textContent !== CODE_HINT_DEFAULT) els.codeHint.textContent = CODE_HINT_DEFAULT;
+  });
+
+  els.logoutBtn.addEventListener("click", logout);
+
+  els.chatForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!me) return;
+    const text = els.chatInput.value.replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!text) { els.chatInput.focus(); return; }
+    els.chatInput.value = "";
+    dispatch(makeEvent("chat", { player: publicMe(), text: text }));
+  });
+
+  els.chatMessages.addEventListener("click", function (e) {
+    const btn = e.target.closest ? e.target.closest("[data-invite-sid]") : null;
+    if (!btn) return;
+    invitePlayer(btn.dataset.inviteSid, btn.dataset.inviteNick);
+  });
+
+  els.acceptInviteBtn.addEventListener("click", function () { respondToActiveInvite(true); });
+  els.declineInviteBtn.addEventListener("click", function () { respondToActiveInvite(false); });
+
+  els.createRoomBtn.addEventListener("click", openCreateRoomModal);
+  els.closeRoomModal.addEventListener("click", function () { closeCreateRoomModal(false); });
+  els.cancelCreateRoom.addEventListener("click", function () { closeCreateRoomModal(false); });
+  els.createRoomModal.addEventListener("mousedown", function (e) {
+    if (e.target === els.createRoomModal) closeCreateRoomModal(false);
+  });
+  els.createRoomModal.addEventListener("change", function (e) {
+    if (e.target && e.target.name === "roomPlayers") updateRoomHint();
+  });
+  els.confirmCreateRoom.addEventListener("click", function () {
+    const checked = els.createRoomModal.querySelector('input[name="roomPlayers"]:checked');
+    const max = checked ? Number(checked.value) : 4;
+    closeCreateRoomModal(true);
+    createRoom(max);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && els.inviteModal && !els.inviteModal.hidden) {
+      e.preventDefault();
+      respondToActiveInvite(false);
+      return;
+    }
+    if (e.key === "Tab" && els.inviteModal && !els.inviteModal.hidden) {
+      const inviteBtns = Array.from(els.inviteModal.querySelectorAll("button")).filter(function (el) { return !el.disabled; });
+      if (inviteBtns.length) {
+        const firstInvite = inviteBtns[0];
+        const lastInvite = inviteBtns[inviteBtns.length - 1];
+        if (e.shiftKey && document.activeElement === firstInvite) { e.preventDefault(); lastInvite.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastInvite) { e.preventDefault(); firstInvite.focus(); }
+      }
+      return;
+    }
+    if (e.key === "Escape" && els.createRoomModal && !els.createRoomModal.hidden) {
+      e.preventDefault();
+      closeCreateRoomModal(false);
+    }
+    if (e.key === "Tab" && els.createRoomModal && !els.createRoomModal.hidden) {
+      const focusables = Array.from(els.createRoomModal.querySelectorAll('button, input[type="radio"]'))
+        .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  els.roomsList.addEventListener("click", function (e) {
+    const btn = e.target.closest ? e.target.closest("[data-room-action]") : null;
+    if (!btn) return;
+    const card = btn.closest("[data-room-id]");
+    if (!card) return;
+    const roomId = card.dataset.roomId;
+    if (btn.dataset.roomAction === "join") joinRoom(roomId);
+    else if (btn.dataset.roomAction === "leave") leaveRoom(roomId);
+  });
+
+  /* ==================== Старт ==================== */
+  const savedSession = readSession();
+  if (savedSession) {
+    enterLobby(savedSession);
+  } else {
+    els.loginView.hidden = false;
+    els.lobbyView.hidden = true;
+    setConnStatus("Локальный режим", "local");
+  }
+})();
+</script>
+</body>
+</html>
