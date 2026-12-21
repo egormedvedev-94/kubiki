@@ -84,6 +84,7 @@
   .nav-links { display: flex; align-items: center; gap: 28px; }
   .nav-links a { padding: 6px 0; color: #4e617e; font-size: 14px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
   .nav-links a:hover { color: #10203a; border-color: var(--gold); }
+  .nav-cta { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -101,6 +102,17 @@
   .btn-ghost { color: #eef3ff; background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .16); }
   .btn-ghost:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 209, 102, .45); }
   .btn-sm { padding: 10px 16px; font-size: 13px; border-radius: 12px; box-shadow: 0 4px 0 #a65a12, 0 10px 20px rgba(255, 184, 56, .16); }
+  .btn-online {
+    color: #ffffff;
+    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 55%, #2563eb 100%);
+    border-color: rgba(37, 99, 235, .5);
+    box-shadow: 0 6px 0 #3730a3, 0 14px 24px rgba(79, 70, 229, .24);
+  }
+  .btn-online:hover { transform: translateY(-2px); filter: brightness(1.07); }
+  .btn-online:active { transform: translateY(3px); box-shadow: 0 2px 0 #3730a3; }
+  .btn-online.btn-sm { padding: 10px 15px; font-size: 13px; border-radius: 12px; box-shadow: 0 4px 0 #3730a3, 0 10px 18px rgba(79, 70, 229, .2); }
+  .btn-online.btn-sm:hover { transform: translateY(-2px); }
+  .btn-online.btn-sm:active { transform: translateY(2px); box-shadow: 0 2px 0 #3730a3; }
 
   .hero { position: relative; padding: 62px 0 42px; }
   .hero-grid { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 44px; align-items: center; }
@@ -370,12 +382,12 @@
     .section-head { margin-bottom: 28px; }
     .cta-card { padding: 40px 22px; }
     .mobile-cta {
-      display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+      display: flex; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
       padding: 8px; border: 1px solid rgba(255, 209, 102, .25); border-radius: 16px;
       background: rgba(7, 11, 20, .88); box-shadow: 0 12px 32px rgba(0, 0, 0, .48);
       -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     }
-    .mobile-cta .btn { width: 100%; padding: 14px 18px; }
+    .mobile-cta .btn { flex: 1 1 0; min-width: 0; width: auto; padding: 13px 10px; font-size: 14px; gap: 6px; }
     .float-chip.dice { display: none; }
   }
   @media (max-width: 600px) {
@@ -455,7 +467,10 @@
       <a href="#abilities">Способности</a>
       <a href="#modes">Режимы</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="game.html">Играть <span aria-hidden="true">→</span></a>
+    <div class="nav-cta">
+      <a class="btn btn-primary btn-sm" href="game.html?mode=bot1">Игра с ботами</a>
+      <a class="btn btn-online btn-sm" href="online.html">Онлайн</a>
+    </div>
   </div>
 </header>
 
@@ -473,8 +488,8 @@
           <p class="hero-genre"><span>Жанр</span> настольная стратегия с элементами блефа и саботажа</p>
           <p class="hero-lead">Бросайте кубики, копите <b>★</b>, покупайте билет и способности — и первым доберитесь до Финиша. Соперники уже ставят мины.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" href="#how">Правила за 30 секунд</a>
+            <a class="btn btn-primary" href="game.html?mode=bot1">Игра с ботами <span aria-hidden="true">→</span></a>
+            <a class="btn btn-online" href="online.html">Онлайн</a>
           </div>
           <p class="hero-note">Без установки и регистрации — игра работает в браузере</p>
           <div class="hero-stats" aria-label="Коротко об игре">
@@ -745,10 +760,10 @@
         <h2 id="cta-title">Готовы бросить кубики?</h2>
         <p>Один клик — и вы за столом. Правила, способности и ведущий новостей уже внутри.</p>
         <div class="cta-actions">
-          <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="#how">Вспомнить правила</a>
+          <a class="btn btn-primary" href="game.html?mode=bot1">Игра с ботами <span aria-hidden="true">→</span></a>
+          <a class="btn btn-online" href="online.html">Онлайн</a>
         </div>
-        <p class="cta-note">Полные правила — в игре, на кнопке <a href="game.html">«📖 Правила»</a>.</p>
+        <p class="cta-note">Полные правила — в игре, на кнопке <a href="game.html?mode=bot1">«📖 Правила»</a>.</p>
       </div>
     </div>
   </section>
@@ -761,13 +776,15 @@
       <a href="#how">Как играть</a>
       <a href="#abilities">Способности</a>
       <a href="#modes">Режимы</a>
-      <a href="game.html">Открыть игру</a>
+      <a href="game.html?mode=bot1">Игра с ботами</a>
+      <a href="online.html">Онлайн</a>
     </div>
   </div>
 </footer>
 
-<div class="mobile-cta" aria-label="Быстрый переход к игре">
-  <a class="btn btn-primary" href="game.html">Играть бесплатно <span aria-hidden="true">→</span></a>
+<div class="mobile-cta" aria-label="Выбор режима игры">
+  <a class="btn btn-primary" href="game.html?mode=bot1">Игра с ботами</a>
+  <a class="btn btn-online" href="online.html">Онлайн</a>
 </div>
 
 <script>
