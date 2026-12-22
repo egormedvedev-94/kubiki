@@ -992,7 +992,29 @@
   const pendingInvitees = new Map();
 
   function createState() {
-    return { messages: [], rooms: new Map(), seen: new Set(), peers: new Map() };
+    return { messages: [], rooms: new Map(), seen: new Set(), peers: new Map(), launching: false };
+  }
+
+  const GAME_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function generateGameCode() {
+    let code = "";
+    for (let i = 0; i < 6; i++) code += GAME_CODE_CHARS[Math.floor(Math.random() * GAME_CODE_CHARS.length)];
+    return code;
+  }
+  function fallbackGameCodeFromId(id) {
+    let h = 2166136261 >>> 0;
+    const s = String(id || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+      code += GAME_CODE_CHARS[h % GAME_CODE_CHARS.length];
+      h = Math.floor(h / GAME_CODE_CHARS.length) + ((h * 31) >>> 0);
+      h >>>= 0;
+    }
+    return code;
   }
 
   /* ==================== Утилиты ==================== */
@@ -1062,7 +1084,9 @@
     if (Array.isArray(raw.players)) raw.players.forEach(addPlayer);
     const createdAt = Number(raw.createdAt) || Date.now();
     const updatedAt = Number(raw.updatedAt) || createdAt;
-    return { id: id, owner: owner, maxPlayers: maxPlayers, players: players, createdAt: createdAt, updatedAt: updatedAt };
+    let code = String(raw.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    if (code.length !== 6) code = fallbackGameCodeFromId(id);
+    return { id: id, owner: owner, maxPlayers: maxPlayers, players: players, code: code, createdAt: createdAt, updatedAt: updatedAt };
   }
 
   function normalizeMessage(raw) {
@@ -1086,6 +1110,7 @@
       owner: { sid: room.owner.sid, nick: room.owner.nick },
       maxPlayers: room.maxPlayers,
       players: room.players.map(function (p) { return { sid: p.sid, nick: p.nick }; }),
+      code: room.code || fallbackGameCodeFromId(room.id),
       createdAt: room.createdAt,
       updatedAt: room.updatedAt
     };
@@ -1376,7 +1401,7 @@
 
   let unloadRooms = [];
   function onBeforeUnload() {
-    if (!me) return;
+    if (!me || state.launching) return;
     try {
       for (const room of state.rooms.values()) {
         if (room.players.some(function (p) { return p.sid === me.sid; })) {
@@ -1544,6 +1569,33 @@
         if (me && room.owner.sid === me.sid && state.rooms.has(room.id)) publishRoomHeartbeat(room);
         break;
       }
+      case "room_start": {
+        if (!me || state.launching) return;
+        const room = state.rooms.get(String(ev.roomId || ""));
+        if (!room || !player) return;
+        if (player.sid !== room.owner.sid) return;
+        const code = String(ev.code || room.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        if (code.length !== 6) return;
+        const members = Array.isArray(ev.players)
+          ? ev.players.map(normalizePlayer).filter(Boolean)
+          : room.players.slice();
+        if (!members.length) return;
+        if (!members.some(function (p) { return p.sid === me.sid; })) return;
+        state.launching = true;
+        const isHost = room.owner.sid === me.sid;
+        const params = new URLSearchParams();
+        params.set("online", isHost ? "host" : "guest");
+        params.set("code", code);
+        params.set("nick", me.nick);
+        if (isHost) {
+          params.set("max", String(Math.max(2, Math.min(4, members.length || room.maxPlayers))));
+          params.set("expected", String(Math.max(2, Math.min(4, members.length))));
+        }
+        const targetUrl = "game.html?" + params.toString();
+        showToast("Игра начинается…");
+        setTimeout(function () { window.location.href = targetUrl; }, 120);
+        break;
+      }
       case "state_batch": {
         if (Array.isArray(ev.messages)) ev.messages.forEach(function (m) { addChatMessage(m); });
         if (Array.isArray(ev.rooms)) {
@@ -1632,6 +1684,7 @@
       owner: publicMe(),
       maxPlayers: max,
       players: [publicMe()],
+      code: generateGameCode(),
       createdAt: now,
       updatedAt: now
     };
@@ -1665,6 +1718,29 @@
     const isOwner = room.owner.sid === me.sid;
     dispatch(makeEvent("room_leave", { roomId: room.id, player: publicMe() }));
     showToast(isOwner ? "Комната закрыта" : "Вы покинули комнату");
+  }
+
+  function startRoomGame(roomId) {
+    if (!me) return;
+    const room = state.rooms.get(String(roomId));
+    if (!room) return;
+    if (room.owner.sid !== me.sid) {
+      showToast("Начать игру может только создатель комнаты");
+      return;
+    }
+    if (room.players.length < 2) {
+      showToast("Нужно минимум 2 игрока в комнате");
+      return;
+    }
+    const code = (room.code || fallbackGameCodeFromId(room.id)).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    if (code.length !== 6) return;
+    room.code = code;
+    dispatch(makeEvent("room_start", {
+      roomId: room.id,
+      code: code,
+      players: room.players.map(function (p) { return { sid: p.sid, nick: p.nick }; }),
+      player: publicMe()
+    }));
   }
 
   /* ==================== Приглашения из чата ==================== */
@@ -1892,7 +1968,7 @@
       titleWrap.appendChild(node("span", "room-icon", "🏠"));
       const titleBox = node("div");
       titleBox.appendChild(node("h3", "room-title", "Комната " + room.owner.nick));
-      const ownerLabel = "Создатель: " + room.owner.nick + (isOwner ? " (вы)" : "") + " · " + formatTime(room.createdAt);
+      const ownerLabel = "Создатель: " + room.owner.nick + (isOwner ? " (вы)" : "") + " · " + formatTime(room.createdAt) + (isOwner ? " · Код игры: " + (room.code || "—") : "");
       titleBox.appendChild(node("p", "room-meta", ownerLabel));
       titleWrap.appendChild(titleBox);
       head.appendChild(titleWrap);
@@ -1921,6 +1997,15 @@
       foot.appendChild(node("span", "room-status", statusText));
       const actions = node("div", "room-actions");
       if (joined) {
+        if (isOwner) {
+          const canStart = room.players.length >= 2;
+          const startBtn = node("button", "btn-room join", canStart ? "▶ Начать игру" : "▶ Начать игру (нужно 2)");
+          startBtn.type = "button";
+          startBtn.dataset.roomAction = "start";
+          startBtn.disabled = !canStart;
+          if (!canStart) startBtn.title = "Дождитесь второго игрока";
+          actions.appendChild(startBtn);
+        }
         const leaveBtn = node("button", "btn-room leave", isOwner ? "Закрыть комнату" : "Покинуть");
         leaveBtn.type = "button";
         leaveBtn.dataset.roomAction = "leave";
@@ -2063,19 +2148,27 @@
 
   function saveSession() {
     if (!me) return;
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ sid: me.sid, nick: me.nick, code: me.code })); } catch (err) {}
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ sid: me.sid, nick: me.nick, code: me.code })); } catch (err) {}
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
   }
 
   function readSession() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
+      let raw = null;
+      try { raw = localStorage.getItem(SESSION_KEY); } catch (err) {}
+      if (!raw) {
+        try { raw = sessionStorage.getItem(SESSION_KEY); } catch (err) {}
+      }
       if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || !s.nick || !s.code) return null;
       const nick = validateNick(s.nick);
       const code = validateCode(s.code);
       if (!nick.ok || !code.ok) return null;
-      return { sid: String(s.sid || newId("p")), nick: nick.value, code: code.value };
+      const session = { sid: String(s.sid || newId("p")), nick: nick.value, code: code.value };
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
+      return session;
     } catch (err) { return null; }
   }
 
@@ -2109,6 +2202,7 @@
     heartbeatTimer = null;
     pruneTimer = null;
     LobbyTransport.destroy();
+    try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
     try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
     me = null;
     state = createState();
@@ -2271,6 +2365,7 @@
     const roomId = card.dataset.roomId;
     if (btn.dataset.roomAction === "join") joinRoom(roomId);
     else if (btn.dataset.roomAction === "leave") leaveRoom(roomId);
+    else if (btn.dataset.roomAction === "start") startRoomGame(roomId);
   });
 
   /* ==================== Старт ==================== */
