@@ -2253,6 +2253,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   let netTeamMode = false;
   let netMyTeam = -1;
   let netRoster = [];
+  let hostAutoStartExpected = 0;
+  let hostAutoStartTimer = null;
+  let onlineWaitOverlayEl = null;
   let onlineChatHistory = [];
   let voiceStates = new Map();
   let voiceMicEnabled = false;
@@ -2829,13 +2832,21 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         () => { if (this.client) this.client.publish(this.topicOut, JSON.stringify({ kind: "leave", from: this.id })); }
       );
       this.conn = conn;
-      if (this.client) this.client.publish(this.topicOut, JSON.stringify({ kind: "join", from: this.id }));
+      const sendJoin = () => {
+        if (conn.open || conn._closed || this.destroyed || !this.client) return;
+        this.client.publish(this.topicOut, JSON.stringify({ kind: "join", from: this.id }));
+      };
+      sendJoin();
+      conn._joinRetry = setInterval(sendJoin, 1200);
+      const stopJoinRetry = () => { if (conn._joinRetry) { clearInterval(conn._joinRetry); conn._joinRetry = null; } };
+      conn._stopJoinRetry = stopJoinRetry;
       conn._ackTimer = setTimeout(() => {
+        stopJoinRetry();
         if (!conn.open && !conn._closed) {
           conn._closed = true;
           conn.emit("error", { type: "peer-unavailable", message: "Комната не найдена" });
         }
-      }, 7000);
+      }, 8000);
       return conn;
     }
     _onMessage(msgStr) {
@@ -2845,17 +2856,32 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const conn = this.conn;
       if (!conn) return;
       if (msg.kind === "ack") {
-        if (!conn.open && !conn._closed) { conn.open = true; clearTimeout(conn._ackTimer); conn.emit("open"); }
+        if (!conn.open && !conn._closed) {
+          conn.open = true;
+          clearTimeout(conn._ackTimer);
+          if (conn._stopJoinRetry) conn._stopJoinRetry();
+          conn.emit("open");
+        }
         return;
       }
       if (msg.kind === "data") { if (!conn._closed) conn.emit("data", msg.data); return; }
       if (msg.kind === "close") {
-        if (!conn._closed) { conn._closed = true; conn.open = false; clearTimeout(conn._ackTimer); conn.emit("close"); }
+        if (!conn._closed) {
+          conn._closed = true;
+          conn.open = false;
+          clearTimeout(conn._ackTimer);
+          if (conn._stopJoinRetry) conn._stopJoinRetry();
+          conn.emit("close");
+        }
       }
     }
     destroy() {
       this.destroyed = true;
-      if (this.conn && !this.conn._closed) { this.conn._closed = true; clearTimeout(this.conn._ackTimer); }
+      if (this.conn && !this.conn._closed) {
+        this.conn._closed = true;
+        clearTimeout(this.conn._ackTimer);
+        if (this.conn._stopJoinRetry) this.conn._stopJoinRetry();
+      }
       if (this.client) { const c = this.client; this.client = null; c.close(); }
     }
   }
@@ -2898,15 +2924,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return code;
   }
 
-  async function showHostLobby() {
-    const nickname = await promptModal("Ваш никнейм", "Как вас зовут?", "Хозяин");
+  async function showHostLobby(opts) {
+    opts = opts || {};
+    const presetNick = opts.nickname ? String(opts.nickname).trim().slice(0, 16) : "";
+    const nickname = presetNick || await promptModal("Ваш никнейм", "Как вас зовут?", "Хозяин");
     if (!nickname) return;
 
     resetOnlineChatAndVoice();
     netMode = 'host';
     netIsHost = true;
     netNickname = nickname;
-    netRoomCode = generateRoomCode();
+    const presetCode = opts.roomCode ? String(opts.roomCode).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : "";
+    netRoomCode = presetCode.length === 6 ? presetCode : generateRoomCode();
 
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
@@ -2950,6 +2979,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
 
     const maxPlayersSelect = overlay.querySelector("#maxPlayersSelect");
+    if (opts.maxPlayers && maxPlayersSelect) {
+      const presetMax = Math.max(2, Math.min(4, Number(opts.maxPlayers) || 4));
+      maxPlayersSelect.value = String(presetMax);
+    }
     let hostMaxPlayers = Math.max(2, Math.min(4, Number(maxPlayersSelect?.value) || 4));
     const rejectWithRoomFull = (conn) => {
       let closingStarted = false;
@@ -3017,6 +3050,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     const closeHostLobby = () => {
       hostClosed = true;
+      hostAutoStartExpected = 0;
+      if (hostAutoStartTimer) { clearTimeout(hostAutoStartTimer); hostAutoStartTimer = null; }
       destroyHostPeer();
       if (hostRelayPeer) { try { hostRelayPeer.destroy(); } catch (e) {} hostRelayPeer = null; }
       netGuestConns = [];
@@ -3026,6 +3061,33 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     const handleHostConnection = (conn) => {
       if (hostClosed) { try { conn.close(); } catch (e) {} return; }
+      const samePeerEntry = (conn && conn.peer)
+        ? netGuestConns.find(e => e.conn && e.conn !== conn && e.conn.peer === conn.peer)
+        : null;
+      if (samePeerEntry) {
+        const oldConn = samePeerEntry.conn;
+        samePeerEntry.conn = conn;
+        try { oldConn._closed = true; } catch (e) {}
+        conn.on('open', () => {
+          if (samePeerEntry.conn !== conn) return;
+          updateLobbyList(); broadcastRoster(); updateOnlineChatStatus();
+        });
+        conn.on('data', (data) => handleGuestMessage(conn, data));
+        conn.on('close', () => {
+          if (samePeerEntry.conn !== conn) return;
+          const peerId = conn.peer;
+          netGuestConns = netGuestConns.filter(e => e !== samePeerEntry);
+          voiceStates.delete(peerId);
+          closeVoiceCall(peerId);
+          updateLobbyList();
+          broadcastRoster();
+          updateOnlineChatStatus();
+          if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
+        });
+        conn.on('error', (err) => console.warn("Conn error:", err));
+        updateLobbyList(); broadcastRoster(); updateOnlineChatStatus();
+        return;
+      }
       if (netGuestConns.length >= hostMaxPlayers - 1) {
         rejectWithRoomFull(conn);
         return;
@@ -3037,6 +3099,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       conn.on('open', () => { updateLobbyList(); broadcastRoster(); updateOnlineChatStatus(); });
       conn.on('data', (data) => handleGuestMessage(conn, data));
       conn.on('close', () => {
+        if (entry.conn !== conn) return;
         const peerId = conn.peer;
         netGuestConns = netGuestConns.filter(e => e !== entry);
         voiceStates.delete(peerId);
@@ -3074,7 +3137,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       if (hostClosed || !hostPeers.has(peer)) return;
       if (err && err.type === 'peer-unavailable') return;
       hostPeers.delete(peer);
-      if (netPeer === peer) netPeer = null;
+      if (netPeer === peer) netPeer = hostRelayPeer || null;
       try { peer.destroy(); } catch (e) {}
 
       if (err && err.type === 'unavailable-id' && !hostEverOpened) {
@@ -3172,11 +3235,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     overlay.querySelector("#startOnlineBtn").addEventListener("click", () => {
       hostClosed = true;
+      hostAutoStartExpected = 0;
+      if (hostAutoStartTimer) { clearTimeout(hostAutoStartTimer); hostAutoStartTimer = null; }
       hostRetryTimers.forEach(t => clearTimeout(t));
       hostRetryTimers.clear();
       overlay.remove();
       startOnlineGame(teamCheckbox.checked);
     });
+
+    if (opts.autoStart) {
+      hostAutoStartExpected = Math.max(2, Math.min(4, Number(opts.expectedPlayers) || 2));
+      updateLobbyList();
+    }
 
     netStatusEl.classList.add('active');
     netStatusTextEl.textContent = `Хост · подключение…`;
@@ -3213,6 +3283,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       startBtn.textContent = `▶️ Ожидание игроков (${totalPlayers}/${maxPlayers})`;
     } else {
       startBtn.textContent = `▶️ Слишком много игроков (${totalPlayers}/${maxPlayers})`;
+    }
+    if (hostAutoStartExpected && netMode === 'host' && totalPlayers >= hostAutoStartExpected && !startBtn.disabled && !hostAutoStartTimer) {
+      hostAutoStartTimer = setTimeout(() => {
+        hostAutoStartTimer = null;
+        if (!hostAutoStartExpected || netMode !== 'host') return;
+        const liveBtn = document.getElementById("startOnlineBtn");
+        if (liveBtn && !liveBtn.disabled) liveBtn.click();
+      }, 350);
     }
   }
 
@@ -3662,6 +3740,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (!data || typeof data !== 'object') return;
     if (data.type === 'room_full') {
       if (netMode !== 'guest') return;
+      removeOnlineWaitOverlay();
       const maxPlayers = data.max || 4;
       netHostConn = null;
       netMode = 'local';
@@ -3680,6 +3759,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       return;
     }
     if (data.type === 'game_start') {
+      removeOnlineWaitOverlay();
       netMyIndex = data.playerIndex;
       netTeamMode = !!data.teamMode;
       netMyTeam = data.team != null ? data.team : -1;
@@ -3710,7 +3790,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   /* ==================== BROADCAST / APPLY STATE ==================== */
   function scheduleBroadcast() {
-    if (netMode !== 'host' || !netPeer) return;
+    if (netMode !== 'host') return;
     if (netBroadcastTimer) return;
     netBroadcastTimer = setTimeout(() => {
       netBroadcastTimer = null;
@@ -3719,7 +3799,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function broadcastState() {
-    if (netMode !== 'host' || !netPeer || netGuestConns.length === 0) return;
+    if (netMode !== 'host' || netGuestConns.length === 0) return;
 
     const state = {
       players: players.map(p => ({
@@ -3987,6 +4067,153 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function clearChatUI() {
     onlineChatHistory = [];
     if (onlineChatMessagesEl) onlineChatMessagesEl.innerHTML = '';
+  }
+
+  function showOnlineWaitOverlay(code) {
+    removeOnlineWaitOverlay();
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.id = "onlineWaitOverlay";
+    overlay.innerHTML = `
+      <div class="modal-card online-card">
+        <div class="modal-title">🔗 Подключение к комнате</div>
+        <div class="modal-text">Код комнаты: <b>${code}</b><br>Ждём начала игры от создателя комнаты…</div>
+        <div class="modal-buttons">
+          <button class="modal-btn leave" id="cancelWaitBtn" type="button">✕ Отменить</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    onlineWaitOverlayEl = overlay;
+    overlay.querySelector("#cancelWaitBtn").addEventListener("click", () => {
+      removeOnlineWaitOverlay();
+      if (netMode === 'guest') {
+        const oldConn = netHostConn;
+        netHostConn = null;
+        if (oldConn) { try { oldConn.close(); } catch (e) {} }
+        const oldPeer = netPeer;
+        netPeer = null;
+        if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+        netMode = 'local';
+        netStatusEl.classList.remove('active');
+        netStatusTextEl.textContent = 'Онлайн';
+        resetOnlineChatAndVoice();
+      }
+    });
+  }
+
+  function removeOnlineWaitOverlay() {
+    if (onlineWaitOverlayEl) {
+      try { onlineWaitOverlayEl.remove(); } catch (e) {}
+      onlineWaitOverlayEl = null;
+    }
+    const existing = document.getElementById("onlineWaitOverlay");
+    if (existing) existing.remove();
+  }
+
+  function joinOnlineViaRelay(code, nick) {
+    return new Promise((resolve) => {
+      resetOnlineChatAndVoice();
+      netMode = 'guest';
+      netIsHost = false;
+      netNickname = nick;
+      netRoomCode = code;
+      let settled = false;
+      let connected = false;
+      let overallTimer = null;
+      let relayFailed = false;
+      let relayPeer = null;
+
+      const cleanupFail = () => {
+        if (overallTimer) { clearTimeout(overallTimer); overallTimer = null; }
+        if (!connected) {
+          const oldPeer = netPeer;
+          netPeer = null;
+          if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+          const oldConn = netHostConn;
+          netHostConn = null;
+          if (oldConn) { try { oldConn.close(); } catch (e) {} }
+          netMode = 'local';
+          netStatusEl.classList.remove('active');
+          netStatusTextEl.textContent = 'Онлайн';
+          resetOnlineChatAndVoice();
+        }
+        if (!settled) { settled = true; resolve(false); }
+      };
+
+      const failRelay = (err) => {
+        if (relayFailed || connected) return;
+        relayFailed = true;
+        console.warn("Relay join error:", err);
+        const msg = err && err.type === "peer-unavailable"
+          ? "Комната не найдена или хост отключён."
+          : "Не удалось подключиться к серверу комнат. Проверьте интернет и попробуйте снова.";
+        alert(msg);
+        cleanupFail();
+      };
+
+      netStatusEl.classList.add('active');
+      netStatusTextEl.textContent = 'Гость · подключение…';
+
+      let peer;
+      try {
+        peer = new RelayGuestPeer(code);
+      } catch (err) {
+        cleanupFail();
+        return;
+      }
+      relayPeer = peer;
+      netPeer = peer;
+      setupVoicePeerHandlers();
+
+      let connStarted = false;
+      peer.on('open', () => {
+        if (relayFailed || connected || connStarted || relayPeer !== peer) return;
+        connStarted = true;
+        const conn = peer.connect("race-" + code, { reliable: true });
+        netHostConn = conn;
+        conn.on('open', () => {
+          if (connected || netMode !== 'guest' || netHostConn !== conn) return;
+          connected = true;
+          if (overallTimer) { clearTimeout(overallTimer); overallTimer = null; }
+          conn.send({ type: 'join', nickname: nick });
+          netStatusEl.classList.add('active');
+          netStatusTextEl.textContent = `Гость · ${code}`;
+          if (!settled) { settled = true; resolve(true); }
+        });
+        conn.on('data', (data) => handleHostMessage(data));
+        conn.on('close', () => {
+          if (netHostConn !== conn || !connected) return;
+          connected = false;
+          if (!gameOver) {
+            alert("Соединение с хостом потеряно");
+            netStatusEl.classList.remove('active');
+            netMode = 'local';
+            netHostConn = null;
+            resetOnlineChatAndVoice();
+          }
+        });
+        conn.on('error', (err) => { if (!connected) failRelay(err); });
+      });
+      peer.on('error', (err) => { if (!connected) failRelay(err); });
+      overallTimer = setTimeout(() => {
+        if (!connected && netMode === 'guest') {
+          alert("Не удалось подключиться. Проверьте код комнаты и интернет.");
+          cleanupFail();
+        }
+      }, 30000);
+    });
+  }
+
+  async function startOnlineGuestFromRoom(code, nick) {
+    showOnlineWaitOverlay(code);
+    let ok = false;
+    try {
+      ok = await joinOnlineViaRelay(code, nick);
+    } catch (e) {
+      ok = false;
+    }
+    if (!ok) removeOnlineWaitOverlay();
   }
 
   function showOnlineChatPanel() {
@@ -8443,6 +8670,27 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
   applyTheme(loadTheme());
   init(getSelectedGameCode());
   layoutNewYearTrees();
+
+  const launchOnlineRole = (launchParams.get("online") || "").toLowerCase();
+  const launchOnlineCode = (launchParams.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  const launchOnlineNick = (launchParams.get("nick") || "").trim().slice(0, 16);
+  if (launchOnlineCode.length === 6 && launchOnlineRole === "host") {
+    const launchMax = Math.max(2, Math.min(4, Number(launchParams.get("max")) || 2));
+    const launchExpected = Math.max(2, Math.min(4, Number(launchParams.get("expected")) || launchMax));
+    setTimeout(() => {
+      showHostLobby({
+        nickname: launchOnlineNick || "Хозяин",
+        roomCode: launchOnlineCode,
+        maxPlayers: launchMax,
+        expectedPlayers: launchExpected,
+        autoStart: true
+      });
+    }, 80);
+  } else if (launchOnlineCode.length === 6 && launchOnlineRole === "guest") {
+    setTimeout(() => {
+      startOnlineGuestFromRoom(launchOnlineCode, launchOnlineNick || "Гость");
+    }, 80);
+  }
 
   (function initNewYearSnow() {
     const canvas = document.getElementById("nySnow");
