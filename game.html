@@ -773,12 +773,34 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     50%      { transform: rotate(10deg) scale(1.15); }
   }
   .game-area { display: flex; gap: 10px; align-items: stretch; justify-content: center; width: 100%; max-width: min(98vw, 1700px); min-height: 0; }
+  .board-column {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    flex: 0 0 auto; width: var(--board-size); max-width: 100%; order: 2;
+  }
   .board {
     position: relative; width: var(--board-size); height: var(--board-size); flex: 0 0 auto;
     display: grid; grid-template-columns: repeat(13,1fr); grid-template-rows: repeat(13,1fr);
     gap: 3px; padding: 3px; background: var(--board-bg); border-radius: 16px;
     box-shadow: 0 0 0 1px var(--board-ring), 0 24px 70px var(--board-shadow);
     transition: background .35s ease, box-shadow .35s ease;
+  }
+  .mode-picker {
+    display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px 10px;
+    width: 100%; max-width: 100%; padding: 7px 10px; border-radius: 12px;
+    background: var(--shop-bg); box-shadow: 0 0 0 1px var(--shop-ring), 0 8px 20px rgba(0,0,0,.2);
+    transition: background .35s ease, box-shadow .35s ease;
+  }
+  .mode-field {
+    display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+    flex: 1 1 120px; min-width: 0;
+  }
+  .mode-field > span {
+    font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--title); white-space: nowrap;
+  }
+  .mode-field select {
+    width: 100%; min-width: 0; padding: 6px 8px; border-radius: 9px;
+    font-size: 11.5px; font-weight: 700;
   }
   .cell {
     position: relative; min-width: 0; min-height: 0; background: var(--cell-bg); border-radius: 6px;
@@ -799,6 +821,18 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   }
   .cell.start { background: var(--start-bg); color: var(--start-color); box-shadow: inset 0 0 0 1px var(--start-ring); }
   .cell.finish { background: var(--finish-bg); color: var(--finish-color); box-shadow: inset 0 0 0 1px var(--finish-ring); }
+  .cell.finish.boss-finish { box-shadow: inset 0 0 0 1px #ffd76e, 0 0 12px rgba(255,215,110,.45); }
+  .cell.finish.destroyed { background: linear-gradient(145deg,#3a1a1a,#140707); color: #ffb3b3; box-shadow: inset 0 0 0 1px rgba(255,95,95,.35); filter: saturate(.5); }
+  .cell.finish .finish-durability { position: absolute; left: 2px; right: 2px; bottom: 1px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.5); overflow: hidden; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .cell.finish .finish-durability i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg,#ef4444,#f59e0b,#22c55e); }
+  .cell.finish .finish-durability b { position: relative; font-size: clamp(4px, calc(var(--board-size) * 0.0105), 8px); font-weight: 800; color: #fff; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000; }
+  .piece.boss-piece { box-shadow: 0 0 0 2px #ffd76e, 0 0 12px rgba(255,215,110,.85), var(--piece-shadow) !important; }
+  .btn-dynamite { background: linear-gradient(180deg,#fca5a5,#ef4444); color: #2a0505; box-shadow: 0 5px 0 #991b1b, 0 8px 16px rgba(239,68,68,.35); }
+  .btn-dynamite:disabled { box-shadow: 0 5px 0 #991b1b; }
+  .btn-dynamite.owned { background: linear-gradient(180deg,#fdba74,#f97316); color: #2a1000; box-shadow: 0 5px 0 #9a3412, 0 8px 16px rgba(249,115,22,.35); }
+  .modal-btn.boss-roulette { background: linear-gradient(180deg,#93c5fd,#3b82f6); color: #08203a; box-shadow: 0 4px 0 #1d4ed8; }
+  .modal-btn.boss-occupy { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
+  .modal-btn.boss-save { background: linear-gradient(180deg,#fde68a,#fbbf24); color: #2a1000; box-shadow: 0 4px 0 #b45309; }
   .cell.influence { background: var(--influence-bg); color: var(--influence-color); box-shadow: inset 0 0 0 1px var(--influence-ring),0 0 10px var(--influence-glow); animation: influencePulse 2.4s ease-in-out infinite; text-shadow: 0 0 6px var(--influence-glow); }
   @keyframes influencePulse { 0%,100% { box-shadow: inset 0 0 0 1px var(--influence-ring),0 0 10px var(--influence-glow); } 50% { box-shadow: inset 0 0 0 2px var(--influence-ring),0 0 20px var(--influence-glow); } }
   .cell.police { background: var(--police-bg); color: var(--police-color); box-shadow: inset 0 0 0 1px var(--police-ring),0 0 10px var(--police-glow); animation: policePulse 2.2s ease-in-out infinite; text-shadow: 0 0 6px var(--police-glow); }
@@ -982,6 +1016,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .piece.my-piece::before { content: "★"; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); font-size: clamp(11px,2vmin,15px); color: #ffd76e; filter: drop-shadow(0 0 4px rgba(255,215,110,1)); z-index: 7; }
   .float { position: absolute; transform: translate(-50%,-50%); font-weight: 800; font-size: clamp(12px,2.1vmin,19px); pointer-events: none; z-index: 20; text-shadow: var(--float-shadow); animation: floatUp 1s ease-out forwards; white-space: nowrap; }
   @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.55); } 22% { opacity: 1; transform: translate(-50%,-95%) scale(1.18); } 100% { opacity: 0; transform: translate(-50%,-200%) scale(1); } }
+  .dynamite-projectile { position: absolute; z-index: 25; font-size: clamp(18px,3.2vmin,30px); line-height: 1; pointer-events: none; transform: translate(-50%,-50%); filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,95,95,.9)); will-change: transform; }
   .hud { width: min(96vw, 1400px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .players { display: flex; flex-wrap: wrap; gap: 5px; flex: 1 1 300px; }
   .pchip { position: relative; display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 10px; background: var(--chip-bg); box-shadow: inset 0 0 0 1px var(--chip-ring); font-size: 12px; min-width: 140px; flex: 1 1 140px; transition: background .35s ease, box-shadow .2s ease, opacity .3s ease; }
@@ -1082,6 +1117,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   @media (max-width: 900px) {
     :root { --board-size: max(260px, min(94vmin, calc(100vh - 500px))); }
     .game-area { flex-direction: column; align-items: center; }
+    .board-column { order: 1; }
     .board { order: 1; }
     .log-panel { order: 2; width: 100%; max-width: 480px; flex: 0 0 auto; height: 140px; }
     .shop { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; padding: 8px 12px; }
@@ -1089,6 +1125,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     .shop-grid button { flex: 1 1 78px; width: auto; min-width: 0; }
     body.fullscreen-mode { --board-size: max(260px, min(96vmin, calc(100vh - 295px))); }
     body.fullscreen-mode .game-area { flex-direction: column; align-items: center; }
+    body.fullscreen-mode .board-column { order: 1; }
     body.fullscreen-mode .board { order: 1; }
     body.fullscreen-mode .log-panel { order: 2; flex: 0 0 auto; width: 100%; max-width: 480px; height: 100px; }
     body.fullscreen-mode .shop { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; }
@@ -1524,7 +1561,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   @media (min-width: 901px) {
     .game-area > .players { order: 1; }
-    .game-area > .board { order: 2; }
+    .game-area > .board-column { order: 2; }
     .game-area > .shop { order: 3; }
   }
 
@@ -1617,11 +1654,13 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       <button id="antivirusBtn" class="btn-antivirus" title="Антивирус — иммунитет к вирусу на 6 ходов. Накопительный, усиливается до 12 ходов.">🧪 Антивирус<span class="shop-hint">Иммунитет 6–12 ходов</span></button>
       <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него.">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
       <button id="newsAnchorBtn" class="btn-anchor" title="Ведущий новостей — влияет на события поля «Новости»: меняет сумму инфляции и кризиса, выбирает цель негативного тренда и может заменить амнистию взрывом мин. Действует 2 круга; одновременно только один ведущий; сгорает при попадании в полицию.">📰 Ведущий новостей<span class="shop-hint">Новости · 2 круга · 1 ведущий</span></button>
+      <button id="dynamiteBtn" class="btn-dynamite" hidden title="Динамит — способность режима «Босс на Финише». Бросает динамит на Финиш: время и дуга полёта зависят от расстояния, −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, а Босс выбывает.">🧨 Динамит<span class="shop-hint">Бросок на Финиш · −25 прочности · нужен Босс</span></button>
     </div>
 </div>
 
 
-  <div class="board" id="board">
+  <div class="board-column">
+    <div class="board" id="board">
     <div class="board-decor" aria-hidden="true">
       <svg class="ny-garland" viewBox="0 0 600 48" aria-hidden="true" focusable="false">
         <path d="M0 6 Q100 44 200 6 Q300 44 400 6 Q500 44 600 6" fill="none" stroke="#2f7a4b" stroke-width="2.6" stroke-linecap="round"/>
@@ -1643,6 +1682,31 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
         <g class="ny-bulb" style="color:#ffd76e;animation-delay:1.3s" transform="translate(575 14.3)"><circle r="8" fill="currentColor" opacity=".28"/><circle r="4.3" fill="currentColor"/><circle cx="-1.3" cy="-1.3" r="1.4" fill="#fff" opacity=".85"/></g>
         <circle cx="4" cy="6" r="3.2" fill="#ffd76e"/><circle cx="200" cy="6" r="3.2" fill="#ffd76e"/><circle cx="400" cy="6" r="3.2" fill="#ffd76e"/><circle cx="596" cy="6" r="3.2" fill="#ffd76e"/>
       </svg>
+    </div>
+    </div>
+    <div class="mode-picker">
+      <label class="mode-field">
+        <span>👥 Игроков</span>
+        <select id="playerCount" aria-label="Количество игроков">
+          <option value="2" selected>2 игрока</option>
+          <option value="3">3 игрока</option>
+          <option value="4">4 игрока</option>
+        </select>
+      </label>
+      <label class="mode-field">
+        <span>🤝 С кем играть</span>
+        <select id="opponentType" aria-label="С кем играть: игроки или боты">
+          <option value="humans" selected>Игроки</option>
+          <option value="bots">Боты</option>
+        </select>
+      </label>
+      <label class="mode-field">
+        <span>🎮 Режим</span>
+        <select id="gameMode" aria-label="Режим игры">
+          <option value="normal" selected>Обычный</option>
+          <option value="boss">Босс на Финише</option>
+        </select>
+      </label>
     </div>
   </div>
   <div class="players" id="playersHud"></div>
@@ -1730,15 +1794,6 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
 <div class="hud">
   <div class="controls">
-    <label>Игра:
-      <select id="game">
-        <option value="2" selected>2 игрока</option>
-  <option value="3">3 игрока</option>
-  <option value="4">4 игрока</option>
-  <option value="bot1">Против 1 бота</option>
-  <option value="bot2">Против 2 ботов</option>
-  <option value="bot3">Против 3 ботов</option>      </select>
-    </label>
     <label>Билет:
       <select id="ticket">
         <option value="2000">2 000 ★</option>
@@ -1769,7 +1824,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     <div class="online-chat-messages" id="onlineChatMessages"></div>
     <div class="online-chat-status" id="onlineChatStatus"></div>
     <div class="online-chat-form">
-      <input type="text" id="onlineChatInput" maxlength="300" placeholder="Сообщение..." autocomplete="off">
+      <input type="text" id="onlineChatInput" maxlength="300" placeholder="Сообщение..." aria-label="Сообщение в чат онлайн-игры" autocomplete="off">
       <button id="onlineChatSendBtn" type="button" title="Отправить">➤</button>
     </div>
   </div>
@@ -1784,12 +1839,35 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   const SIZE  = 13;
   const PERIM = 4 * SIZE - 4;
-  const FINISH_IDX = PERIM - 1;
-  const INFLUENCE_IDX = 24;
-  const POLICE_IDX = 12;
+  const CLASSIC_START_IDX = 0;
+  const CLASSIC_INFLUENCE_IDX = 24;
+  const CLASSIC_POLICE_IDX = 12;
   const NEWS_IDX   = 30;
-  const WHEEL_IDX  = 36;
+  const CLASSIC_WHEEL_IDX  = 36;
   const BANK_IDX   = 42;
+  let START_IDX = CLASSIC_START_IDX;
+  let FINISH_IDX = PERIM - 1;
+  let INFLUENCE_IDX = CLASSIC_INFLUENCE_IDX;
+  let POLICE_IDX = CLASSIC_POLICE_IDX;
+  let WHEEL_IDX = CLASSIC_WHEEL_IDX;
+  let cellValues = [];
+  function buildClassicCellValues() {
+    cellValues = new Array(PERIM);
+    for (let i = 0; i < PERIM; i++) cellValues[i] = i;
+    [CLASSIC_START_IDX, CLASSIC_INFLUENCE_IDX, CLASSIC_POLICE_IDX, NEWS_IDX, CLASSIC_WHEEL_IDX, BANK_IDX, PERIM - 1].forEach(i => { cellValues[i] = null; });
+  }
+  buildClassicCellValues();
+
+  const BOSS_SIEGES_TO_WIN = 5;
+  const BOSS_FINISH_DURABILITY = 100;
+  const BOSS_DYNAMITE_DAMAGE = 25;
+  let bossMode = false;
+  let bossPlayer = null;
+  let bossSieges = 0;
+  let finishMaxDurability = BOSS_FINISH_DURABILITY;
+  let finishDurability = BOSS_FINISH_DURABILITY;
+  let finishDestroyed = false;
+  let bossShuffleTurns = 0;
 
   const POINTS_MULT  = 10;
   const LAP_BONUS    = 300;
@@ -1827,6 +1905,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const antivirusCost   = () => Math.round(ticketPrice / 4);
   const puppetCost      = () => Math.round(ticketPrice / 3);
   const newsAnchorCost  = () => Math.round(ticketPrice / 2);
+  const dynamiteCost    = () => Math.round(ticketPrice / 5);
   /* --- Единая точка расчёта цены способностей: здесь подключаются скидки --- */
   const ABILITY_DISCOUNT_PERCENT = 0; // скидка на способности, % (0 = без скидки)
   function costWithDiscount(p, baseCost) {
@@ -1872,7 +1951,16 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   const boardEl    = document.getElementById("board");
   const playersHud = document.getElementById("playersHud");
-  const gameSel    = document.getElementById("game");
+  const playerCountSel  = document.getElementById("playerCount");
+  const opponentTypeSel = document.getElementById("opponentType");
+  const gameModeSel     = document.getElementById("gameMode");
+  function getSelectedGameCode() {
+    const count = Math.max(2, Math.min(4, parseInt(playerCountSel.value, 10) || 2));
+    const bots = opponentTypeSel.value === "bots";
+    const boss = gameModeSel.value === "boss";
+    if (boss) return bots ? `bossbot${count - 1}` : `boss${count}`;
+    return bots ? `bot${count - 1}` : String(count);
+  }
   const ticketSel  = document.getElementById("ticket");
   const resetBtn   = document.getElementById("reset");
   const themeBtn   = document.getElementById("theme");
@@ -1904,6 +1992,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const antivirusBtn   = document.getElementById("antivirusBtn");
   const puppetBtn      = document.getElementById("puppetBtn");
   const newsAnchorBtn  = document.getElementById("newsAnchorBtn");
+  const dynamiteBtn    = document.getElementById("dynamiteBtn");
 
   /* ==================== ЖУРНАЛ ==================== */
   const logContentEl = document.getElementById("logContent");
@@ -1982,27 +2071,119 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const ticketInfoEl = center.querySelector("#ticketInfo");
 
   const cellEls = [];
+  function cellValueAt(i) {
+    const v = cellValues[i];
+    return v != null ? v : i;
+  }
+  function isNumericCell(i) {
+    return i !== START_IDX && i !== FINISH_IDX && i !== INFLUENCE_IDX && i !== POLICE_IDX && i !== NEWS_IDX && i !== WHEEL_IDX && i !== BANK_IDX;
+  }
+  function cellFaceData(i) {
+    if (i === START_IDX) return { classes: ["start", "special"], html: '<span class="cell-ico">🚩</span><span class="cell-name">Старт</span>', title: `Круг: +${LAP_BONUS} ★, +${LAP_HEAL} HP, −1⭐ розыска` };
+    if (i === FINISH_IDX) {
+      if (finishDestroyed) return { classes: ["finish", "special", "destroyed"], html: '<span class="cell-ico">💥</span><span class="cell-name">Финиш</span>', title: "Финиш разрушен — Босс выбыл" };
+      if (bossMode) {
+        const pct = Math.max(0, Math.min(100, finishDurability / finishMaxDurability * 100));
+        return {
+          classes: ["finish", "special", "boss-finish"],
+          html: `<span class="cell-ico">🏁</span><span class="cell-name">Финиш</span><span class="finish-durability" title="Прочность Финиша"><i style="width:${pct}%"></i><b>${finishDurability}/${finishMaxDurability}</b></span>`,
+          title: `Финиш: прочность ${finishDurability}/${finishMaxDurability}. Босс должен продержаться ${BOSS_SIEGES_TO_WIN} осад.`
+        };
+      }
+      return { classes: ["finish", "special"], html: '<span class="cell-ico">🏁</span><span class="cell-name">Финиш</span>', title: `Прибыть с билетом — победа. Без билета — телепорт (3 случайные клетки)` };
+    }
+    if (i === INFLUENCE_IDX) return { classes: ["influence", "special"], html: '<span class="cell-ico">✨</span><span class="cell-name">Влияние</span>', title: "Бесплатная отрицательная способность" };
+    if (i === POLICE_IDX) return { classes: ["police", "special"], html: '<span class="cell-ico">🚔</span><span class="cell-name">Полиция</span>', title: "Штраф за розыск или сдача разыскиваемого" };
+    if (i === NEWS_IDX) return { classes: ["news", "special"], html: '<span class="cell-ico">📰</span><span class="cell-name">Новости</span>', title: "Случайное событие: Инфляция / Амнистия / Удача / Тренд / Кризис" };
+    if (i === WHEEL_IDX) return { classes: ["wheel", "special"], html: '<span class="cell-ico">🎡</span><span class="cell-name">Колесо</span>', title: "Колесо: " + MYSTERY_POOL.map(it => `${it.emoji} ${it.name}`).join(", ") + ". При попадании крутится один раз и выпадает один из бонусов" };
+    if (i === BANK_IDX) return { classes: ["bank", "special"], html: '<span class="cell-ico">🏧</span><span class="cell-name">Банкомат</span>', title: "Банкомат: ставка 100 ★ → +200 ★ (35%), +500 ★ (25%), ноль (25%) или «карта зажата» (−100 ★, 15%)" };
+    const val = cellValueAt(i);
+    return { classes: val % 12 === 0 ? ["check"] : [], html: null, text: String(val), title: `+${val * POINTS_MULT} ★` };
+  }
+  function applyCellFace(i, cell) {
+    const c = cell || cellEls[i];
+    if (!c) return;
+    const data = cellFaceData(i);
+    c.className = "cell" + (data.classes && data.classes.length ? " " + data.classes.join(" ") : "");
+    if (data.html != null) c.innerHTML = data.html;
+    else c.textContent = data.text != null ? data.text : String(cellValueAt(i));
+    c.title = data.title || "";
+    c.dataset.idx = String(i);
+  }
+  function refreshBoardCells() {
+    for (let i = 0; i < PERIM; i++) applyCellFace(i, cellEls[i]);
+  }
+  function resetCellLayout() {
+    START_IDX = CLASSIC_START_IDX;
+    FINISH_IDX = PERIM - 1;
+    INFLUENCE_IDX = CLASSIC_INFLUENCE_IDX;
+    POLICE_IDX = CLASSIC_POLICE_IDX;
+    WHEEL_IDX = CLASSIC_WHEEL_IDX;
+    buildClassicCellValues();
+  }
+  function shuffleBossCells(silent) {
+    if (!bossMode || !finishDestroyed) return;
+    const oldSideSlots = [INFLUENCE_IDX, POLICE_IDX, WHEEL_IDX];
+    let order = ["influence", "police", "wheel"];
+    do {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+    } while (order.join(",") === "influence,police,wheel");
+    order.forEach((type, slotIndex) => {
+      if (type === "influence") INFLUENCE_IDX = oldSideSlots[slotIndex];
+      else if (type === "police") POLICE_IDX = oldSideSlots[slotIndex];
+      else if (type === "wheel") WHEEL_IDX = oldSideSlots[slotIndex];
+    });
+
+    const oldFinish = FINISH_IDX;
+    const oldStart = START_IDX;
+    const reserved = new Set([INFLUENCE_IDX, POLICE_IDX, WHEEL_IDX, NEWS_IDX, BANK_IDX]);
+    const candidates = [];
+    for (let f = 0; f < PERIM; f++) {
+      const s = (f + 1) % PERIM;
+      if (reserved.has(f) || reserved.has(s)) continue;
+      if (f === oldFinish && s === oldStart) continue;
+      if (!isNumericCell(f) || !isNumericCell(s)) continue;
+      candidates.push({ f, s });
+    }
+    let movedPair = false;
+    if (candidates.length > 0) {
+      const safe = candidates.filter(c => !mines.has(c.f) && !mines.has(c.s) && !players.some(p => !p.eliminated && (p.pos === c.f || p.pos === c.s)));
+      const mineSafe = candidates.filter(c => !mines.has(c.f) && !mines.has(c.s));
+      const pool = safe.length ? safe : (mineSafe.length ? mineSafe : candidates);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const valF = cellValues[pick.f] != null ? cellValues[pick.f] : pick.f;
+      const valS = cellValues[pick.s] != null ? cellValues[pick.s] : pick.s;
+      cellValues[oldFinish] = valF;
+      cellValues[oldStart] = valS;
+      cellValues[pick.f] = null;
+      cellValues[pick.s] = null;
+      if (mines.has(pick.f)) removeMineAt(pick.f);
+      if (mines.has(pick.s)) removeMineAt(pick.s);
+      FINISH_IDX = pick.f;
+      START_IDX = pick.s;
+      movedPair = true;
+    }
+    refreshBoardCells();
+    if (!silent) {
+      logEvent(`🔄 Клетки переставлены: ✨ Влияние — ${INFLUENCE_IDX}, 🚔 Полиция — ${POLICE_IDX}, 🎡 Колесо — ${WHEEL_IDX}; 🏁 Финиш — ${FINISH_IDX}, 🚩 Старт — ${START_IDX}${movedPair ? '' : ' (пара Старт/Финиш осталась на месте)'}.`, "system");
+      oldSideSlots.forEach(idx => pulseCell(idx));
+      pulseCell(FINISH_IDX);
+      pulseCell(START_IDX);
+    }
+  }
   path.forEach(([r, c], i) => {
     const cell = document.createElement("div");
     cell.className = "cell";
     cell.dataset.idx = String(i);
-    if (i === 0) { cell.classList.add("start", "special"); cell.innerHTML = '<span class="cell-ico">🚩</span><span class="cell-name">Старт</span>'; cell.title = `Круг: +${LAP_BONUS} ★, +${LAP_HEAL} HP, −1⭐ розыска`; }
-           else if (i === FINISH_IDX) { cell.classList.add("finish", "special"); cell.innerHTML = '<span class="cell-ico">🏁</span><span class="cell-name">Финиш</span>'; cell.title = `Прибыть с билетом — победа. Без билета — телепорт (3 случайные клетки)`; }
-    else if (i === INFLUENCE_IDX) { cell.classList.add("influence", "special"); cell.innerHTML = '<span class="cell-ico">✨</span><span class="cell-name">Влияние</span>'; cell.title = "Бесплатная отрицательная способность"; }
-    else if (i === POLICE_IDX) { cell.classList.add("police", "special"); cell.innerHTML = '<span class="cell-ico">🚔</span><span class="cell-name">Полиция</span>'; cell.title = "Штраф за розыск или сдача разыскиваемого"; }
-    else if (i === NEWS_IDX) { cell.classList.add("news", "special"); cell.innerHTML = '<span class="cell-ico">📰</span><span class="cell-name">Новости</span>'; cell.title = "Случайное событие: Инфляция / Амнистия / Удача / Тренд / Кризис"; }
-    else if (i === WHEEL_IDX) { cell.classList.add("wheel", "special"); cell.innerHTML = '<span class="cell-ico">🎡</span><span class="cell-name">Колесо</span>'; cell.title = "Колесо: " + MYSTERY_POOL.map(it => `${it.emoji} ${it.name}`).join(", ") + ". При попадании крутится один раз и выпадает один из бонусов"; }
-    else if (i === BANK_IDX) { cell.classList.add("bank", "special"); cell.innerHTML = '<span class="cell-ico">🏧</span><span class="cell-name">Банкомат</span>'; cell.title = "Банкомат: ставка 100 ★ → +200 ★ (35%), +500 ★ (25%), ноль (25%) или «карта зажата» (−100 ★, 15%)"; }
-    else {
-      if (i % 12 === 0) cell.classList.add("check");
-      cell.textContent = i;
-      cell.title = `+${i * POINTS_MULT} ★`;
-    }
     cell.style.gridRow = r + 1;
     cell.style.gridColumn = c + 1;
     cell.addEventListener("click", () => onCellClick(i));
     boardEl.appendChild(cell);
     cellEls[i] = cell;
+    applyCellFace(i, cell);
   });
 
   const THEME_KEY = "perimeter-race-theme";
@@ -2113,18 +2294,19 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         <div class="rules-section">
           <h3>🚀 Как начать за 30 секунд</h3>
           <ol>
-            <li>Выберите режим игры (<b>2–4 игрока</b> за одним устройством, <b>против ботов</b>, <b>2 на 2</b> или <b>Онлайн</b>) и цену билета.</li>
+            <li>Под полем выберите <b>количество игроков</b> (2–4), <b>с кем играть</b> (Игроки или Боты) и <b>режим</b> (Обычный или Босс на Финише), затем цену билета. Для онлайн-игры используйте кнопку «Онлайн».</li>
             <li>Нажмите <b>«Заново»</b> — начнётся новая партия.</li>
             <li>В свой ход бросайте кубики (<b>кнопка «Бросить кубики»</b> или <b>Пробел</b>) и двигайтесь по полю.</li>
             <li>Копите <b>★</b> и сохраняйте <b>HP</b>, покупайте <b>билет</b> и <b>способности</b> в магазине.</li>
-            <li>Дойдите до <b>Финиша (клетка 47) с билетом</b> — и вы победили!</li>
+            <li>В обычном режиме дойдите до <b>Финиша (клетка 47) с билетом</b> — и вы победили! В режиме «Босс на Финише» цель другая — см. раздел ниже.</li>
           </ol>
         </div>
 
         <div class="rules-section">
           <h3>🎯 Цель игры и победа</h3>
           <ul>
-            <li>Победитель — тот, кто первым дошёл до <b>Финиша (47) с билетом</b>.</li>
+            <li>В обычном режиме победитель — тот, кто первым дошёл до <b>Финиша (47) с билетом</b>.</li>
+            <li>В режиме <b>«Босс на Финише»</b> игрок с билетом может занять Финиш и стать Боссом; он побеждает, если продержится <b>5 осад</b>. Остальные пытаются сбросить его дуэлью, русской рулеткой или Динамитом.</li>
             <li>В режиме <b>2 на 2</b> побеждает команда, любой игрок которой первым добрался до Финиша с билетом.</li>
             <li>Если все соперники выбыли (HP 0 или сдались), победителем становится оставшийся игрок или его команда.</li>
             <li>Выбывший игрок больше не ходит, его билет и способности пропадают (билет возвращается в игру).</li>
@@ -2169,17 +2351,30 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             <tr><td><b>42 · Банкомат</b></td><td>Ставка 100 ★ и случайный исход: +200 ★, +500 ★, 0 ★ или −100 ★ (не больше, чем у вас есть).</td></tr>
             <tr><td><b>47 · Финиш</b></td><td>С билетом — <b>победа</b>. Без билета — телепорт на случайную из трёх клеток.</td></tr>
           </table>
-          <p>На особые клетки (0, 12, 24, 30, 36, 42, 47) нельзя ставить мины; они не дают обычных очков за клетку.</p>
+          <p>На особые клетки нельзя ставить мины; они не дают обычных очков за клетку. В классическом режиме это позиции 0, 12, 24, 30, 36, 42, 47; в режиме «Босс на Финише» после разрушения Финиша особые клетки могут переезжать.</p>
         </div>
 
         <div class="rules-section">
           <h3>🎫 Билет</h3>
           <ul>
-            <li>Цена билета выбирается в верхней панели до начала партии: <b>2 000–10 000 ★</b>. От неё зависят цены всех способностей.</li>
+            <li>Цена билета выбирается в панели под полем до начала партии: <b>2 000–10 000 ★</b>. От неё зависят цены всех способностей.</li>
             <li>Купить билет можно в свой ход в центре панели, если у вас достаточно ★, вы <b>не под блокировкой</b>, <b>не в полиции</b> и <b>не на Финише</b>.</li>
-            <li>В игре только <b>один билет</b>: пока он у кого-то на руках, второй не купить.</li>
+            <li>В обычном режиме билет <b>один на всех</b>: пока он у кого-то на руках, второй не купить. В режиме «Босс на Финише» билеты не эксклюзивны — у каждого игрока может быть свой билет.</li>
             <li>Билет можно украсть с помощью <b>Марионетки</b>. При выбывании владельца билет возвращается в игру.</li>
             <li>Финиш <b>без билета</b> не побеждает: фишка телепортируется на одну из трёх случайных клеток.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h3>👑 Режим «Босс на Финише»</h3>
+          <ul>
+            <li><b>Запуск режима:</b> под полем три меню — «Игроков» (2–4), «С кем играть» (Игроки или Боты) и «Режим» (Обычный или Босс на Финише). В этом режиме билеты не эксклюзивны: каждый игрок может купить свой билет и копить очки.</li>
+            <li><b>Занять Финиш:</b> если игрок с билетом останавливается на Финише, а Босса ещё нет, он выбирает — <b>стать Боссом</b> или <b>продолжить копить очки</b> (билет сохраняется). Став Боссом, игрок занимает клетку Финиша.</li>
+            <li><b>Ход Босса:</b> Босс остаётся на Финише, не бросает кубики (кнопка «Завершить ход») и может тратить очки на способности, кроме «Точного шага». Босса нельзя сдвинуть с Финиша «Возвратом», «Марионеткой» или «Точным шагом»; «Динамит» ему недоступен.</li>
+            <li><b>Осада:</b> любой соперник, попавший на Финиш к Боссу, выбирает: <b>летальная дуэль на кубиках</b> (проигравший выбывает; победивший претендент становится новым Боссом), <b>русская рулетка</b> (не летально: проигравший возвращается на Старт; если повезло претенденту — Босс уходит на Старт, а претендент занимает Финиш) или <b>отступить на Старт</b>. Каждая отбитая осада (отступление, победа или ничья Босса в дуэли, осечка у претендента) увеличивает счётчик Босса.</li>
+            <li><b>Победа Босса:</b> Босс побеждает, если продержался <b>5 осад</b>. Если Босс выбывает в дуэли или рулетке, победивший претендент занимает Финиш как новый Босс. Если Босс выбыл из-за разрушения Финиша, игра продолжается до последнего оставшегося игрока.</li>
+            <li><b>Динамит и прочность Финиша:</b> у Финиша <b>100 прочности</b>. Игрок может купить «Динамит» (1/5 цены билета) и бросить его на Финиш, только пока Босс стоит на Финише; бросок снимает <b>−25 прочности</b>, а время и дуга полёта зависят от расстояния. При прочности 0 Финиш разрушается, Босс выбывает, а клетка Финиша перестаёт действовать. Босс не может покупать и применять Динамит.</li>
+            <li><b>Перестановка клеток:</b> срабатывает <b>после разрушения Финиша</b> — сразу при разрушении и далее в начале каждого круга. Клетки <b>✨ Влияние</b>, <b>🚔 Полиция</b> и <b>🎡 Колесо</b> случайно меняются местами между позициями 12, 24 и 36. <b>Старт и Финиш переезжают вместе</b> на другую пару соседних клеток поля, сохраняя соседство и порядок «Финиш → Старт»; разрушенный Финиш остаётся разрушенным. На месте пары остаются числовые клетки, которые там были.</li>
           </ul>
         </div>
 
@@ -2199,6 +2394,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             <li><b>🧪 Антивирус.</b> Даёт иммунитет к вирусу на <b>6 ходов</b>; повторное применение продлевает до 12 ходов и снимает вирус.</li>
             <li><b>🎭 Марионетка.</b> Один ход вы управляете соперником: заставляете бросок назад (против часовой), крадёте его билет или способность либо применяете его способность против него (заморозка, блокировка, вирус). Защита от блокировки работает.</li>
             <li><b>📰 Ведущий новостей.</b> Особый статус на 2 круга — подробно в разделе ниже.</li>
+            <li><b>🧨 Динамит.</b> Только в режиме «Босс на Финише»: стоит <b>1/5 цены билета</b>. Игрок <b>бросает динамит</b> со своей клетки на Финиш: время и высота дуги полёта зависят от расстояния между фишкой и Финишем. Взрыв снимает <b>−25 прочности</b> (всего 100). <b>Покупать и применять Динамит можно только пока Босс стоит на Финише</b>; когда Босса на Финише нет, кнопка недоступна. Когда прочность достигает 0, Финиш разрушается, а Босс выбывает. Босс не может покупать и применять Динамит.</li>
           </ul>
           <p>Под блокировкой или в полиции способности недоступны; часть способностей можно копить («в запасе»), но активные действия требуют вашего хода.</p>
         </div>
@@ -2730,7 +2926,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           </select>
         </label>
         <label class="team-select-label">
-          <input type="checkbox" id="teamModeCheckbox"> Режим 2 на 2 (нужно 4 игрока)
+          <input type="checkbox" id="teamModeCheckbox" aria-label="Режим 2 на 2"> Режим 2 на 2 (нужно 4 игрока)
         </label>
         <div class="modal-text" style="margin-top:6px;"><b>Игроки в лобби:</b> <span id="lobbyCapacity"></span></div>
         <div class="lobby-list" id="lobbyList"></div>
@@ -3027,8 +3223,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       <div class="modal-card online-card">
         <div class="modal-title">🔗 Присоединиться</div>
         <div class="modal-text">Введите код комнаты и ваш никнейм</div>
-        <input type="text" class="online-input" id="joinCode" placeholder="КОД" maxlength="6" style="text-transform:uppercase;" autocomplete="off">
-        <input type="text" class="online-input" id="joinNick" placeholder="Ваш никнейм" maxlength="16" autocomplete="off">
+        <input type="text" class="online-input" id="joinCode" placeholder="КОД" aria-label="Код комнаты" maxlength="6" style="text-transform:uppercase;" autocomplete="off">
+        <input type="text" class="online-input" id="joinNick" placeholder="Ваш никнейм" aria-label="Ваш никнейм" maxlength="16" autocomplete="off">
         <div class="modal-buttons">
           <button class="modal-btn" id="doJoinBtn" style="background:linear-gradient(180deg,#86efac,#22c55e);color:#052e16;box-shadow:0 4px 0 #15803d;">Подключиться</button>
           <button class="modal-btn leave" id="cancelJoinBtn">✕ Отмена</button>
@@ -3279,7 +3475,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         <div class="modal-card online-card">
           <div class="modal-title">${title}</div>
           <div class="modal-text">${text}</div>
-          <input type="text" class="online-input" id="promptInput" maxlength="16" autocomplete="off" value="${defaultValue}">
+          <input type="text" class="online-input" id="promptInput" aria-label="Никнейм" maxlength="16" autocomplete="off" value="${defaultValue}">
           <div class="modal-buttons">
             <button class="modal-btn" id="promptOk" style="background:linear-gradient(180deg,#86efac,#22c55e);color:#052e16;box-shadow:0 4px 0 #15803d;">OK</button>
             <button class="modal-btn leave" id="promptCancel">✕ Отмена</button>
@@ -3400,8 +3596,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         case 'buyAntivirus': buyAntivirusFor(p); break;
         case 'buyPuppet': buyPuppetFor(p); break;
         case 'buyNewsAnchor': buyNewsAnchorFor(p); break;
+        case 'buyDynamite': buyDynamiteFor(p); break;
         case 'useMedkit': useMedkitFor(p); break;
         case 'useAntivirus': useAntivirusFor(p); break;
+        case 'useDynamite': useDynamiteFor(p); break;
         case 'placeMine':
           if (getValidMineCells(p).has(data.cell)) {
             placeMineAt(p, data.cell, data.free);
@@ -3410,7 +3608,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         case 'useReturn':
           if (p.hasReturn) {
             const target = players[data.targetIndex];
-            if (target && !target.inPolice) { p.hasReturn = false; executeReturn(p, target); }
+            if (target && !target.inPolice && !(bossMode && (target === bossPlayer || target.isBoss))) { p.hasReturn = false; executeReturn(p, target); }
           }
           break;
         case 'useFreeze':
@@ -3528,6 +3726,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         pos: p.pos, score: p.score, hp: p.hp,
         name: p.name, color: p.color, isBot: p.isBot,
         eliminated: p.eliminated,
+        bossTicket: !!p.bossTicket, isBoss: !!p.isBoss, dynamiteCount: p.dynamiteCount || 0,
         hasSapper: p.hasSapper, hasReturn: p.hasReturn,
         hasDefense: p.hasDefense, defenseCount: p.defenseCount || 0,
         mineCount: p.mineCount, medkitCount: p.medkitCount,
@@ -3554,6 +3753,19 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       teamMode,
       newsAnchorIdx: newsAnchor ? players.indexOf(newsAnchor) : -1,
       newsAnchorLapsLeft,
+      bossMode,
+      bossPlayerIdx: bossPlayer ? players.indexOf(bossPlayer) : -1,
+      bossSieges,
+      finishMaxDurability,
+      finishDurability,
+      finishDestroyed,
+      bossShuffleTurns,
+      influenceIdx: INFLUENCE_IDX,
+      policeIdx: POLICE_IDX,
+      wheelIdx: WHEEL_IDX,
+      startIdx: START_IDX,
+      finishIdx: FINISH_IDX,
+      cellValues: cellValues.slice(),
       mines: Array.from(mines.entries()).map(([idx, owner]) => [idx, players.indexOf(owner)]),
  teleportOwnerIdx: teleportOwner ? players.indexOf(teleportOwner) : -1,
       teleportOptions: targetingTeleport ? teleportOptions.slice() : []
@@ -3588,6 +3800,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       p.pos = sp.pos; p.score = sp.score; p.hp = sp.hp;
       p.name = sp.name; p.color = sp.color; p.isBot = sp.isBot;
       p.eliminated = sp.eliminated;
+      p.bossTicket = !!sp.bossTicket;
+      p.isBoss = !!sp.isBoss;
+      p.dynamiteCount = sp.dynamiteCount || 0;
       p.hasSapper = sp.hasSapper; p.hasReturn = sp.hasReturn;
       p.hasDefense = sp.hasDefense;
       p.defenseCount = sp.defenseCount || 0;
@@ -3619,6 +3834,22 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     gameOver = state.gameOver;
     ticketPrice = state.ticketPrice;
     teamMode = !!state.teamMode;
+    bossMode = !!state.bossMode;
+    bossPlayer = (state.bossPlayerIdx >= 0 && players[state.bossPlayerIdx]) ? players[state.bossPlayerIdx] : null;
+    bossSieges = state.bossSieges || 0;
+    finishMaxDurability = state.finishMaxDurability || BOSS_FINISH_DURABILITY;
+    finishDurability = state.finishDurability != null ? state.finishDurability : finishMaxDurability;
+    finishDestroyed = !!state.finishDestroyed;
+    bossShuffleTurns = state.bossShuffleTurns || 0;
+    INFLUENCE_IDX = state.influenceIdx != null ? state.influenceIdx : CLASSIC_INFLUENCE_IDX;
+    POLICE_IDX = state.policeIdx != null ? state.policeIdx : CLASSIC_POLICE_IDX;
+    WHEEL_IDX = state.wheelIdx != null ? state.wheelIdx : CLASSIC_WHEEL_IDX;
+    START_IDX = state.startIdx != null ? state.startIdx : CLASSIC_START_IDX;
+    FINISH_IDX = state.finishIdx != null ? state.finishIdx : PERIM - 1;
+    if (Array.isArray(state.cellValues) && state.cellValues.length === PERIM) cellValues = state.cellValues.slice();
+    else buildClassicCellValues();
+    if (bossMode) { refreshBoardCells(); }
+    if (dynamiteBtn) dynamiteBtn.hidden = !bossMode;
     newsAnchor = state.newsAnchorIdx >= 0 ? players[state.newsAnchorIdx] : null;
     newsAnchorLapsLeft = newsAnchor ? (state.newsAnchorLapsLeft != null ? state.newsAnchorLapsLeft : NEWS_ANCHOR_LAPS) : 0;
     updateNewsAnchorUI();
@@ -3673,9 +3904,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
   function makePlayerStub(i, el) {
     return {
-      pos: 0, score: 0, hp: MAX_HP, el,
+      pos: START_IDX, score: 0, hp: MAX_HP, el,
       name: COLORS[i].name, color: COLORS[i].color,
       isBot: false, eliminated: false,
+      bossTicket: false, isBoss: false, dynamiteCount: 0,
       hasSapper: false, hasReturn: false,
       hasDefense: false, defenseCode: 0,
       mineCount: 0, medkitCount: 0, blockCount: 0, freezeCount: 0,
@@ -4094,12 +4326,15 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         p.el.classList.toggle("inpolice-piece", !!p.inPolice);
         p.el.classList.toggle("virus-piece", p.virusTurns > 0);
         p.el.classList.toggle("immune-piece", p.virusImmunityTurns > 0);
+        p.el.classList.toggle("boss-piece", !!(bossMode && p === bossPlayer));
       });
     });
   }
 
   function updateTicketVisuals() {
-    players.forEach(p => { if (p.el) p.el.classList.toggle("has-ticket", p === ticketHolder); });
+    players.forEach(p => {
+      if (p.el) p.el.classList.toggle("has-ticket", bossMode ? !!p.bossTicket : p === ticketHolder);
+    });
   }
 
   function updateStealZone() {
@@ -4126,6 +4361,77 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     void el.offsetWidth;
     el.classList.add("pulse");
     setTimeout(() => el.classList.remove("pulse"), 750);
+  }
+
+  function getDynamiteThrowInfo(p) {
+    const fromIdx = ((p.pos % PERIM) + PERIM) % PERIM;
+    const [r1, c1] = path[fromIdx];
+    const [r2, c2] = path[FINISH_IDX];
+    const dist = Math.hypot(r2 - r1, c2 - c1);
+    const distLabel = (Math.round(dist * 10) / 10).toString().replace(".", ",") + " кл.";
+    return { fromIdx, toIdx: FINISH_IDX, dist, distLabel };
+  }
+
+  function getCellPointOnBoard(idx) {
+    const cell = cellEls[idx];
+    const boardRect = boardEl.getBoundingClientRect();
+    if (cell && boardRect.width > 0) {
+      const r = cell.getBoundingClientRect();
+      if (r.width > 0) return { x: r.left - boardRect.left + r.width / 2, y: r.top - boardRect.top + r.height / 2 };
+    }
+    const [r, c] = path[idx];
+    const size = boardEl.clientWidth || 600;
+    return { x: (c + 0.5) / SIZE * size, y: (r + 0.5) / SIZE * size };
+  }
+
+  function animateDynamiteThrow(p, info) {
+    return new Promise(resolve => {
+      const boardRect = boardEl.getBoundingClientRect();
+      const end = getCellPointOnBoard(info.toIdx);
+      let start = getCellPointOnBoard(info.fromIdx);
+      if (p.el && p.el.getBoundingClientRect) {
+        const pr = p.el.getBoundingClientRect();
+        if (pr.width > 0 && boardRect.width > 0) {
+          start = { x: pr.left - boardRect.left + pr.width / 2, y: pr.top - boardRect.top + pr.height / 2 };
+        }
+      }
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const distPx = Math.hypot(dx, dy);
+      const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const duration = reduced ? 160 : Math.max(360, Math.min(1100, 300 + distPx * 1.25));
+      const arc = reduced ? 0 : Math.max(26, Math.min(150, distPx * 0.32));
+      const el = document.createElement("div");
+      el.className = "dynamite-projectile";
+      el.textContent = "🧨";
+      el.style.left = start.x + "px";
+      el.style.top = start.y + "px";
+      boardEl.appendChild(el);
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        el.remove();
+        resolve({ duration, distPx });
+      };
+      if (typeof el.animate === "function") {
+        const frames = [];
+        const steps = 12;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = dx * t;
+          const y = dy * t - Math.sin(Math.PI * t) * arc;
+          const rot = reduced ? 0 : t * 540;
+          frames.push({ transform: `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${rot}deg)` });
+        }
+        const anim = el.animate(frames, { duration, easing: "linear", fill: "forwards" });
+        anim.onfinish = finish;
+        anim.oncancel = finish;
+        setTimeout(finish, duration + 500);
+      } else {
+        setTimeout(finish, duration);
+      }
+    });
   }
 
   function addWanted(player) {
@@ -4336,9 +4642,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     playersHud.innerHTML = "";
     playersHud.classList.toggle("many", players.length >= 3);
     players.forEach((p, i) => {
-      const isHolder = ticketHolder === p;
+      const isHolder = bossMode ? !!p.bossTicket : ticketHolder === p;
       const isMe = (netMode === 'guest' && i === netMyIndex);
-      const ready = !p.eliminated && p.score >= ticketPrice && !ticketHolder && p.pos !== FINISH_IDX && p.blockedTurns === 0 && !p.inPolice;
+      const ready = !p.eliminated && p.score >= ticketPrice && (bossMode ? (!p.bossTicket && !p.isBoss) : !ticketHolder) && p.pos !== FINISH_IDX && p.blockedTurns === 0 && !p.inPolice;
       const canClickAbilities = !p.eliminated && !p.isBot && i === current && !gameOver && !busy && p.blockedTurns === 0 && !p.inPolice && (netMode !== 'guest' || i === netMyIndex);
 
       const isActive = i === current && !gameOver;
@@ -4363,6 +4669,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const hpPct = Math.max(0, Math.min(100, p.hp / (p.maxHp || MAX_HP) * 100));
       const progPct = Math.min(100, p.score / ticketPrice * 100);
       const ticketIcon = isHolder ? "🎫 " : "";
+      const bossIcon = (bossMode && p === bossPlayer) ? "👑 " : "";
       const meIcon = isMe ? "⭐ " : "";
       const sapperIcon = p.hasSapper ? '<span class="sapper-icon" title="Сапёр">🛠️</span>' : "";
       const defenseIcon = p.hasDefense
@@ -4386,6 +4693,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const abilities = [];
       if (p.mineCount > 0) abilities.push({ id: 'mine', emoji: '💣', count: p.mineCount, title: 'Мина' });
       if (p.preciseStepCount > 0) abilities.push({ id: 'preciseStep', emoji: '🎯', count: p.preciseStepCount, title: 'Точный шаг' });
+      if (bossMode && p.dynamiteCount > 0) abilities.push({ id: 'dynamite', emoji: '🧨', count: p.dynamiteCount, title: 'Динамит — взорвать Финиш' });
 
       const abilitiesHtml = abilities.length > 0    ? `<div class="ability-row">${abilities.map(a => `<span class="ability-icon${canClickAbilities ? ' clickable' : ''}" data-ability="${a.id}" title="${a.title}${canClickAbilities ? ' — кликните для активации' : ''}">${a.emoji}${a.count > 1 ? '<b>×'+a.count+'</b>' : ''}</span>`).join('')}</div>`
         : '';
@@ -4397,7 +4705,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         <span class="dot pavatar" style="background:${p.color}">${avatarText}</span>
         <div class="pbody">
           <div class="pname-row">
-            <span class="pname">${meIcon}${ticketIcon}${p.isBot ? "🤖 " : ""}${p.name}${p.eliminated ? " ✖" : ""}${sapperIcon ? " " + sapperIcon : ""}${defenseIcon ? " " + defenseIcon : ""}</span>
+            <span class="pname">${meIcon}${ticketIcon}${bossIcon}${p.isBot ? "🤖 " : ""}${p.name}${p.eliminated ? " ✖" : ""}${sapperIcon ? " " + sapperIcon : ""}${defenseIcon ? " " + defenseIcon : ""}</span>
           </div>
           ${badgesHtml ? `<div class="pbadges">${badgesHtml}</div>` : ''}
           <div class="pscore">★ ${fmt(p.score)}<span class="pscore-goal">/${fmt(ticketPrice)}</span></div>
@@ -4465,8 +4773,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     updateAntivirusButton();
     updatePuppetButton();
     updateNewsAnchorButton();
+    updateDynamiteButton();
     updateStealZone();
     updateMyPieceHighlight();
+    if (rollBtn) {
+      const curP = players[current];
+      rollBtn.textContent = (bossMode && curP && curP === bossPlayer && !curP.eliminated) ? "⏭ Завершить ход" : "Бросить кубики";
+    }
     scheduleBroadcast();
   }
 
@@ -4499,6 +4812,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         enterFreezeTargeting();
         break;
       case 'preciseStep':
+        if (bossMode && (p === bossPlayer || p.isBoss)) { setStatus('👑 Босс остаётся на Финише — точный шаг недоступен'); return; }
         if (p.preciseStepCount <= 0) return;
         {
           const steps = await showPreciseStepModal();
@@ -4532,6 +4846,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         if (!p.hasReturn) return;
         enterReturnTargeting();
         break;
+      case 'dynamite':
+        if (!bossMode || p.dynamiteCount <= 0) return;
+        if (netMode === 'guest') { sendGuestAction('useDynamite'); return; }
+        useDynamiteFor(p);
+        break;
     }
   }
   function updateShopBalance() {
@@ -4561,16 +4880,33 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const myTurn = (netMode === 'guest' && current === netMyIndex);
     const turnLabel = myTurn ? "⭐ Ваш ход" : "Ход";
     let ticketPart;
-    if (ticketHolder === p) ticketPart = `<b style="color:var(--score)">🎫 билет у вас</b>`;
+    if (bossMode) {
+      const ticketOwners = players.filter(x => !x.eliminated && x.bossTicket);
+      if (p.bossTicket) ticketPart = `<b style="color:var(--score)">🎫 билет у вас</b>`;
+      else if (ticketOwners.length) ticketPart = `🎫 билетов у игроков: ${ticketOwners.length}`;
+      else ticketPart = `до билета <b style="color:var(--score)">${fmt(need)} ★</b>`;
+    } else if (ticketHolder === p) ticketPart = `<b style="color:var(--score)">🎫 билет у вас</b>`;
     else if (ticketHolder) {
       const gap = ((ticketHolder.pos - p.pos) % PERIM + PERIM) % PERIM;
       const gapInfo = `в ${gap} кл. позади`;
       ticketPart = `🎫 у <b style="color:${ticketHolder.color}">${ticketHolder.name}</b> · ${gapInfo}`;
     } else ticketPart = `до билета <b style="color:var(--score)">${fmt(need)} ★</b>`;
-    statusEl.innerHTML = `${turnLabel}: <b style="color:${p.color}">${pre}${p.name}</b> · ${hpPart}${blockPart}${wantedPart}${policePart}${virusPart}${immunePart} · ${ticketPart}`;
+    const bossPart = (bossMode && bossPlayer && !bossPlayer.eliminated)
+      ? ` · 👑 Босс: <b style="color:${bossPlayer.color}">${bossPlayer.isBot ? "🤖 " : ""}${bossPlayer.name}</b> (осады ${bossSieges}/${BOSS_SIEGES_TO_WIN})`
+      : "";
+    statusEl.innerHTML = `${turnLabel}: <b style="color:${p.color}">${pre}${p.name}</b> · ${hpPart}${blockPart}${wantedPart}${policePart}${virusPart}${immunePart} · ${ticketPart}${bossPart}`;
   }
 
   function updateTicketInfo() {
+    if (bossMode) {
+      const bossStr = (bossPlayer && !bossPlayer.eliminated)
+        ? `<b style="color:${bossPlayer.color}">${bossPlayer.isBot ? "🤖 " : ""}${bossPlayer.name}</b>`
+        : "нет";
+      const durStr = finishDestroyed ? "разрушен" : `${finishDurability}/${finishMaxDurability}`;
+      const tickets = players.filter(x => !x.eliminated && x.bossTicket).length;
+      ticketInfoEl.innerHTML = `🎫 Билет: <b>${fmt(ticketPrice)}</b> ★ · билетов: ${tickets} · 👑 Босс: ${bossStr} · осады: ${bossSieges}/${BOSS_SIEGES_TO_WIN} · Финиш: ${durStr}`;
+      return;
+    }
     let holderStr = "никто";
     if (ticketHolder) holderStr = `<b style="color:${ticketHolder.color}">${ticketHolder.isBot ? "🤖 " : ""}${ticketHolder.name}</b>`;
     ticketInfoEl.innerHTML = `🎫 Билет: <b>${fmt(ticketPrice)}</b> ★ · Держит: ${holderStr}`;
@@ -4578,8 +4914,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   function getValidMineCells(placer) {
     const valid = new Set();
-    for (let i = 1; i < FINISH_IDX; i++) {
-      if (i === INFLUENCE_IDX || i === POLICE_IDX || i === NEWS_IDX || i === WHEEL_IDX || i === BANK_IDX) continue;
+    for (let i = 0; i < PERIM; i++) {
+      if (!isNumericCell(i)) continue;
       if (mines.has(i)) continue;
       const hasOther = players.some(x => !x.eliminated && x !== placer && ((x.pos % PERIM) + PERIM) % PERIM === i);
       if (hasOther) continue;
@@ -4705,6 +5041,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function canBuyPreciseStepFor(p) {
+    if (bossMode && (p === bossPlayer || p.isBoss)) return false;
     return p && !p.eliminated && !gameOver && p.blockedTurns === 0 && !p.inPolice && p.score >= costWithDiscount(p, preciseStepCost());
   }
   function buyPreciseStepFor(p) {
@@ -4841,7 +5178,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (!p.hasReturn) return;
     const targets = new Set();
-    players.forEach(x => { if (!x.eliminated && x !== p && !x.inPolice) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
+    players.forEach(x => { if (!x.eliminated && x !== p && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss))) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`↩️ Нет доступных целей.`); return; }
     targetingReturn = true;
     boardEl.classList.add("targeting", "targeting-return");
@@ -4866,8 +5203,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
   function getTeleportCells() {
     const candidates = [];
-    for (let i = 1; i < FINISH_IDX; i++) {
-      if (i === INFLUENCE_IDX || i === POLICE_IDX || i === WHEEL_IDX || i === BANK_IDX) continue;
+    for (let i = 0; i < PERIM; i++) {
+      if (!isNumericCell(i)) continue;
       if (mines.has(i)) continue;
       if (players.some(x => !x.eliminated && ((x.pos % PERIM) + PERIM) % PERIM === i)) continue;
       candidates.push(i);
@@ -5026,7 +5363,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.puppetCount <= 0) return;
     const targets = new Set();
-    players.forEach(x => { if (!x.eliminated && x !== p) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
+    players.forEach(x => { if (!x.eliminated && x !== p && !(bossMode && (x === bossPlayer || x.isBoss))) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`🎭 Нет доступных целей.`); return; }
     targetingPuppet = true;
     boardEl.classList.add("targeting", "targeting-puppet");
@@ -5129,6 +5466,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   async function executePuppetAction(attacker, victim, choice) {
     if (!victim || victim.eliminated || !choice) return;
+    if (bossMode && (victim === bossPlayer || victim.isBoss)) { setStatus('👑 Босс на Финише не подвержен Марионетке'); return; }
     if (choice.action === "roll") {
       const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
       await sleep(650);
@@ -5146,12 +5484,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       }
       const cellIdx = ((victim.pos % PERIM) + PERIM) % PERIM;
       if (cellIdx === POLICE_IDX) spendNewsAnchorOnPolice(victim);
-      if (cellIdx > 0 && cellIdx < FINISH_IDX && cellIdx !== INFLUENCE_IDX && cellIdx !== POLICE_IDX && cellIdx !== WHEEL_IDX && cellIdx !== BANK_IDX) {
-        const pts = Math.round(cellIdx * POINTS_MULT * (1 + (victim.scoreBonusPct || 0) / 100));
+      if (isNumericCell(cellIdx)) {
+        const cellVal = cellValueAt(cellIdx);
+        const pts = Math.round(cellVal * POINTS_MULT * (1 + (victim.scoreBonusPct || 0) / 100));
         victim.score += pts;
         pulseCell(cellIdx);
         floatValue(cellIdx, `+${fmt(pts)} ★`, victim.color);
-        logEvent(`🎭 ${pName(victim)} откатывается на клетку <b>${cellIdx}</b> → +${fmt(pts)} ★`, 'warning');
+        logEvent(`🎭 ${pName(victim)} откатывается на клетку <b>${cellVal}</b> → +${fmt(pts)} ★`, 'warning');
         updateHud();
         await sleep(600);
       }
@@ -5270,7 +5609,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   async function handleReturnClick(idx) {
     const p = players[current];
     if (!p || p.isBot || busy || gameOver) return;
-    const targetsHere = players.filter(x => !x.eliminated && x !== p && !x.inPolice && ((x.pos % PERIM) + PERIM) % PERIM === idx);
+    const targetsHere = players.filter(x => !x.eliminated && x !== p && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss)) && ((x.pos % PERIM) + PERIM) % PERIM === idx);
     if (targetsHere.length === 0) return;
     const target = targetsHere.find(x => x === ticketHolder) || targetsHere[0];
     const targetIdx = players.indexOf(target);
@@ -5377,7 +5716,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   async function handlePuppetClick(idx) {
     const p = players[current];
     if (!p || p.isBot || busy || gameOver) return;
-    const targetsHere = players.filter(x => !x.eliminated && x !== p && ((x.pos % PERIM) + PERIM) % PERIM === idx);
+    const targetsHere = players.filter(x => !x.eliminated && x !== p && !(bossMode && (x === bossPlayer || x.isBoss)) && ((x.pos % PERIM) + PERIM) % PERIM === idx);
     if (targetsHere.length === 0) return;
     const target = targetsHere.find(x => x === ticketHolder) || targetsHere[0];
     targetingPuppet = false;
@@ -5473,6 +5812,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   async function executeReturn(p, target) {
     if (!target || target.eliminated || target.inPolice) return false;
+    if (bossMode && (target === bossPlayer || target.isBoss)) { setStatus('👑 Босса нельзя сдвинуть с Финиша'); return false; }
     const defResult = await attemptDefenseBreak(p, target);
     if (defResult === "failed") { setStatus(`❌ Защита устояла.`); await sleep(1500); return false; }
     if (defResult === "broken") await sleep(600);
@@ -5844,6 +6184,30 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     else shopBtnLabel(newsAnchorBtn, `📰 Ведущий новостей · ${fmt(newsAnchorCost())}★`);
   }
 
+  function updateDynamiteButton() {
+    if (!dynamiteBtn) return;
+    if (!bossMode) { dynamiteBtn.hidden = true; return; }
+    dynamiteBtn.hidden = false;
+    const p = players[current];
+    const canAct2 = netMode !== 'guest' || current === netMyIndex;
+    const bossReady = bossOnFinish();
+    const baseTurn = !busy && !gameOver && p && !p.isBot && !p.eliminated && p.blockedTurns === 0 && !p.inPolice && canAct2;
+    const canUse = !!(baseTurn && bossReady && p.dynamiteCount > 0 && !finishDestroyed && p !== bossPlayer && !p.isBoss);
+    const canBuy = !!(baseTurn && bossReady && p.dynamiteCount === 0 && !finishDestroyed && p !== bossPlayer && !p.isBoss && p.score >= costWithDiscount(p, dynamiteCost()));
+    dynamiteBtn.disabled = !(canUse || canBuy);
+    dynamiteBtn.classList.toggle("owned", !!(p && p.dynamiteCount > 0));
+    const throwInfo = p ? getDynamiteThrowInfo(p) : null;
+    if (!bossReady && !finishDestroyed) {
+      shopBtnLabel(dynamiteBtn, (p && p.dynamiteCount > 0) ? `🧨 Динамит ×${p.dynamiteCount} · нужен Босс на Финише` : `🧨 Динамит · нужен Босс на Финише`);
+    } else if (p && p.dynamiteCount > 0 && p !== bossPlayer && !p.isBoss) {
+      shopBtnLabel(dynamiteBtn, `🧨 Динамит ×${p.dynamiteCount} · бросить (${throwInfo.distLabel})`);
+    } else if (p && p.dynamiteCount > 0) {
+      shopBtnLabel(dynamiteBtn, `🧨 Динамит ×${p.dynamiteCount}`);
+    } else {
+      shopBtnLabel(dynamiteBtn, `🧨 Динамит · ${fmt(dynamiteCost())}★`);
+    }
+  }
+
   function showNewsAnchorChoiceModal(anchor, title, text, choices) {
     return new Promise(resolve => {
       const overlay = document.createElement("div");
@@ -5874,7 +6238,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <div class="modal-title">📰 ${title}</div>
           <div class="modal-text">${pName(anchor)} — вы ведущий новостей.<br>${text}</div>
           <label class="anchor-amount-label">Сумма, ★:
-            <input type="number" class="anchor-amount-input" min="${min}" max="${max}" step="100" value="${initial}">
+            <input type="number" class="anchor-amount-input" aria-label="Сумма в звёздах" min="${min}" max="${max}" step="100" value="${initial}">
           </label>
           <div class="modal-buttons">
             <button class="modal-btn anchor-danger" data-choice="confirm">✅ Применить</button>
@@ -6148,7 +6512,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     setStatus(`🎯 ${pre}<b style="color:${p.color}">${p.name}</b> на ${steps} кл.`);
     for (let i = 0; i < steps; i++) {
       p.pos = (p.pos + 1) % PERIM;
-      if (p.pos === 0) passedStart = true;
+      if (p.pos === START_IDX) passedStart = true;
       updatePieces(); updateHud();
       await sleep(150);
     }
@@ -6391,11 +6755,312 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     await startDuel(p, target, stake);
   }
 
+  /* ==================== РЕЖИМ «БОСС НА ФИНИШЕ» ==================== */
+  function refreshFinishCell() {
+    if (cellEls[FINISH_IDX]) applyCellFace(FINISH_IDX, cellEls[FINISH_IDX]);
+  }
+
+  function makeBoss(p, resetSieges) {
+    if (!p || p.eliminated) return;
+    p.bossTicket = false;
+    p.isBoss = true;
+    p.pos = FINISH_IDX;
+    bossPlayer = p;
+    if (resetSieges) bossSieges = 0;
+    updatePieces();
+    refreshFinishCell();
+    updateTicketVisuals();
+    updateHud();
+  }
+
+  async function becomeBoss(p) {
+    makeBoss(p, true);
+    logEvent(`👑 ${pName(p)} занимает Финиш и становится Боссом! Нужно продержаться ${BOSS_SIEGES_TO_WIN} осад.`, 'success');
+    setStatus(`👑 ${p.isBot ? "🤖 " : ""}<b style="color:${p.color}">${p.name}</b> — Босс на Финише. Осад пережито: 0/${BOSS_SIEGES_TO_WIN}.`);
+    await sleep(800);
+  }
+
+  function declareBossVictory(boss) {
+    gameOver = true; busy = false; rollBtn.disabled = true;
+    updateHud();
+    setStatus(`👑 <b style="color:${boss.color}">${boss.isBot ? "🤖 " : ""}${boss.name}</b> продержался ${BOSS_SIEGES_TO_WIN} осад и побеждает в режиме «Босс на Финише»!`);
+    logEvent(`👑🏆 ${pName(boss)} продержался <b>${BOSS_SIEGES_TO_WIN} осад</b> и побеждает!`, 'success');
+  }
+
+  function bossSurvivedSiege(boss, reason) {
+    if (gameOver || !bossMode || bossPlayer !== boss || !boss || boss.eliminated) return 'ok';
+    bossSieges++;
+    refreshFinishCell();
+    updateHud();
+    logEvent(`🛡️ Осада отражена (${bossSieges}/${BOSS_SIEGES_TO_WIN}) — ${reason}. Босс ${pName(boss)} на Финише.`, 'warning');
+    if (bossSieges >= BOSS_SIEGES_TO_WIN) {
+      declareBossVictory(boss);
+      return 'win';
+    }
+    setStatus(`🛡️ ${boss.name} отбивает осаду ${bossSieges}/${BOSS_SIEGES_TO_WIN}.`);
+    return 'ok';
+  }
+
+  function showBossFinishChoiceModal(p) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal-card duel-card">
+          <div class="modal-title">👑 Вы на Финише с билетом!</div>
+          <div class="modal-text">Занять Финиш и стать Боссом — или продолжить копить очки?<br>Босс должен продержаться <b>${BOSS_SIEGES_TO_WIN} осад</b>. Соперники смогут сбросить его летальной дуэлью на кубиках или нелетальной русской рулеткой.</div>
+          <div class="modal-buttons">
+            <button class="modal-btn boss-occupy" data-choice="occupy" type="button">👑 Занять Финиш</button>
+            <button class="modal-btn boss-save" data-choice="continue" type="button">💰 Продолжить копить очки</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelectorAll('.modal-btn').forEach(btn => btn.addEventListener('click', () => { overlay.remove(); resolve(btn.dataset.choice); }));
+    });
+  }
+
+  function botBossFinishChoice(bot) {
+    return Math.random() < 0.8 ? 'occupy' : 'continue';
+  }
+
+  function showBossEncounterModal(p, boss) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal-card duel-card">
+          <div class="modal-title">👑 Босс на Финише</div>
+          <div class="modal-text">Вы столкнулись с Боссом <b style="color:${boss.color}">${boss.isBot ? "🤖 " : ""}${boss.name}</b>.<br>Осад отбито: <b>${bossSieges}/${BOSS_SIEGES_TO_WIN}</b> · прочность Финиша: <b>${finishDurability}/${finishMaxDurability}</b>.<br>Как поступить?</div>
+          <div class="modal-buttons">
+            <button class="modal-btn duel-refuse" data-choice="duel" type="button">⚔️ Дуэль на кубиках <span class="sub">летально · проигравший выбывает</span></button>
+            <button class="modal-btn boss-roulette" data-choice="roulette" type="button">🎲 Русская рулетка <span class="sub">не летально · сброс с Финиша</span></button>
+            <button class="modal-btn duel-cancel" data-choice="retreat" type="button">🏳️ Отступить на Старт</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelectorAll('.modal-btn').forEach(btn => btn.addEventListener('click', () => { overlay.remove(); resolve(btn.dataset.choice); }));
+    });
+  }
+
+  function showBossRouletteModal(p, boss) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal-card duel-card">
+          <div class="modal-title">🎲 Русская рулетка</div>
+          <div class="modal-text">Вы вызываете Босса <b style="color:${boss.color}">${boss.name}</b> на русскую рулетку.<br>Шесть гнёзд, один патрон. Никто не погибнет — проигравший теряет место на Финише и возвращается на Старт.</div>
+          <div class="modal-buttons">
+            <button class="modal-btn boss-roulette" data-choice="spin" type="button">🎲 Крутить барабан</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelectorAll('.modal-btn').forEach(btn => btn.addEventListener('click', () => { overlay.remove(); resolve(btn.dataset.choice); }));
+    });
+  }
+
+  function makeDuelRollsHtml(a, rollsA, b, rollsB, winner) {
+    return `<div class="duel-rolls"><div class="duel-roll${winner === a ? " winner" : ""}"><div class="duel-name" style="color:${a.color}">${a.isBot ? "🤖 " : ""}${a.name}</div><div class="duel-dice">${rollsA.d1} + ${rollsA.d2} = ${rollsA.sum}</div></div><div class="duel-vs">VS</div><div class="duel-roll${winner === b ? " winner" : ""}"><div class="duel-name" style="color:${b.color}">${b.isBot ? "🤖 " : ""}${b.name}</div><div class="duel-dice">${rollsB.d1} + ${rollsB.d2} = ${rollsB.sum}</div></div></div>`;
+  }
+
+  async function bossDiceDuel(challenger, boss) {
+    logEvent(`⚔️ Летальная дуэль с Боссом: ${pName(challenger)} против ${pName(boss)}!`, 'warning');
+    setStatus(`⚔️ Летальная дуэль: ${challenger.name} против Босса ${boss.name} — бросаем кубики…`);
+    await sleep(400);
+    let cR, bR, attempts = 0;
+    do {
+      cR = await rollDuelDice(challenger);
+      bR = await rollDuelDice(boss);
+      attempts++;
+      if (cR.sum === bR.sum && attempts < 6) {
+        setStatus(`⚔️ Ничья ${cR.sum}:${bR.sum} — перебрасываем кубики!`);
+        await sleep(500);
+      }
+    } while (cR.sum === bR.sum && attempts < 6);
+
+    if (cR.sum === bR.sum) {
+      logEvent(`⚔️ Дуэль с Боссом: ничья — Босс удерживает Финиш.`, 'warning');
+      await showDuelOutcomeModal("⚔️ Ничья", makeDuelRollsHtml(challenger, cR, boss, bR, null) + "<p>Победитель не выявлен — Босс остаётся на Финише.</p>", "Продолжить", 0);
+      challenger.pos = START_IDX; updatePieces(); updateHud(); pulseCell(START_IDX);
+      return bossSurvivedSiege(boss, `ничья в дуэли`);
+    }
+
+    if (cR.sum > bR.sum) {
+      logEvent(`⚔️💀 ${pName(challenger)} побеждает Босса ${pName(boss)} в летальной дуэли! Босс выбывает.`, 'success');
+      await showDuelOutcomeModal("⚔️ Босс повержен!", makeDuelRollsHtml(challenger, cR, boss, bR, challenger) + `<p><b>${challenger.name}</b> побеждает в летальной дуэли и сбрасывает Босса. <b>${boss.name}</b> выбывает из игры.</p><p><b>${challenger.name}</b> занимает Финиш как новый Босс!</p>`, "Продолжить", 0);
+      eliminatePlayer(boss);
+      if (!challenger.eliminated) makeBoss(challenger, true);
+      return 'ok';
+    }
+
+    logEvent(`⚔️💀 Босс ${pName(boss)} побеждает ${pName(challenger)} в летальной дуэли! ${challenger.name} выбывает.`, 'danger');
+    await showDuelOutcomeModal("💀 Босс устоял", makeDuelRollsHtml(challenger, cR, boss, bR, boss) + `<p>Босс <b>${boss.name}</b> побеждает в летальной дуэли. <b>${challenger.name}</b> выбывает из игры.</p>`, "Продолжить", 0);
+    eliminatePlayer(challenger);
+    if (gameOver) return 'eliminated';
+    const res = bossSurvivedSiege(boss, `${challenger.name} выбыл из дуэли`);
+    return res === 'win' ? 'win' : 'eliminated';
+  }
+
+  async function bossRoulette(challenger, boss) {
+    logEvent(`🎲 Русская рулетка: ${pName(challenger)} против Босса ${pName(boss)} (не летально).`, 'warning');
+    setStatus(`🎲 Русская рулетка: ${challenger.name} против Босса ${boss.name}`);
+    if (challenger.isBot) await sleep(700);
+    else await showBossRouletteModal(challenger, boss);
+
+    const challengerShot = rnd6() === 1;
+    if (challengerShot) {
+      challenger.pos = START_IDX; updatePieces(); updateHud(); pulseCell(START_IDX);
+      logEvent(`🎲💥 Щелчок! ${pName(challenger)} не погибает, но теряет место на Финише и возвращается на Старт.`, 'danger');
+      await showDuelOutcomeModal("🎲 Русская рулетка", `<p>Барабан щёлкнул! <b>${challenger.name}</b> не погибает, но отбрасывается на <b>Старт</b>.</p><p>Босс <b>${boss.name}</b> остаётся на Финише.</p>`, "Продолжить", 0);
+      const res = bossSurvivedSiege(boss, `${challenger.name} проиграл рулетку`);
+      return res === 'win' ? 'win' : 'ok';
+    }
+
+    const bossShot = rnd6() === 1;
+    if (bossShot) {
+      boss.pos = START_IDX; boss.isBoss = false; bossPlayer = null; bossSieges = 0;
+      updatePieces(); updateHud(); pulseCell(START_IDX);
+      logEvent(`🎲💥 Щелчок! Босс ${pName(boss)} сброшен с Финиша (не летально) и возвращается на Старт. ${pName(challenger)} занимает Финиш!`, 'success');
+      await showDuelOutcomeModal("🎲 Босс сброшен!", `<p>Барабан щёлкнул у Босса! <b>${boss.name}</b> не погибает, но покидает Финиш и возвращается на <b>Старт</b>.</p><p><b>${challenger.name}</b> становится новым Боссом на Финише!</p>`, "Продолжить", 0);
+      if (!challenger.eliminated) makeBoss(challenger, true);
+      return 'ok';
+    }
+
+    challenger.pos = START_IDX; updatePieces(); updateHud(); pulseCell(START_IDX);
+    logEvent(`🎲 Осечка: ${pName(challenger)} возвращается на Старт, Босс ${pName(boss)} удерживает Финиш.`, 'warning');
+    await showDuelOutcomeModal("🎲 Осечка", `<p>Барабан пуст у обоих. <b>${challenger.name}</b> отступает на <b>Старт</b>, Босс <b>${boss.name}</b> остаётся на Финише.</p>`, "Продолжить", 0);
+    const res = bossSurvivedSiege(boss, `${challenger.name} отступил`);
+    return res === 'win' ? 'win' : 'ok';
+  }
+
+  async function handleBossEncounter(p) {
+    const boss = bossPlayer;
+    if (!boss || boss.eliminated || p.eliminated) return 'ok';
+    logEvent(`⚔️ ${pName(p)} сталкивается с Боссом ${pName(boss)} на Финише!`, 'warning');
+    setStatus(`⚔️ ${p.name} на Финише: Босс ${boss.name} ждёт. Выберите действие.`);
+    await sleep(400);
+    let action;
+    if (p.isBot) {
+      const r = Math.random();
+      action = r < 0.5 ? 'duel' : (r < 0.8 ? 'roulette' : 'retreat');
+    } else {
+      action = await showBossEncounterModal(p, boss);
+    }
+    if (action === 'duel') return await bossDiceDuel(p, boss);
+    if (action === 'roulette') return await bossRoulette(p, boss);
+    p.pos = START_IDX; updatePieces(); updateHud(); pulseCell(START_IDX);
+    logEvent(`🏳️ ${pName(p)} отступает от Босса на Финише и возвращается на Старт.`, 'warning');
+    await sleep(500);
+    return bossSurvivedSiege(boss, `${p.name} отступил`);
+  }
+
+  function bossOnFinish() {
+    return !!(bossMode && bossPlayer && !bossPlayer.eliminated && ((bossPlayer.pos % PERIM) + PERIM) % PERIM === FINISH_IDX);
+  }
+  function canBuyDynamiteFor(player) {
+    if (!bossMode || !bossOnFinish() || !player || player.eliminated || gameOver || finishDestroyed) return false;
+    if (player === bossPlayer || player.isBoss || player.blockedTurns > 0 || player.inPolice) return false;
+    return player.score >= costWithDiscount(player, dynamiteCost());
+  }
+  function buyDynamiteFor(player) {
+    if (!canBuyDynamiteFor(player)) return false;
+    player.score -= costWithDiscount(player, dynamiteCost());
+    player.dynamiteCount = (player.dynamiteCount || 0) + 1;
+    logEvent(`🛒 ${pName(player)}: <b>🧨 Динамит</b> (в запасе ${player.dynamiteCount})`, 'ability');
+    updateHud();
+    return true;
+  }
+  function destroyFinish() {
+    if (!bossMode || finishDestroyed || !bossOnFinish()) return false;
+    finishDestroyed = true;
+    finishDurability = 0;
+    logEvent(`💥 Финиш разрушен Динамитом!`, 'danger');
+    pulseCell(FINISH_IDX);
+    floatValue(FINISH_IDX, "💥", "#ff5f5f");
+    if (bossPlayer && !bossPlayer.eliminated) {
+      const b = bossPlayer;
+      logEvent(`☠️ Босс ${pName(b)} выбывает — Финиш разрушен!`, 'danger');
+      eliminatePlayer(b);
+      bossPlayer = null;
+      bossSieges = 0;
+    }
+    refreshFinishCell();
+    updatePieces();
+    if (bossMode) {
+      bossShuffleTurns++;
+      shuffleBossCells(false);
+    }
+    updateHud();
+    checkGameOverAfterElimination();
+    return true;
+  }
+  async function useDynamiteFor(p) {
+    if (!bossMode || !p || p.eliminated || gameOver || finishDestroyed) return false;
+    if (!bossOnFinish()) { setStatus('🧨 Взорвать Финиш можно только когда на нём стоит Босс'); return false; }
+    if (p.dynamiteCount <= 0) return false;
+    if (p === bossPlayer || p.isBoss) { setStatus('👑 Босс не может взрывать собственный Финиш'); return false; }
+    if (p.blockedTurns > 0 || p.inPolice) return false;
+    busy = true; rollBtn.disabled = true;
+    p.dynamiteCount--;
+    const throwInfo = getDynamiteThrowInfo(p);
+    updateHud();
+    logEvent(`🧨 ${pName(p)} бросает <b>Динамит</b> на Финиш (расстояние ${throwInfo.distLabel})`, 'danger');
+    setStatus(`🧨 ${p.isBot ? "🤖 " : ""}${p.name} бросает Динамит на Финиш — ${throwInfo.distLabel}`);
+    await animateDynamiteThrow(p, throwInfo);
+    if (gameOver || finishDestroyed || !bossOnFinish()) {
+      if (!gameOver) { busy = false; rollBtn.disabled = false; updateHud(); setStatus(); }
+      return false;
+    }
+    finishDurability = Math.max(0, finishDurability - BOSS_DYNAMITE_DAMAGE);
+    logEvent(`💥 Динамит взрывается на Финише: прочность <b>${finishDurability}/${finishMaxDurability}</b>`, 'danger');
+    setStatus(`🧨 ${p.isBot ? "🤖 " : ""}${p.name}: взрыв! Прочность Финиша ${finishDurability}/${finishMaxDurability}`);
+    pulseCell(FINISH_IDX);
+    floatValue(FINISH_IDX, `−${BOSS_DYNAMITE_DAMAGE}`, "#ff5f5f");
+    refreshFinishCell();
+    updateHud();
+    await sleep(350);
+    if (finishDurability <= 0) destroyFinish();
+    if (!gameOver) {
+      busy = false;
+      rollBtn.disabled = false;
+      updateHud();
+      setStatus();
+    }
+    return true;
+  }
+
   async function processLanding(p, stoppedAtFinish, passedStart) {
     const cellIdx = p.pos;
     const pre = p.isBot ? "🤖 " : "";
 
-    if (stoppedAtFinish && ticketHolder === p) {
+    if (bossMode && stoppedAtFinish) {
+      if (finishDestroyed) {
+        logEvent(`🏁 ${pName(p)} на разрушенном Финише — клетка больше не действует.`, 'system');
+        await sleep(500);
+        return 'ok';
+      }
+      if (bossPlayer && bossPlayer !== p && !bossPlayer.eliminated) {
+        const encRes = await handleBossEncounter(p);
+        if (encRes === 'win' || encRes === 'eliminated') return encRes;
+        return 'ok';
+      }
+      if (!bossPlayer && p.bossTicket) {
+        let choice;
+        if (p.isBot) { await sleep(500); choice = botBossFinishChoice(p); }
+        else { choice = await showBossFinishChoiceModal(p); }
+        if (choice === 'occupy') {
+          await becomeBoss(p);
+        } else {
+          logEvent(`💰 ${pName(p)} решает не занимать Финиш и продолжить копить очки (билет сохранён).`, 'info');
+          setStatus(`💰 ${p.isBot ? "🤖 " : ""}<b style="color:${p.color}">${p.name}</b> продолжает копить очки — билет сохранён.`);
+          await sleep(600);
+        }
+        return 'ok';
+      }
+      if (bossPlayer === p) return 'ok';
+    }
+
+    if (!bossMode && stoppedAtFinish && ticketHolder === p) {
       gameOver = true; busy = false; rollBtn.disabled = true;
       updateHud();
       if (teamMode) {
@@ -6466,7 +7131,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       }
     }
 
-    if (passedStart && !stoppedAtFinish && cellIdx === 0) {
+    if (passedStart && !stoppedAtFinish && cellIdx === START_IDX) {
       if (p.blockedTurns > 0) { logEvent(`🚫 ${pName(p)} на СТАРТЕ, но заблокирован`, 'warning'); await sleep(750); }
       else await handleLapComplete(p);
     }
@@ -6514,8 +7179,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         }
       }
     }
-     if (!stoppedAtFinish && cellIdx > 0 && cellIdx < FINISH_IDX && cellIdx !== INFLUENCE_IDX && cellIdx !== POLICE_IDX && cellIdx !== NEWS_IDX && cellIdx !== WHEEL_IDX && cellIdx !== BANK_IDX) {
-      let pts = cellIdx * POINTS_MULT;
+     if (!stoppedAtFinish && isNumericCell(cellIdx)) {
+      const cellVal = cellValueAt(cellIdx);
+      let pts = cellVal * POINTS_MULT;
       if (p.blockedTurns > 0) {
         pulseCell(cellIdx); updateHud();
         logEvent(`🚫 ${pName(p)} заблокирован: очки не начислены`, 'warning');
@@ -6539,14 +7205,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           p.score -= loss;
           pulseCell(cellIdx);
           floatValue(cellIdx, `−${fmt(loss)} ★`, "#ff5f5f");
-          setStatus(`${pre}${p.name} на клетке ${cellIdx} (📉 ×2) → −${fmt(loss)} ★`);
-          logEvent(`🎲 ${pName(p)} на клетке <b>${cellIdx}</b> (📉 негативный тренд ×2): <b>−${fmt(loss)} ★</b>`, 'danger');
+          setStatus(`${pre}${p.name} на клетке ${cellVal} (📉 ×2) → −${fmt(loss)} ★`);
+          logEvent(`🎲 ${pName(p)} на клетке <b>${cellVal}</b> (📉 негативный тренд ×2): <b>−${fmt(loss)} ★</b>`, 'danger');
         } else {
           p.score += pts;
           pulseCell(cellIdx);
           floatValue(cellIdx, `+${fmt(pts)} ★`, p.color);
-          setStatus(`${pre}${p.name} на клетке ${cellIdx} → +${fmt(pts)} ★`);
-          logEvent(`🎲 ${pName(p)} на клетке <b>${cellIdx}</b>${doubled ? ' (×2)' : ''}: <b>+${fmt(pts)} ★</b>`, 'success');
+          setStatus(`${pre}${p.name} на клетке ${cellVal} → +${fmt(pts)} ★`);
+          logEvent(`🎲 ${pName(p)} на клетке <b>${cellVal}</b>${doubled ? ' (×2)' : ''}: <b>+${fmt(pts)} ★</b>`, 'success');
         }
         updateHud();
         await sleep(620);
@@ -6593,15 +7259,15 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (p.wanted > 0) p.wanted = Math.max(0, p.wanted - 1);
     const wantedReduced = oldWanted - p.wanted;
     p.score += LAP_BONUS;
-    pulseCell(0);
-    floatValue(0, `+${fmt(LAP_BONUS)} ★`, p.color);
+    pulseCell(START_IDX);
+    floatValue(START_IDX, `+${fmt(LAP_BONUS)} ★`, p.color);
     const beforeHp = p.hp;
     p.hp = Math.min(p.maxHp || MAX_HP, p.hp + LAP_HEAL);
     const healed = p.hp - beforeHp;
     updateHud(); updatePieces();
     logEvent(`🏁 ${pName(p)} завершает круг: +${fmt(LAP_BONUS)} ★, +${healed} HP${wantedReduced > 0 ? `, −${wantedReduced} 🚨` : ''}`, 'success');
     await sleep(700);
-    if (healed > 0) { floatValue(0, `+${healed} HP`, "#3ddc97"); await sleep(400); }
+    if (healed > 0) { floatValue(START_IDX, `+${healed} HP`, "#3ddc97"); await sleep(400); }
     let choice;
     if (p.isBot) { choice = botLapChoice(p); await sleep(600); }
     else { choice = await showLapModal(p); }
@@ -6800,7 +7466,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     virusBtn: 'Соперник 3 хода теряет весь счёт (до 100★)',
     antivirusBtn: 'Иммунитет к вирусу на 6 ходов, усиливается до 12',
     puppetBtn: 'Один ход управляете соперником: назад, кража билета или способности',
-    newsAnchorBtn: 'Ведущий новостей: влияет на события поля «Новости» — суммы инфляции и кризиса, негативный тренд, взрыв мин вместо амнистии. Действует 2 круга, один на партию'
+    newsAnchorBtn: 'Ведущий новостей: влияет на события поля «Новости» — суммы инфляции и кризиса, негативный тренд, взрыв мин вместо амнистии. Действует 2 круга, один на партию',
+    dynamiteBtn: 'Бросок динамита на Финиш: чем дальше ваша фишка, тем дольше и выше полёт. Взрыв снимает −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, и Босс выбывает'
   };
   function shopBtnLabel(btn, text) {
     const desc = SHOP_DESC[btn.id];
@@ -6887,7 +7554,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function updatePreciseStepButton() {
     const p = players[current];
     const canAct2 = netMode !== 'guest' || current === netMyIndex;
-    const can = !busy && !gameOver && p && !p.isBot && !p.eliminated && p.blockedTurns === 0 && !p.inPolice && p.score >= preciseStepCost() && canAct2;
+    const can = !busy && !gameOver && p && !p.isBot && !p.eliminated && canBuyPreciseStepFor(p) && canAct2;
     preciseStepBtn.disabled = !can;
     preciseStepBtn.classList.remove("owned");
     shopBtnLabel(preciseStepBtn, `🎯 Точный шаг · ${fmt(preciseStepCost())}★${p && p.preciseStepCount > 0 ? ` (${p.preciseStepCount})` : ''}`);
@@ -7020,6 +7687,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   function canBuyTicketFor(player) {
     if (!player || player.eliminated || gameOver || player.blockedTurns > 0 || player.inPolice) return false;
+    if (bossMode) {
+      if (player.isBoss || player === bossPlayer) return false;
+      if (player.bossTicket) return false;
+      return player.score >= ticketPrice;
+    }
     if (ticketHolder || player.score < ticketPrice) return false;
     if (player.pos === FINISH_IDX) return false;
     return true;
@@ -7033,13 +7705,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const can = canBuyTicket();
     const canAct2 = netMode !== 'guest' || current === netMyIndex;
     buyBtn.disabled = !can || !canAct2;
-    shopBtnLabel(buyBtn, `🎫 Купить · ${fmt(ticketPrice)}★`);
+    if (bossMode) shopBtnLabel(buyBtn, p && p.bossTicket ? "🎫 Билет уже есть ✓" : `🎫 Купить билет · ${fmt(ticketPrice)}★`);
+    else shopBtnLabel(buyBtn, `🎫 Купить · ${fmt(ticketPrice)}★`);
     buyBtn.classList.toggle("available", can && canAct2);
   }
   function buyTicketFor(player) {
     if (!canBuyTicketFor(player)) return false;
     player.score -= ticketPrice;
-    ticketHolder = player;
+    if (bossMode) {
+      player.bossTicket = true;
+    } else {
+      ticketHolder = player;
+    }
     updateTicketVisuals();
     updateHud();
     logEvent(`🎫 ${pName(player)} купил билет за ${fmt(ticketPrice)} ★!`, 'success');
@@ -7050,6 +7727,17 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     generation++;
     ticketPrice = Number(ticketSel.value);
     ticketHolder = null;
+    bossMode = typeof gameMode === "string" && gameMode.startsWith("boss");
+    const bossIsBotMode = bossMode && gameMode.startsWith("bossbot");
+    const bossBotN = bossIsBotMode ? (parseInt(gameMode.replace("bossbot", "")) || 1) : 0;
+    const bossHumanN = bossMode && !bossIsBotMode ? (parseInt(gameMode.replace("boss", "")) || 2) : 0;
+    bossPlayer = null;
+    bossSieges = 0;
+    finishDestroyed = false;
+    finishMaxDurability = BOSS_FINISH_DURABILITY;
+    finishDurability = finishMaxDurability;
+    bossShuffleTurns = 0;
+    resetCellLayout();
     influenceMineResolve = null;
     freeMineMode = false;
     turnCounter = 0;
@@ -7060,7 +7748,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     const isBotMode = typeof gameMode === "string" && gameMode.startsWith("bot");
     const botCount = isBotMode ? (parseInt(gameMode.replace("bot", "")) || 1) : 0;
-    const count = isBotMode ? (botCount + 1) : Number(gameMode);
+    const count = bossMode
+      ? (bossIsBotMode ? bossBotN + 1 : bossHumanN)
+      : (isBotMode ? (botCount + 1) : Number(gameMode));
    
        targetingMine = false; targetingReturn = false; targetingFreeze = false; targetingBlock = false; targetingVirus = false; targetingPuppet = false;
     boardEl.classList.remove("targeting", "targeting-return", "targeting-freeze", "targeting-block", "targeting-virus", "targeting-puppet");
@@ -7080,10 +7770,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     mines.clear();
     updateNewsAnchorUI();
+    resetCellLayout();
+    refreshBoardCells();
+    if (dynamiteBtn) dynamiteBtn.hidden = !bossMode;
 
     players = [];
     for (let i = 0; i < count; i++) {
-      const isBot = isBotMode && i >= 1;
+      const isBot = bossMode ? (bossIsBotMode && i >= 1) : (isBotMode && i >= 1);
       const el = document.createElement("div");
       el.className = "piece" + (isBot ? " bot" : "");
       el.style.transition = "none";
@@ -7092,10 +7785,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const displayName = (customNames && customNames[i]) ? customNames[i] : (isBot ? `Бот ${i}` : COLORS[i].name);
       const team = teamMode ? (customTeams ? customTeams[i] : (i % 2)) : 0;
       players.push({
-        pos: 0, score: 0, hp: MAX_HP, el,
+        pos: START_IDX, score: 0, hp: MAX_HP, el,
         name: displayName,
         color: COLORS[i].color,
         isBot, eliminated: false,
+        bossTicket: false, isBoss: false, dynamiteCount: 0,
         hasSapper: false, hasReturn: false,
         hasDefense: false, defenseCode: 0, defenseCount: 0,
         mineCount: 0, medkitCount: 0, blockCount: 0, freezeCount: 0,
@@ -7118,6 +7812,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     setStatus();
 
     logEvent(`🎮 Новая игра. Игроков: ${count}${teamMode ? ' · 2 на 2' : ''}. Цена билета: ${fmt(ticketPrice)} ★`, 'system');
+    if (bossMode) {
+      logEvent(`👑 Режим «Босс на Финише»: с билетом на Финише выберите — занять Финиш и продержаться ${BOSS_SIEGES_TO_WIN} осад или копить очки. Динамит разрушает Финиш.`, 'system');
+      logEvent(`🔄 После разрушения Финиша боковые клетки и пара Старт+Финиш начнут случайно переставляться.`, 'system');
+    }
     logEvent(`Ход: ${pName(players[current])}`, 'system');
 
     if (players[current].isBot && netMode !== 'guest') scheduleBotTurn();
@@ -7127,7 +7825,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     let passedStart = false;
     for (let i = 0; i < steps; i++) {
       p.pos = (p.pos + 1) % PERIM;
-      if (p.pos === 0) passedStart = true;
+      if (p.pos === START_IDX) passedStart = true;
       updatePieces();
       updateHud();
       await sleep(115);
@@ -7140,11 +7838,17 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     p.hasSapper = false; p.hasReturn = false;
      p.hasDefense = false; p.defenseCode = 0; p.defenseCount = 0;    
 p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
-    p.preciseStepCount = 0; p.virusCount = 0; p.antivirusCount = 0; p.puppetCount = 0;    p.frozen = false; p.blockedTurns = 0; p.wanted = 0; p.inPolice = false;
+    p.preciseStepCount = 0; p.virusCount = 0; p.antivirusCount = 0; p.puppetCount = 0; p.dynamiteCount = 0;    p.frozen = false; p.blockedTurns = 0; p.wanted = 0; p.inPolice = false;
     p.virusTurns = 0; p.virusImmunityTurns = 0;
     p.negativeTrend = false; p.nextDoublePoints = false;
+    p.bossTicket = false; p.isBoss = false;
     if (ticketHolder === p) ticketHolder = null;
     if (p.el && p.el.parentNode) p.el.remove();
+    if (bossMode && bossPlayer === p) {
+      bossPlayer = null;
+      bossSieges = 0;
+      applyCellFace(FINISH_IDX, cellEls[FINISH_IDX]);
+    }
     updateTicketVisuals();
     if (newsAnchor === p) clearNewsAnchor("выбыл из игры", 'system');
   }
@@ -7178,6 +7882,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     } else if (alive.length <= 1) { checkGameOverAfterElimination(); return; }
 
     const justPlayed = players[current];
+    const prevTurnIndex = current;
     if (justPlayed && !justPlayed.eliminated && justPlayed.blockedTurns > 0) {
       justPlayed.blockedTurns--;
       if (justPlayed.blockedTurns === 0) logEvent(`✅ Блокировка ${pName(justPlayed)} истекла`, 'success');
@@ -7202,6 +7907,11 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       }
       await sleep(1500);
       do { current = (current + 1) % players.length; } while (players[current].eliminated);
+    }
+
+    if (bossMode && finishDestroyed && current <= prevTurnIndex) {
+      bossShuffleTurns++;
+      shuffleBossCells(false);
     }
 
     await processVirusAtTurnStart(players[current]);
@@ -7238,6 +7948,13 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (bot.inPolice && bot.wanted > 0) { busy = false; doRoll(); return; }
 
       // === Использование накопленного ===
+      if (bossMode && bossOnFinish() && bot.dynamiteCount > 0 && !finishDestroyed && bot !== bossPlayer && !bot.isBoss) {
+        await useDynamiteFor(bot);
+        if (gameOver || gen !== generation) return;
+        busy = true; rollBtn.disabled = true;
+        await sleep(350);
+        if (gen !== generation || gameOver) return;
+      }
       if (bot.medkitCount > 0 && bot.hp <= 50) { useMedkitFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
       if (bot.antivirusCount > 0 && bot.virusImmunityTurns === 0 && Math.random() < 0.7) { useAntivirusFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
       if (bot.blockCount > 0 && Math.random() < 0.55) { const u = await botUseBlock(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
@@ -7253,7 +7970,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
           if (gen !== generation || gameOver) return;
         }
       }
-      if (bot.preciseStepCount > 0 && Math.random() < 0.4) {
+      if (bot.preciseStepCount > 0 && !(bossMode && (bot === bossPlayer || bot.isBoss)) && Math.random() < 0.4) {
         bot.preciseStepCount--;
         const steps = 1 + Math.floor(Math.random() * 3);
         busy = true;
@@ -7276,6 +7993,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (bot.preciseStepCount === 0 && canBuyPreciseStepFor(bot) && Math.random() < 0.15) { buyPreciseStepFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bot.virusCount === 0 && canBuyVirusFor(bot) && Math.random() < 0.15) { buyVirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bot.antivirusCount === 0 && canBuyAntivirusFor(bot) && Math.random() < 0.2) { buyAntivirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if (bossMode && bossOnFinish() && bot !== bossPlayer && !bot.isBoss && bot.dynamiteCount === 0 && canBuyDynamiteFor(bot) && !finishDestroyed && Math.random() < 0.5) { buyDynamiteFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
       if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
       if (Math.random() < 0.35 && bot.score >= mineCost()) {
         const valid = [...getValidMineCells(bot)];
@@ -7326,7 +8044,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     return true;
   }
   async function botUseReturn(bot) {
-    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.inPolice);
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss)));
     if (opponents.length === 0) return false;
     let target = opponents.find(x => x === ticketHolder);
     if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
@@ -7353,6 +8071,16 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     exitMineTargeting(); exitReturnTargeting(); exitFreezeTargeting(); exitBlockTargeting(); exitVirusTargeting();
     const p = players[current];
     if (!p || p.eliminated) return;
+
+    if (bossMode && (p === bossPlayer || p.isBoss)) {
+      busy = true; rollBtn.disabled = true;
+      updateHud();
+      logEvent(`👑 ${pName(p)} остаётся на Финише и завершает ход.`, 'system');
+      setStatus(`👑 ${p.isBot ? "🤖 " : ""}${p.name} завершает ход, удерживая Финиш.`);
+      await sleep(350);
+      await endTurn();
+      return;
+    }
 
     busy = true; rollBtn.disabled = true;
     updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton();
@@ -7529,6 +8257,24 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (netMode === 'guest') { sendGuestAction('buyPreciseStep'); return; }
     buyPreciseStepFor(p);
   });
+  if (dynamiteBtn) dynamiteBtn.addEventListener("click", () => {
+    if (!bossMode) return;
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p === bossPlayer || p.isBoss) { setStatus('👑 Босс не может взрывать собственный Финиш'); return; }
+    if (p.dynamiteCount > 0) {
+      if (netMode === 'guest') { sendGuestAction('useDynamite'); return; }
+      useDynamiteFor(p);
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyDynamiteFor(p)) return;
+      sendGuestAction('buyDynamite');
+      return;
+    }
+    buyDynamiteFor(p);
+  });
 
   if (onlineChatSendBtn) onlineChatSendBtn.addEventListener("click", sendOnlineChatMessage);
   if (onlineChatInput) {
@@ -7558,7 +8304,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
         netMyIndex = -1;
         netStatusEl.classList.remove('active');
         resetOnlineChatAndVoice();
-        init(gameSel.value);
+        init(getSelectedGameCode());
       }
       return;
     }
@@ -7576,15 +8322,17 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       netStatusEl.classList.remove('active');
       resetOnlineChatAndVoice();
     }
-    init(gameSel.value);
+    init(getSelectedGameCode());
   });
-  gameSel.addEventListener("change", () => {
-    if (netMode !== 'local') return;
-    init(gameSel.value);
+  [playerCountSel, opponentTypeSel, gameModeSel].forEach(sel => {
+    sel.addEventListener("change", () => {
+      if (netMode !== 'local') return;
+      init(getSelectedGameCode());
+    });
   });
   ticketSel.addEventListener("change", () => {
     if (netMode !== 'local') return;
-    init(gameSel.value);
+    init(getSelectedGameCode());
   });
 
   document.addEventListener("keydown", e => {
@@ -7677,11 +8425,23 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
   const launchParams = new URLSearchParams(window.location.search);
   const launchMode = (launchParams.get("mode") || "").toLowerCase();
   if (launchMode === "bots" || launchMode === "bot" || /^bot[1-3]$/.test(launchMode)) {
-    const botMode = /^bot[1-3]$/.test(launchMode) ? launchMode : "bot1";
-    if (gameSel.querySelector('option[value="' + botMode + '"]')) gameSel.value = botMode;
+    const botMatch = launchMode.match(/^bot([1-3])$/);
+    playerCountSel.value = String(botMatch ? Number(botMatch[1]) + 1 : 2);
+    opponentTypeSel.value = "bots";
+    gameModeSel.value = "normal";
+  } else if (launchMode === "boss" || /^boss[2-4]$/.test(launchMode)) {
+    const bossMatch = launchMode.match(/^boss([2-4])$/);
+    playerCountSel.value = bossMatch ? bossMatch[1] : "2";
+    opponentTypeSel.value = "humans";
+    gameModeSel.value = "boss";
+  } else if (launchMode === "bossbots" || launchMode === "bossbot" || /^bossbot[1-3]$/.test(launchMode)) {
+    const bossBotMatch = launchMode.match(/^bossbot([1-3])$/);
+    playerCountSel.value = String(bossBotMatch ? Number(bossBotMatch[1]) + 1 : 2);
+    opponentTypeSel.value = "bots";
+    gameModeSel.value = "boss";
   }
   applyTheme(loadTheme());
-  init(gameSel.value);
+  init(getSelectedGameCode());
   layoutNewYearTrees();
 
   (function initNewYearSnow() {
