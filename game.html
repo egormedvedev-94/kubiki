@@ -2252,6 +2252,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   let netApplyingState = false;
   let netIsHost = false;
   let netTeamMode = false;
+  let netGameMode = 'normal';
   let netMyTeam = -1;
   let netRoster = [];
   let hostAutoStartExpected = 0;
@@ -2935,6 +2936,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     netMode = 'host';
     netIsHost = true;
     netNickname = nickname;
+    netGameMode = opts.gameMode === 'boss' ? 'boss' : 'normal';
     const presetCode = opts.roomCode ? String(opts.roomCode).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : "";
     netRoomCode = presetCode.length === 6 ? presetCode : generateRoomCode();
 
@@ -2944,6 +2946,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     overlay.innerHTML = `
       <div class="modal-card online-card">
         <div class="modal-title">🏠 Лобби хоста</div>
+        <div class="modal-text">Режим игры: <b>${netGameMode === 'boss' ? '👑 Босс на Финише' : '🎲 Обычный'}</b></div>
         <div class="modal-text">Код комнаты — покажите его друзьям:</div>
         <div class="room-code" id="roomCodeDisplay">${netRoomCode}</div>
         <div class="modal-text" style="font-size:11px;opacity:.75;">Нажмите на код, чтобы скопировать</div>
@@ -3598,6 +3601,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         playerCount: totalPlayers,
         names,
         teamMode: netTeamMode,
+        gameMode: netGameMode,
         team: teams ? teams[g.index] : -1,
         ticketPrice: Number(ticketSel.value)
       });
@@ -3605,13 +3609,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     await sleep(300);
 
-    logEvent(`🌐 Онлайн-игра начата. Игроков: ${totalPlayers}${netTeamMode ? ' · 2 на 2' : ''}`, 'system');
-    startGameOnline({ count: totalPlayers, names, teams, teamMode: netTeamMode });
+    logEvent(`🌐 Онлайн-игра начата. Игроков: ${totalPlayers}${netTeamMode ? ' · 2 на 2' : ''}${netGameMode === 'boss' ? ' · Босс на Финише' : ''}`, 'system');
+    startGameOnline({ count: totalPlayers, names, teams, teamMode: netTeamMode, bossMode: netGameMode === 'boss' });
     broadcastState();
   }
 
   function startGameOnline(setup) {
-    init(setup.count, setup.names, setup.teams, setup.teamMode);
+    init(setup.count, setup.names, setup.teams, setup.teamMode, !!setup.bossMode);
   }
 
   function handleGuestMessage(conn, data) {
@@ -3763,6 +3767,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       removeOnlineWaitOverlay();
       netMyIndex = data.playerIndex;
       netTeamMode = !!data.teamMode;
+      netGameMode = data.gameMode === 'boss' ? 'boss' : 'normal';
       netMyTeam = data.team != null ? data.team : -1;
       ticketPrice = data.ticketPrice;
       ticketSel.value = String(data.ticketPrice);
@@ -3772,9 +3777,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         count: data.playerCount,
         names: data.names,
         teams: netTeamMode ? [0, 1, 0, 1] : null,
-        teamMode: netTeamMode
+        teamMode: netTeamMode,
+        bossMode: netGameMode === 'boss'
       });
-      logEvent(`🌐 Игра начата. Вы — игрок #${netMyIndex + 1}${netTeamMode ? ` (команда ${netMyTeam + 1})` : ''}`, 'system');
+      logEvent(`🌐 Игра начата. Вы — игрок #${netMyIndex + 1}${netTeamMode ? ` (команда ${netMyTeam + 1})` : ''}${netGameMode === 'boss' ? ' · Босс на Финише' : ''}`, 'system');
       return;
     }
     if (data.type === 'chat') { if (data.message) addChatMessage(data.message); return; }
@@ -7951,14 +7957,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return true;
   }
 
-  function init(gameMode, customNames, customTeams, teamModeFlag) {
+  function init(gameMode, customNames, customTeams, teamModeFlag, bossModeFlag) {
     generation++;
     ticketPrice = Number(ticketSel.value);
     ticketHolder = null;
-    bossMode = typeof gameMode === "string" && gameMode.startsWith("boss");
-    const bossIsBotMode = bossMode && gameMode.startsWith("bossbot");
+    bossMode = (typeof gameMode === "string" && gameMode.startsWith("boss")) || !!bossModeFlag;
+    const bossIsBotMode = bossMode && typeof gameMode === "string" && gameMode.startsWith("bossbot");
     const bossBotN = bossIsBotMode ? (parseInt(gameMode.replace("bossbot", "")) || 1) : 0;
-    const bossHumanN = bossMode && !bossIsBotMode ? (parseInt(gameMode.replace("boss", "")) || 2) : 0;
+    const bossHumanN = bossMode && !bossIsBotMode ? (parseInt(String(gameMode).replace("boss", "")) || 2) : 0;
     bossPlayer = null;
     bossSieges = 0;
     finishDestroyed = false;
@@ -8675,6 +8681,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
   const launchOnlineRole = (launchParams.get("online") || "").toLowerCase();
   const launchOnlineCode = (launchParams.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   const launchOnlineNick = (launchParams.get("nick") || "").trim().slice(0, 16);
+  const launchOnlineMode = (launchParams.get("gmode") || "normal").toLowerCase() === "boss" ? "boss" : "normal";
   if (launchOnlineCode.length === 6 && launchOnlineRole === "host") {
     const launchMax = Math.max(2, Math.min(4, Number(launchParams.get("max")) || 2));
     const launchExpected = Math.max(2, Math.min(4, Number(launchParams.get("expected")) || launchMax));
@@ -8684,6 +8691,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
         roomCode: launchOnlineCode,
         maxPlayers: launchMax,
         expectedPlayers: launchExpected,
+        gameMode: launchOnlineMode,
         autoStart: true
       });
     }, 80);
