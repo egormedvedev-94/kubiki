@@ -380,6 +380,17 @@
   }
   .player-option input:checked + .player-option-box b { color: var(--gold); }
   .player-option input:focus-visible + .player-option-box { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .modal-field-label { margin: 6px 0 8px !important; font-size: 12px !important; font-weight: 700; color: #e8eeff; letter-spacing: .02em; }
+  .mode-picker { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .mode-picker .player-option-box { min-height: 68px; padding: 8px 10px; text-align: center; }
+  .mode-picker .player-option-box b { font-size: 13px; line-height: 1.2; }
+  .mode-picker .player-option-box small { font-size: 10px; line-height: 1.25; }
+  .room-foot-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .room-mode {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; white-space: nowrap;
+    border: 1px solid var(--line-strong); color: var(--gold); background: rgba(255, 209, 102, .08);
+  }
   .modal-hint { margin-bottom: 18px !important; font-size: 12px !important; min-height: 18px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
   .modal-actions .btn { min-height: 42px; padding: 10px 18px; font-size: 13px; }
@@ -844,7 +855,7 @@
     <button class="modal-x" id="closeRoomModal" type="button" aria-label="Закрыть окно создания комнаты">×</button>
     <div class="modal-icon" aria-hidden="true">🏠</div>
     <h2 id="createRoomTitle">Создать комнату</h2>
-    <p id="createRoomDesc">Выберите количество игроков в комнате.</p>
+    <p id="createRoomDesc">Выберите количество игроков и режим игры.</p>
     <fieldset class="players-picker">
       <legend class="sr-only">Количество игроков в комнате</legend>
       <label class="player-option">
@@ -858,6 +869,18 @@
       <label class="player-option">
         <input type="radio" name="roomPlayers" value="4" checked>
         <span class="player-option-box"><b>4</b><small>игрока</small></span>
+      </label>
+    </fieldset>
+    <p class="modal-field-label" id="roomModeLabel">Режим игры</p>
+    <fieldset class="mode-picker" aria-labelledby="roomModeLabel">
+      <legend class="sr-only">Режим игры</legend>
+      <label class="player-option">
+        <input type="radio" name="roomMode" value="normal" checked>
+        <span class="player-option-box"><b>🎲 Обычный</b><small>Дойти до Финиша с билетом</small></span>
+      </label>
+      <label class="player-option">
+        <input type="radio" name="roomMode" value="boss">
+        <span class="player-option-box"><b>👑 Босс на Финише</b><small>Занять Финиш и выдержать 5 осад</small></span>
       </label>
     </fieldset>
     <p class="modal-hint" id="roomPlayersHint">В комнате смогут разместиться 4 игрока: вы и ещё 3.</p>
@@ -1086,7 +1109,8 @@
     const updatedAt = Number(raw.updatedAt) || createdAt;
     let code = String(raw.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
     if (code.length !== 6) code = fallbackGameCodeFromId(id);
-    return { id: id, owner: owner, maxPlayers: maxPlayers, players: players, code: code, createdAt: createdAt, updatedAt: updatedAt };
+    const mode = raw.mode === "boss" ? "boss" : "normal";
+    return { id: id, owner: owner, maxPlayers: maxPlayers, players: players, code: code, mode: mode, createdAt: createdAt, updatedAt: updatedAt };
   }
 
   function normalizeMessage(raw) {
@@ -1111,6 +1135,7 @@
       maxPlayers: room.maxPlayers,
       players: room.players.map(function (p) { return { sid: p.sid, nick: p.nick }; }),
       code: room.code || fallbackGameCodeFromId(room.id),
+      mode: room.mode === "boss" ? "boss" : "normal",
       createdAt: room.createdAt,
       updatedAt: room.updatedAt
     };
@@ -1583,10 +1608,12 @@
         if (!members.some(function (p) { return p.sid === me.sid; })) return;
         state.launching = true;
         const isHost = room.owner.sid === me.sid;
+        const roomMode = (ev.mode === "boss" || room.mode === "boss") ? "boss" : "normal";
         const params = new URLSearchParams();
         params.set("online", isHost ? "host" : "guest");
         params.set("code", code);
         params.set("nick", me.nick);
+        params.set("gmode", roomMode);
         if (isHost) {
           params.set("max", String(Math.max(2, Math.min(4, members.length || room.maxPlayers))));
           params.set("expected", String(Math.max(2, Math.min(4, members.length))));
@@ -1674,10 +1701,11 @@
     });
   }
 
-  function createRoom(maxPlayers) {
+  function createRoom(maxPlayers, gameMode) {
     if (!me) return;
     leaveMyRooms(true);
     const max = Math.max(2, Math.min(4, Number(maxPlayers) || 4));
+    const mode = gameMode === "boss" ? "boss" : "normal";
     const now = Date.now();
     const room = {
       id: newId("r"),
@@ -1685,11 +1713,12 @@
       maxPlayers: max,
       players: [publicMe()],
       code: generateGameCode(),
+      mode: mode,
       createdAt: now,
       updatedAt: now
     };
     dispatch(makeEvent("room_create", { room: snapshotRoom(room) }));
-    showToast("Комната на " + max + " " + playersWord(max) + " создана");
+    showToast("Комната на " + max + " " + playersWord(max) + " создана" + (mode === "boss" ? " · Босс на Финише" : ""));
   }
 
   function joinRoom(roomId) {
@@ -1738,6 +1767,7 @@
     dispatch(makeEvent("room_start", {
       roomId: room.id,
       code: code,
+      mode: room.mode === "boss" ? "boss" : "normal",
       players: room.players.map(function (p) { return { sid: p.sid, nick: p.nick }; }),
       player: publicMe()
     }));
@@ -1993,8 +2023,11 @@
       card.appendChild(players);
 
       const foot = node("div", "room-foot");
+      const footInfo = node("div", "room-foot-info");
+      footInfo.appendChild(node("span", "room-mode", room.mode === "boss" ? "👑 Босс на Финише" : "🎲 Обычный"));
       const statusText = joined ? "Вы в комнате" : (isFull ? "Комната заполнена" : "Открыта для присоединения");
-      foot.appendChild(node("span", "room-status", statusText));
+      footInfo.appendChild(node("span", "room-status", statusText));
+      foot.appendChild(footInfo);
       const actions = node("div", "room-actions");
       if (joined) {
         if (isOwner) {
@@ -2225,8 +2258,13 @@
   function updateRoomHint() {
     const checked = els.createRoomModal.querySelector('input[name="roomPlayers"]:checked');
     const n = checked ? Number(checked.value) : 4;
+    const modeEl = els.createRoomModal.querySelector('input[name="roomMode"]:checked');
+    const mode = modeEl && modeEl.value === "boss" ? "boss" : "normal";
     if (els.roomPlayersHint) {
-      els.roomPlayersHint.textContent = "В комнате смогут разместиться " + n + " " + playersWord(n) + ": вы и ещё " + (n - 1) + ".";
+      els.roomPlayersHint.textContent = "В комнате смогут разместиться " + n + " " + playersWord(n) + ": вы и ещё " + (n - 1) + ". " +
+        (mode === "boss"
+          ? "Режим «Босс на Финише»: игрок с билетом может занять Финиш и продержаться 5 осад."
+          : "Обычный режим: цель — дойти до Финиша с билетом.");
     }
   }
 
@@ -2317,13 +2355,15 @@
     if (e.target === els.createRoomModal) closeCreateRoomModal(false);
   });
   els.createRoomModal.addEventListener("change", function (e) {
-    if (e.target && e.target.name === "roomPlayers") updateRoomHint();
+    if (e.target && (e.target.name === "roomPlayers" || e.target.name === "roomMode")) updateRoomHint();
   });
   els.confirmCreateRoom.addEventListener("click", function () {
     const checked = els.createRoomModal.querySelector('input[name="roomPlayers"]:checked');
     const max = checked ? Number(checked.value) : 4;
+    const modeEl = els.createRoomModal.querySelector('input[name="roomMode"]:checked');
+    const mode = modeEl && modeEl.value === "boss" ? "boss" : "normal";
     closeCreateRoomModal(true);
-    createRoom(max);
+    createRoom(max, mode);
   });
 
   document.addEventListener("keydown", function (e) {
