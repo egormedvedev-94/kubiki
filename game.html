@@ -567,6 +567,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     --precise-btn-bg:linear-gradient(180deg,#fcd34d,#f59e0b); --precise-btn-shadow:#b45309; --precise-btn-text:#2a1000; --precise-btn-glow:rgba(245,158,11,.4);
     --virus-btn-bg:linear-gradient(180deg,#c084fc,#a855f7); --virus-btn-shadow:#7e22ce; --virus-btn-text:#2a0040; --virus-btn-glow:rgba(168,85,247,.4);
     --antivirus-btn-bg:linear-gradient(180deg,#5eead4,#14b8a6); --antivirus-btn-shadow:#0f766e; --antivirus-btn-text:#002a25; --antivirus-btn-glow:rgba(20,184,166,.4);
+    --release-btn-bg:linear-gradient(180deg,#93c5fd,#3b82f6); --release-btn-shadow:#1d4ed8; --release-btn-text:#0b1f3a; --release-btn-glow:rgba(59,130,246,.4);
  --puppet-btn-bg:linear-gradient(180deg,#f9a8d4,#ec4899); --puppet-btn-shadow:#9f1239; --puppet-btn-text:#4c0519; --puppet-btn-glow:rgba(236,72,153,.4);
     --shop-bg:rgba(27,39,68,.85); --shop-ring:rgba(120,160,230,.18);
     --modal-bg:#1b2744; --modal-ring:rgba(120,160,230,.18); --modal-text:#a9bce0;
@@ -617,6 +618,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     --precise-btn-bg:linear-gradient(180deg,#fde68a,#fbbf24); --precise-btn-shadow:#b45309; --precise-btn-text:#2a1000; --precise-btn-glow:rgba(251,191,36,.4);
     --virus-btn-bg:linear-gradient(180deg,#d8b4fe,#c084fc); --virus-btn-shadow:#7e22ce; --virus-btn-text:#2a0040; --virus-btn-glow:rgba(192,132,252,.4);
     --antivirus-btn-bg:linear-gradient(180deg,#99f6e4,#2dd4bf); --antivirus-btn-shadow:#0f766e; --antivirus-btn-text:#002a25; --antivirus-btn-glow:rgba(45,212,191,.4);
+    --release-btn-bg:linear-gradient(180deg,#bfdbfe,#60a5fa); --release-btn-shadow:#1d4ed8; --release-btn-text:#0b1f3a; --release-btn-glow:rgba(96,165,250,.4);
 --puppet-btn-bg:linear-gradient(180deg,#fbcfe8,#f472b6); --puppet-btn-shadow:#be185d; --puppet-btn-text:#4c0519; --puppet-btn-glow:rgba(244,114,182,.4);
     --shop-bg:rgba(238,243,255,.92); --shop-ring:rgba(90,130,200,.28);
     --modal-bg:#ffffff; --modal-ring:rgba(90,130,200,.25); --modal-text:#3f5a86;
@@ -987,6 +989,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .btn-antivirus { background: var(--antivirus-btn-bg); color: var(--antivirus-btn-text); box-shadow: 0 5px 0 var(--antivirus-btn-shadow),0 8px 16px var(--antivirus-btn-glow); }
   .btn-antivirus:disabled { box-shadow: 0 5px 0 var(--antivirus-btn-shadow); }
   .btn-antivirus.active { animation: antiviralPulse 1.6s ease-in-out infinite; }
+  .btn-release { background: var(--release-btn-bg); color: var(--release-btn-text); box-shadow: 0 5px 0 var(--release-btn-shadow),0 8px 16px var(--release-btn-glow); }
+  .btn-release:disabled { box-shadow: 0 5px 0 var(--release-btn-shadow); }
+  .btn-release.owned { animation: releaseOwned 2s ease-in-out infinite; }
+  @keyframes releaseOwned { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.18);} }
 .btn-puppet { background: var(--puppet-btn-bg); color: var(--puppet-btn-text); box-shadow: 0 5px 0 var(--puppet-btn-shadow),0 8px 16px var(--puppet-btn-glow); }
 .btn-puppet:disabled { box-shadow: 0 5px 0 var(--puppet-btn-shadow); }
 .btn-puppet.targeting { background: linear-gradient(180deg,#ff7a7a,#e63946); color: #fff; box-shadow: 0 5px 0 #a01e2a,0 8px 16px rgba(230,57,70,.45); animation: btnTargetPulse 1s ease-in-out infinite; }
@@ -1653,6 +1659,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       <button id="preciseStepBtn" class="btn-precise" title="Точный шаг — переместиться на 1, 2 или 3 клетки вперёд без кубиков. Накопительная.">🎯 Точный шаг<span class="shop-hint">1–3 клетки · накопительная</span></button>
       <button id="virusBtn" class="btn-virus" title="Вирус — заражённый теряет весь счёт (до 100★) в начале своего хода 3 хода подряд. Накопительная.">🦠 Вирус<span class="shop-hint">3 хода · −100★</span></button>
       <button id="antivirusBtn" class="btn-antivirus" title="Антивирус — иммунитет к вирусу на 6 ходов. Накопительный, усиливается до 12 ходов.">🧪 Антивирус<span class="shop-hint">Иммунитет 6–12 ходов</span></button>
+      <button id="releaseBtn" class="btn-release" title="Жетон освобождения — накопительный. Купите заранее; если вы попали в полицию, нажмите кнопку, чтобы выйти из тюрьмы без штрафа и сбросить розыск.">🎟️ Жетон освобождения<span class="shop-hint">Выйти из полиции · накопительный</span></button>
       <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него.">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
       <button id="newsAnchorBtn" class="btn-anchor" title="Ведущий новостей — влияет на события поля «Новости»: меняет сумму инфляции и кризиса, выбирает цель негативного тренда и может заменить амнистию взрывом мин. Действует 2 круга; одновременно только один ведущий; сгорает при попадании в полицию.">📰 Ведущий новостей<span class="shop-hint">Новости · 2 круга · 1 ведущий</span></button>
       <button id="dynamiteBtn" class="btn-dynamite" hidden title="Динамит — способность режима «Босс на Финише». Бросает динамит на Финиш: время и дуга полёта зависят от расстояния, −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, а Босс выбывает.">🧨 Динамит<span class="shop-hint">Бросок на Финиш · −25 прочности · нужен Босс</span></button>
@@ -1893,20 +1900,22 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const ANTIVIRUS_DURATION = 6;
   const ANTIVIRUS_MAX_UPGRADE = 12;
 
-  const mineCost        = () => Math.round(ticketPrice / 8);
-  const sapperCost      = () => Math.round(ticketPrice / 4);
-  const medkitCost      = () => Math.round(ticketPrice / 8);
-  const returnCost      = () => Math.round(ticketPrice / 6);
-  const freezeCost      = () => Math.round(ticketPrice / 6);
-  const blockCost       = () => Math.round(ticketPrice / 5);
-  const defenseCost     = () => Math.round(ticketPrice / 6);
-  const preciseStepCost = () => Math.round(ticketPrice / 6);
-  const defenseBonus    = () => Math.round(ticketPrice / 10);
-  const virusCost       = () => Math.round(ticketPrice / 5);
-  const antivirusCost   = () => Math.round(ticketPrice / 4);
-  const puppetCost      = () => Math.round(ticketPrice / 3);
-  const newsAnchorCost  = () => Math.round(ticketPrice / 2);
-  const dynamiteCost    = () => Math.round(ticketPrice / 5);
+  /* --- Фиксированные цены способностей: не зависят от цены билета --- */
+  const mineCost        = () => 500;
+  const sapperCost      = () => 1000;
+  const medkitCost      = () => 500;
+  const returnCost      = () => 700;
+  const freezeCost      = () => 700;
+  const blockCost       = () => 800;
+  const defenseCost     = () => 700;
+  const preciseStepCost = () => 700;
+  const defenseBonus    = () => 400;
+  const virusCost       = () => 800;
+  const antivirusCost   = () => 1000;
+  const releaseCost     = () => 700;
+  const puppetCost      = () => 1300;
+  const newsAnchorCost  = () => 2000;
+  const dynamiteCost    = () => 800;
   /* --- Единая точка расчёта цены способностей: здесь подключаются скидки --- */
   const ABILITY_DISCOUNT_PERCENT = 0; // скидка на способности, % (0 = без скидки)
   function costWithDiscount(p, baseCost) {
@@ -1991,6 +2000,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const preciseStepBtn = document.getElementById("preciseStepBtn");
   const virusBtn       = document.getElementById("virusBtn");
   const antivirusBtn   = document.getElementById("antivirusBtn");
+  const releaseBtn     = document.getElementById("releaseBtn");
   const puppetBtn      = document.getElementById("puppetBtn");
   const newsAnchorBtn  = document.getElementById("newsAnchorBtn");
   const dynamiteBtn    = document.getElementById("dynamiteBtn");
@@ -2378,14 +2388,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             <li><b>Ход Босса:</b> Босс остаётся на Финише, не бросает кубики (кнопка «Завершить ход») и может тратить очки на способности, кроме «Точного шага». Босса нельзя сдвинуть с Финиша «Возвратом», «Марионеткой» или «Точным шагом»; «Динамит» ему недоступен.</li>
             <li><b>Осада:</b> любой соперник, попавший на Финиш к Боссу, выбирает: <b>летальная дуэль на кубиках</b> (проигравший выбывает; победивший претендент становится новым Боссом), <b>русская рулетка</b> (не летально: проигравший возвращается на Старт; если повезло претенденту — Босс уходит на Старт, а претендент занимает Финиш) или <b>отступить на Старт</b>. Каждая отбитая осада (отступление, победа или ничья Босса в дуэли, осечка у претендента) увеличивает счётчик Босса.</li>
             <li><b>Победа Босса:</b> Босс побеждает, если продержался <b>5 осад</b>. Если Босс выбывает в дуэли или рулетке, победивший претендент занимает Финиш как новый Босс. Если Босс выбыл из-за разрушения Финиша, игра продолжается до последнего оставшегося игрока.</li>
-            <li><b>Динамит и прочность Финиша:</b> у Финиша <b>100 прочности</b>. Игрок может купить «Динамит» (1/5 цены билета) и бросить его на Финиш, только пока Босс стоит на Финише; бросок снимает <b>−25 прочности</b>, а время и дуга полёта зависят от расстояния. При прочности 0 Финиш разрушается, Босс выбывает, а клетка Финиша перестаёт действовать. Босс не может покупать и применять Динамит.</li>
+            <li><b>Динамит и прочность Финиша:</b> у Финиша <b>100 прочности</b>. Игрок может купить «Динамит» (800 ★) и бросить его на Финиш, только пока Босс стоит на Финише; бросок снимает <b>−25 прочности</b>, а время и дуга полёта зависят от расстояния. При прочности 0 Финиш разрушается, Босс выбывает, а клетка Финиша перестаёт действовать. Босс не может покупать и применять Динамит.</li>
             <li><b>Перестановка клеток:</b> срабатывает <b>после разрушения Финиша</b> — сразу при разрушении и далее в начале каждого круга. Клетки <b>✨ Влияние</b>, <b>🚔 Полиция</b> и <b>🎡 Колесо</b> случайно меняются местами между позициями 12, 24 и 36. <b>Старт и Финиш переезжают вместе</b> на другую пару соседних клеток поля, сохраняя соседство и порядок «Финиш → Старт»; разрушенный Финиш остаётся разрушенным. На месте пары остаются числовые клетки, которые там были.</li>
           </ul>
         </div>
 
         <div class="rules-section">
           <h3>🛒 Магазин и все способности</h3>
-          <p>Цены рассчитываются от цены билета: мина и аптечка — <b>1/8</b>, сапёр и антивирус — <b>1/4</b>, возврат, заморозка, защита и точный шаг — <b>1/6</b>, блокировка и вирус — <b>1/5</b>, марионетка — <b>1/3</b>, ведущий новостей — <b>1/2</b>, бонус защиты — <b>1/10</b>. Скидка от прокачки — до 45%.</p>
+          <p>Цены способностей фиксированные и не зависят от цены билета: мина и аптечка — <b>500 ★</b>, возврат, заморозка, защита, точный шаг и жетон освобождения — <b>700 ★</b>, блокировка, вирус и динамит — <b>800 ★</b>, сапёр и антивирус — <b>1 000 ★</b>, марионетка — <b>1 300 ★</b>, ведущий новостей — <b>2 000 ★</b>, бонус защиты — <b>400 ★</b>. Скидка от прокачки — до 45%.</p>
           <ul>
             <li><b>💣 Мина.</b> Ставится на свободную клетку (кроме особых). Соперник, попавший на неё, теряет <b>25 HP</b> (с жетонами улучшения — до 75 HP; сопротивление снижает урон). Владелец мины получает <b>+250 ★</b> и <b>+1 розыск</b>.</li>
             <li><b>🛠 Сапёр.</b> Одноразовая помощь при попадании на чужую мину: «уйти» (мина остаётся), «обезвредить» (угадать 1 из 3 проводов: успех даёт +200 ★ с множителем до ×4, ошибка — взрыв) или «перенастроить» (мина становится вашей).</li>
@@ -2397,17 +2407,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             <li><b>🎯 Точный шаг.</b> Перемещает вас на <b>1–3 клетки вперёд</b> без кубиков; клетка срабатывает как обычно.</li>
             <li><b>🦠 Вирус.</b> Цель <b>3 хода</b> теряет в начале хода до <b>100 ★</b> из накопленного (весь счёт, если он меньше 100). Вирус передаётся другому игроку на той же клетке, если у него нет антивируса.</li>
             <li><b>🧪 Антивирус.</b> Даёт иммунитет к вирусу на <b>6 ходов</b>; повторное применение продлевает до 12 ходов и снимает вирус.</li>
+            <li><b>🎟️ Жетон освобождения.</b> Накопительная способность: купите заранее в магазине. Если вы попали в полицию, нажмите кнопку в магазине или выберите жетон в окне выхода — вы выйдете из тюрьмы <b>без штрафа</b>, розыск сбросится. Вне полиции жетон не применяется.</li>
             <li><b>🎭 Марионетка.</b> Один ход вы управляете соперником: заставляете бросок назад (против часовой), крадёте его билет или способность либо применяете его способность против него (заморозка, блокировка, вирус). Защита от блокировки работает.</li>
             <li><b>📰 Ведущий новостей.</b> Особый статус на 2 круга — подробно в разделе ниже.</li>
-            <li><b>🧨 Динамит.</b> Только в режиме «Босс на Финише»: стоит <b>1/5 цены билета</b>. Игрок <b>бросает динамит</b> со своей клетки на Финиш: время и высота дуги полёта зависят от расстояния между фишкой и Финишем. Взрыв снимает <b>−25 прочности</b> (всего 100). <b>Покупать и применять Динамит можно только пока Босс стоит на Финише</b>; когда Босса на Финише нет, кнопка недоступна. Когда прочность достигает 0, Финиш разрушается, а Босс выбывает. Босс не может покупать и применять Динамит.</li>
+            <li><b>🧨 Динамит.</b> Только в режиме «Босс на Финише»: стоит <b>800 ★</b>. Игрок <b>бросает динамит</b> со своей клетки на Финиш: время и высота дуги полёта зависят от расстояния между фишкой и Финишем. Взрыв снимает <b>−25 прочности</b> (всего 100). <b>Покупать и применять Динамит можно только пока Босс стоит на Финише</b>; когда Босса на Финише нет, кнопка недоступна. Когда прочность достигает 0, Финиш разрушается, а Босс выбывает. Босс не может покупать и применять Динамит.</li>
           </ul>
-          <p>Под блокировкой или в полиции способности недоступны; часть способностей можно копить («в запасе»), но активные действия требуют вашего хода.</p>
+          <p>Под блокировкой или в полиции способности недоступны (исключение — <b>Жетон освобождения</b> в полиции); часть способностей можно копить («в запасе»), но активные действия требуют вашего хода.</p>
         </div>
 
         <div class="rules-section">
           <h3>📰 Ведущий новостей</h3>
           <ul>
-            <li>Купить за <b>1/2 цены билета</b> или получить на клетке Влияния. <b>Один на партию</b>; действует <b>2 круга</b> (два прохождения Старта). Клетка Новостей подсвечивается вашим цветом.</li>
+            <li>Купить за <b>2 000 ★</b> или получить на клетке Влияния. <b>Один на партию</b>; действует <b>2 круга</b> (два прохождения Старта). Клетка Новостей подсвечивается вашим цветом.</li>
             <li>Если ведущий попадает в полицию (в том числе при задержании или когда его сдал другой игрок) или выбывает — статус <b>сгорает</b>.</li>
             <li>Когда срабатывает Новость, ведущий может повлиять на событие (у бота — автоматически):</li>
             <li><b>Инфляция:</b> выбрать сумму от 100 ★ до общей суммы очков живых игроков — все теряют min(очки, сумма).</li>
@@ -2449,9 +2460,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <ul>
             <li>Розыск — до 3 звёзд. Он растёт за агрессивные способности (успешные возврат, заморозка, подрыв на вашей мине и т. п.).</li>
             <li><b>Попали на Полицию с розыском:</b> штраф <b>500 ★ × звёзды</b>. Если хватает денег — можно оплатить (розыск сбрасывается) или отказаться/не иметь денег — вас задерживают.</li>
-            <li><b>В полиции:</b> в свой ход можно оплатить штраф или бросить кубики на <b>дубль</b>: дубль — выход и <b>+100 ★</b>, иначе ход пропускается. Попытку можно повторять каждый ход.</li>
+            <li><b>В полиции:</b> в свой ход можно оплатить штраф, бросить кубики на <b>дубль</b> (дубль — выход и <b>+100 ★</b>, иначе ход пропускается; попытку можно повторять каждый ход) или применить <b>🎟️ Жетон освобождения</b> — выход без штрафа и сброс розыска.</li>
             <li><b>Попали на Полицию без розыска:</b> можно сдать разыскиваемого соперника — получите <b>500 ★ × его звёзды</b>, его розыск сбросится, а он переместится на Полицию. После этого ваш следующий ход пропускается. Если сдавать некого или вы отказались — следующий ход пропускается в любом случае.</li>
-            <li>Нахождение в полиции не мешает получать очки с клетки, но блокирует покупку и применение способностей до выхода.</li>
+            <li>Нахождение в полиции не мешает получать очки с клетки, но блокирует покупку и применение способностей до выхода (кроме Жетона освобождения — его можно применить, чтобы выйти из тюрьмы).</li>
           </ul>
         </div>
 
@@ -3681,6 +3692,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         case 'buyNewsAnchor': buyNewsAnchorFor(p); break;
         case 'buyDynamite': buyDynamiteFor(p); break;
         case 'useMedkit': useMedkitFor(p); break;
+        case 'buyRelease': buyReleaseFor(p); break;
+        case 'useRelease': useReleaseTokenFor(p); break;
         case 'useAntivirus': useAntivirusFor(p); break;
         case 'useDynamite': useDynamiteFor(p); break;
         case 'placeMine':
@@ -3819,7 +3832,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         mineCount: p.mineCount, medkitCount: p.medkitCount,
         blockCount: p.blockCount, freezeCount: p.freezeCount,
         preciseStepCount: p.preciseStepCount,
-        virusCount: p.virusCount, antivirusCount: p.antivirusCount,
+        virusCount: p.virusCount, antivirusCount: p.antivirusCount, releaseCount: p.releaseCount || 0,
         puppetCount: p.puppetCount,
         frozen: p.frozen, skipNextTurn: !!p.skipNextTurn, blockedTurns: p.blockedTurns,
         wanted: p.wanted, inPolice: p.inPolice,
@@ -3900,6 +3913,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       p.preciseStepCount = sp.preciseStepCount || 0;
           p.virusCount = sp.virusCount || 0;
       p.antivirusCount = sp.antivirusCount || 0;
+      p.releaseCount = sp.releaseCount || 0;
       p.puppetCount = sp.puppetCount || 0;      p.frozen = sp.frozen;
       p.skipNextTurn = !!sp.skipNextTurn; p.blockedTurns = sp.blockedTurns;
       p.wanted = sp.wanted; p.inPolice = sp.inPolice;
@@ -3998,7 +4012,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       hasSapper: false, hasReturn: false,
       hasDefense: false, defenseCode: 0,
       mineCount: 0, medkitCount: 0, blockCount: 0, freezeCount: 0,
-     preciseStepCount: 0, virusCount: 0, antivirusCount: 0, puppetCount: 0,
+     preciseStepCount: 0, virusCount: 0, antivirusCount: 0, puppetCount: 0, releaseCount: 0,
       frozen: false, skipNextTurn: false, blockedTurns: 0, wanted: 0, inPolice: false,
       mineDamage: 25, freezeDamagePct: 5,
       maxHp: MAX_HP, scoreBonusPct: 0, mineResistPct: 0, shopDiscountPct: 0, sapperMult: 1,
@@ -5004,7 +5018,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     updateDefenseButton();
     updatePreciseStepButton();
     updateVirusButton();
-    updateAntivirusButton();
+    updateAntivirusButton(); updateReleaseButton();
     updatePuppetButton();
     updateNewsAnchorButton();
     updateDynamiteButton();
@@ -5322,6 +5336,28 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return true;
   }
 
+  function canBuyReleaseFor(p) {
+    return p && !p.eliminated && !gameOver && p.blockedTurns === 0 && !p.inPolice && p.score >= costWithDiscount(p, releaseCost());
+  }
+  function buyReleaseFor(p) {
+    if (!canBuyReleaseFor(p)) return false;
+    p.score -= costWithDiscount(p, releaseCost());
+    p.releaseCount = (p.releaseCount || 0) + 1;
+    logEvent(`🛒 ${pName(p)}: <b>🎟️ Жетон освобождения</b> (в запасе ${p.releaseCount})`, 'ability');
+    updateHud();
+    return true;
+  }
+  function useReleaseTokenFor(p) {
+    if (!p || p.eliminated || gameOver) return false;
+    if (!p.inPolice || (p.releaseCount || 0) <= 0) return false;
+    p.releaseCount--;
+    p.inPolice = false;
+    p.wanted = 0;
+    logEvent(`🎟️ ${pName(p)}: Жетон освобождения — выход из полиции, розыск сброшен (в запасе ${p.releaseCount})`, 'success');
+    updateHud(); updatePieces();
+    return true;
+  }
+
   // === Ненакопительные (boolean) ===
   function canBuySapperFor(player) {
     if (!player || player.eliminated || gameOver || player.blockedTurns > 0 || player.inPolice) return false;
@@ -5387,7 +5423,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     mineBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updateAntivirusButton(); updatePuppetButton();
+    updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updateAntivirusButton(); updateReleaseButton(); updatePuppetButton();
     setStatus(`💣 <b style="color:${p.color}">${p.name}</b>: кликните по клетке. Esc — отмена.`);
   }
   function exitMineTargeting() {
@@ -5396,7 +5432,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid", "own"); });
     mineBtn.classList.remove("targeting");
-    updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
     if (influenceMineResolve) {
       const res = influenceMineResolve;
@@ -5423,7 +5459,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     returnBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     setStatus(`↩️ <b style="color:${p.color}">${p.name}</b>: выберите соперника.`);
   }
   function exitReturnTargeting() {
@@ -5432,7 +5468,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting", "targeting-return");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid"); });
     returnBtn.classList.remove("targeting");
-    updateReturnButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateReturnButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
   }
   function getTeleportCells() {
@@ -5463,7 +5499,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         cell.classList.toggle("invalid", !options.includes(i));
       });
       rollBtn.disabled = true;
-      updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+      updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
       setStatus(`🌀 <b style="color:${p.color}">${p.name}</b>: телепорт — выберите клетку из ${options.length} подсвеченных!`);
 
       if (p.isBot) {
@@ -5517,7 +5553,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     freezeBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     setStatus(`❄️ <b style="color:${p.color}">${p.name}</b>: выберите соперника.`);
   }
   function exitFreezeTargeting() {
@@ -5526,7 +5562,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting", "targeting-freeze");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid"); });
     freezeBtn.classList.remove("targeting");
-    updateFreezeButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateFreezeButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
   }
 
@@ -5548,7 +5584,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     blockBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     setStatus(`🚫 <b style="color:${p.color}">${p.name}</b>: выберите соперника.`);
   }
   function exitBlockTargeting() {
@@ -5557,7 +5593,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting", "targeting-block");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid"); });
     blockBtn.classList.remove("targeting");
-    updateBlockButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBlockButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
   }
 
@@ -5579,7 +5615,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     virusBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     setStatus(`🦠 <b style="color:${p.color}">${p.name}</b>: выберите соперника.`);
   }
   function exitVirusTargeting() {
@@ -5588,7 +5624,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting", "targeting-virus");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid"); });
     virusBtn.classList.remove("targeting");
-    updateVirusButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updatePuppetButton(); updateAntivirusButton();
+    updateVirusButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
   }
   function enterPuppetTargeting() {
@@ -5608,7 +5644,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     });
     puppetBtn.classList.add("targeting");
     rollBtn.disabled = true;
-    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
     setStatus(`🎭 <b style="color:${p.color}">${p.name}</b>: выберите соперника.`);
   }
   function exitPuppetTargeting() {
@@ -5617,7 +5653,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     boardEl.classList.remove("targeting", "targeting-puppet");
     cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid"); });
     puppetBtn.classList.remove("targeting");
-       updatePuppetButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updateAntivirusButton();
+       updatePuppetButton(); updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updateAntivirusButton(); updateReleaseButton();
     if (!busy && !gameOver) { rollBtn.disabled = false; setStatus(); }
   }
 
@@ -5625,7 +5661,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return new Promise(resolve => {
       const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
-           const stealAvail = ["mineCount","medkitCount","blockCount","freezeCount","preciseStepCount","virusCount","antivirusCount"].some(k => victim[k] > 0);
+           const stealAvail = ["mineCount","medkitCount","blockCount","freezeCount","preciseStepCount","virusCount","antivirusCount","releaseCount"].some(k => victim[k] > 0);
       const canStealTicket = (victim === ticketHolder);
       const selfFreezeAvail = victim.freezeCount > 0 && !victim.frozen;
       const selfBlockAvail = victim.blockCount > 0 && victim.blockedTurns === 0;
@@ -5672,7 +5708,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         { id: 'freeze', label: '❄️ Заморозка', count: victim.freezeCount },
         { id: 'preciseStep', label: '🎯 Точный шаг', count: victim.preciseStepCount },
         { id: 'virus', label: '🦠 Вирус', count: victim.virusCount },
-        { id: 'antivirus', label: '🧪 Антивирус', count: victim.antivirusCount }
+        { id: 'antivirus', label: '🧪 Антивирус', count: victim.antivirusCount },
+        { id: 'release', label: '🎟️ Жетон освобождения', count: victim.releaseCount || 0 }
       ].filter(e => e.count > 0);
       if (entries.length === 0) { resolve(null); return; }
       const overlay = document.createElement("div");
@@ -5741,7 +5778,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       return;
     }
     if (choice.action === "steal") {
-      const keyMap = { mine: 'mineCount', medkit: 'medkitCount', block: 'blockCount', freeze: 'freezeCount', preciseStep: 'preciseStepCount', virus: 'virusCount', antivirus: 'antivirusCount' };
+      const keyMap = { mine: 'mineCount', medkit: 'medkitCount', block: 'blockCount', freeze: 'freezeCount', preciseStep: 'preciseStepCount', virus: 'virusCount', antivirus: 'antivirusCount', release: 'releaseCount' };
       const key = keyMap[choice.abilityId];
       if (!key || victim[key] <= 0) return;
       victim[key]--;
@@ -5823,7 +5860,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       boardEl.classList.remove("targeting");
       cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid", "own"); });
       mineBtn.classList.remove("targeting");
-      updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+      updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
       if (!busy && !gameOver) rollBtn.disabled = false;
       if (influenceMineResolve) { const res = influenceMineResolve; influenceMineResolve = null; res(); }
       return;
@@ -5833,7 +5870,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       boardEl.classList.remove("targeting");
       cellEls.forEach(cell => { if (cell) cell.classList.remove("valid", "invalid", "own"); });
       mineBtn.classList.remove("targeting");
-      updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+      updateMineButton(); updateBuyButton(); updateSapperButton(); updateMedkitButton(); updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
       if (!busy && !gameOver) rollBtn.disabled = false;
       setStatus(`💣 <b style="color:${p.color}">${p.name}</b> поставил мину на клетке ${idx}.`);
       if (influenceMineResolve) { const res = influenceMineResolve; influenceMineResolve = null; res(); }
@@ -7527,11 +7564,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
       const canAfford = player.score >= fine;
+      const hasToken = (player.releaseCount || 0) > 0;
       overlay.innerHTML = `
         <div class="modal-card police-card">
           <div class="modal-title">🚔 Полиция</div>
           <div class="modal-text">Розыск (${player.wanted}/3). Штраф: ${fmt(fine)} ★</div>
           <div class="modal-buttons">
+            ${hasToken ? `<button class="modal-btn" data-choice="token" style="background:linear-gradient(180deg,#93c5fd,#3b82f6);color:#0b1f3a;box-shadow:0 4px 0 #1d4ed8;">🎟️ Жетон освобождения ×${player.releaseCount}</button>` : ""}
             <button class="modal-btn police-pay" data-choice="pay" ${canAfford ? "" : "disabled"}>💰 Оплатить</button>
             <button class="modal-btn leave" data-choice="skip">${canAfford ? "👣 Отказаться" : "🚔 Задержан"}</button>
           </div>
@@ -7575,11 +7614,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return new Promise(resolve => {
       const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
+      const hasToken = (p.releaseCount || 0) > 0;
       overlay.innerHTML = `
         <div class="modal-card police-card">
           <div class="modal-title">🚔 Вы в полиции!</div>
-          <div class="modal-text">Выход через дубль или штраф ${fmt(fine)} ★.</div>
+          <div class="modal-text">Выход через дубль или штраф ${fmt(fine)} ★${hasToken ? " — или примените Жетон освобождения." : "."}</div>
           <div class="modal-buttons">
+            ${hasToken ? `<button class="modal-btn" data-choice="token" style="background:linear-gradient(180deg,#93c5fd,#3b82f6);color:#0b1f3a;box-shadow:0 4px 0 #1d4ed8;">🎟️ Жетон освобождения ×${p.releaseCount}</button>` : ""}
             <button class="modal-btn police-pay" data-choice="pay" ${canAfford ? "" : "disabled"}>💰 Оплатить ${fmt(fine)} ★</button>
             <button class="modal-btn police-roll" data-choice="roll">🎲 Дубль</button>
           </div>
@@ -7597,11 +7638,15 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     spendNewsAnchorOnPolice(p);
     if (p.wanted > 0) {
       const fine = p.wanted * POLICE_FINE_PER_STAR;
+      const hasToken = (p.releaseCount || 0) > 0;
+      let usedToken = false;
       if (p.score >= fine) {
         let choice;
-        if (p.isBot) { await sleep(600); choice = "pay"; }
+        if (p.isBot) { await sleep(600); choice = (hasToken && Math.random() < 0.4) ? "token" : "pay"; }
         else { choice = await showPoliceWantedModal(p, fine); }
-        if (choice === "pay") {
+        if (choice === "token" && hasToken) {
+          usedToken = true;
+        } else if (choice === "pay") {
           p.score -= fine; p.wanted = 0; p.inPolice = false;
           updateHud();
           logEvent(`🚔 ${pName(p)}: штраф ${fmt(fine)} ★, розыск сброшен`, 'success');
@@ -7612,11 +7657,20 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           logEvent(`🚔 ${pName(p)} задержан`, 'danger');
           await sleep(1000);
         }
+      } else if (hasToken && p.isBot) {
+        usedToken = true;
       } else {
         p.inPolice = true;
         updateHud(); updatePieces();
         logEvent(`🚔 ${pName(p)} задержан`, 'danger');
         await sleep(1000);
+      }
+      if (usedToken) {
+        p.releaseCount--;
+        p.wanted = 0; p.inPolice = false;
+        updateHud(); updatePieces();
+        logEvent(`🎟️ ${pName(p)}: Жетон освобождения — вышел из полиции без штрафа, розыск сброшен (в запасе ${p.releaseCount})`, 'success');
+        await sleep(900);
       }
       return;
     }
@@ -7656,9 +7710,23 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   async function handlePoliceEscape(p) {
     const fine = p.wanted * POLICE_FINE_PER_STAR;
     const canAfford = p.score >= fine;
+    const hasToken = (p.releaseCount || 0) > 0;
     let choice;
-    if (p.isBot) { await sleep(700); choice = (canAfford && Math.random() < 0.65) ? "pay" : "roll"; }
-    else { choice = await showPoliceEscapeModal(p, fine, canAfford); }
+    if (p.isBot) {
+      await sleep(700);
+      choice = (hasToken && (!canAfford || Math.random() < 0.4)) ? "token"
+        : ((canAfford && Math.random() < 0.65) ? "pay" : "roll");
+    } else {
+      choice = await showPoliceEscapeModal(p, fine, canAfford);
+    }
+    if (choice === "token" && hasToken) {
+      p.releaseCount--;
+      p.wanted = 0; p.inPolice = false;
+      updateHud(); updatePieces();
+      logEvent(`🎟️ ${pName(p)}: использован Жетон освобождения — выход из полиции, розыск сброшен (в запасе ${p.releaseCount})`, 'success');
+      await sleep(1000);
+      return "paid";
+    }
     if (choice === "pay" && canAfford) {
       p.score -= fine; p.wanted = 0; p.inPolice = false;
       updateHud(); updatePieces();
@@ -7699,6 +7767,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     preciseStepBtn: 'Ход на 1–3 клетки вперёд без кубиков',
     virusBtn: 'Соперник 3 хода теряет весь счёт (до 100★)',
     antivirusBtn: 'Иммунитет к вирусу на 6 ходов, усиливается до 12',
+    releaseBtn: 'Выйти из полиции без штрафа и сбросить розыск — нажмите кнопку, пока вы в тюрьме',
     puppetBtn: 'Один ход управляете соперником: назад, кража билета или способности',
     newsAnchorBtn: 'Ведущий новостей: влияет на события поля «Новости» — суммы инфляции и кризиса, негативный тренд, взрыв мин вместо амнистии. Действует 2 круга, один на партию',
     dynamiteBtn: 'Бросок динамита на Финиш: чем дальше ваша фишка, тем дольше и выше полёт. Взрыв снимает −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, и Босс выбывает'
@@ -7815,6 +7884,26 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     antivirusBtn.classList.remove("active");
     antivirusBtn.classList.toggle("owned", owned);
     shopBtnLabel(antivirusBtn, owned ? `🧪 Антивирус ×${p.antivirusCount} · использовать` : `🧪 Антивирус · ${fmt(antivirusCost())}★`);
+  }
+  function updateReleaseButton() {
+    const p = players[current];
+    const canAct2 = netMode !== 'guest' || current === netMyIndex;
+    const owned = !!(p && (p.releaseCount || 0) > 0);
+    const base = !busy && !gameOver && p && !p.isBot && !p.eliminated && p.blockedTurns === 0 && canAct2;
+    let can = false;
+    let label = `🎟️ Жетон освобождения · ${fmt(releaseCost())}★`;
+    if (p && p.inPolice) {
+      can = base && owned;
+      label = owned ? `🎟️ Жетон освобождения ×${p.releaseCount} · выйти из тюрьмы` : `🎟️ Жетон освобождения · нужен запас`;
+    } else if (p) {
+      const cost = costWithDiscount(p, releaseCost());
+      can = base && p.score >= cost;
+      label = owned ? `🎟️ Жетон освобождения ×${p.releaseCount} · применится в полиции` : `🎟️ Жетон освобождения · ${fmt(cost)}★`;
+    }
+    releaseBtn.disabled = !can;
+    releaseBtn.classList.remove("active");
+    releaseBtn.classList.toggle("owned", owned);
+    shopBtnLabel(releaseBtn, label);
   }
   function updatePuppetButton() {
     if (targetingPuppet) return;
@@ -8027,7 +8116,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         hasSapper: false, hasReturn: false,
         hasDefense: false, defenseCode: 0, defenseCount: 0,
         mineCount: 0, medkitCount: 0, blockCount: 0, freezeCount: 0,
-        preciseStepCount: 0, virusCount: 0, antivirusCount: 0, puppetCount: 0,
+        preciseStepCount: 0, virusCount: 0, antivirusCount: 0, puppetCount: 0, releaseCount: 0,
         frozen: false, skipNextTurn: false, blockedTurns: 0, wanted: 0, inPolice: false,
         mineDamage: 25, freezeDamagePct: 5,
         maxHp: MAX_HP, scoreBonusPct: 0, mineResistPct: 0, shopDiscountPct: 0, sapperMult: 1,
@@ -8072,7 +8161,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     p.hasSapper = false; p.hasReturn = false;
      p.hasDefense = false; p.defenseCode = 0; p.defenseCount = 0;    
 p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
-    p.preciseStepCount = 0; p.virusCount = 0; p.antivirusCount = 0; p.puppetCount = 0; p.dynamiteCount = 0;    p.frozen = false; p.blockedTurns = 0; p.wanted = 0; p.inPolice = false;
+    p.preciseStepCount = 0; p.virusCount = 0; p.antivirusCount = 0; p.puppetCount = 0; p.releaseCount = 0; p.dynamiteCount = 0;    p.frozen = false; p.blockedTurns = 0; p.wanted = 0; p.inPolice = false;
     p.virusTurns = 0; p.virusImmunityTurns = 0;
     p.negativeTrend = false; p.nextDoublePoints = false;
     p.bossTicket = false; p.isBoss = false;
@@ -8172,7 +8261,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     const gen = generation;
     busy = true; rollBtn.disabled = true;
     updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton();
-    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); 
+    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton(); 
     updateShopBalance();
     setStatus(`🤖 ${bot.name} думает…`);
 
@@ -8227,6 +8316,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (bot.preciseStepCount === 0 && canBuyPreciseStepFor(bot) && Math.random() < 0.15) { buyPreciseStepFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bot.virusCount === 0 && canBuyVirusFor(bot) && Math.random() < 0.15) { buyVirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bot.antivirusCount === 0 && canBuyAntivirusFor(bot) && Math.random() < 0.2) { buyAntivirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      if ((bot.releaseCount || 0) === 0 && canBuyReleaseFor(bot) && Math.random() < 0.15) { buyReleaseFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bossMode && bossOnFinish() && bot !== bossPlayer && !bot.isBoss && bot.dynamiteCount === 0 && canBuyDynamiteFor(bot) && !finishDestroyed && Math.random() < 0.5) { buyDynamiteFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
       if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
       if (Math.random() < 0.35 && bot.score >= mineCost()) {
@@ -8318,7 +8408,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
 
     busy = true; rollBtn.disabled = true;
     updateBuyButton(); updateMineButton(); updateSapperButton(); updateMedkitButton();
-    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton();
+    updateReturnButton(); updateFreezeButton(); updateBlockButton(); updateDefenseButton(); updatePreciseStepButton(); updateVirusButton(); updatePuppetButton(); updateAntivirusButton(); updateReleaseButton();
 
     let d1, d2, total;
     let skipRollAnimation = false;
@@ -8468,6 +8558,19 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     }
     if (netMode === 'guest') { sendGuestAction('buyAntivirus'); return; }
     buyAntivirusFor(p);
+  });
+  releaseBtn.addEventListener("click", () => {
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.inPolice) {
+      if ((p.releaseCount || 0) <= 0) return;
+      if (netMode === 'guest') { sendGuestAction('useRelease'); return; }
+      useReleaseTokenFor(p);
+      return;
+    }
+    if (netMode === 'guest') { sendGuestAction('buyRelease'); return; }
+    buyReleaseFor(p);
   });
   puppetBtn.addEventListener("click", () => {
     const p = players[current];
