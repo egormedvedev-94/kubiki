@@ -887,6 +887,12 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .ticket-info { font-size: clamp(9px,1.25vmin,11px); color: var(--status); padding: 5px 12px; border-radius: 9px; background: var(--ticket-bg); box-shadow: inset 0 0 0 1px var(--ticket-ring); transition: background .35s ease, color .35s ease, box-shadow .35s ease; }
   .ticket-info b { color: var(--score); font-variant-numeric: tabular-nums; }
   .status { font-size: clamp(11px,1.7vmin,13px); color: var(--status); min-height: 1.4em; line-height: 1.4; transition: color .35s ease; }
+  .novice-hint { display: flex; align-items: flex-start; gap: 7px; max-width: 560px; text-align: left; padding: 7px 12px; border-radius: 10px; background: var(--ticket-bg); box-shadow: inset 0 0 0 1px var(--ticket-ring); color: var(--status); font-size: clamp(10px,1.5vmin,12px); line-height: 1.45; }
+  .novice-hint[hidden] { display: none; }
+  .novice-hint .novice-hint-ico { flex: 0 0 auto; line-height: 1.35; }
+  .novice-hint b { color: var(--score); }
+  .novice-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 100%; font-size: 11px; font-weight: 700; color: var(--title); cursor: pointer; padding: 2px 4px; border-radius: 8px; user-select: none; }
+  .novice-toggle input { width: 15px; height: 15px; accent-color: var(--score); cursor: pointer; margin: 0; }
   .log-panel { flex: 0 0 260px; width: 260px; height: var(--board-size); background: var(--log-bg); border-radius: 14px; padding: 8px 12px; box-shadow: 0 0 0 1px var(--log-ring), 0 8px 20px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 4px; transition: background .35s ease, box-shadow .35s ease; }
   .log-header { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--title); padding-bottom: 4px; border-bottom: 1px solid var(--log-ring); flex: none; }
   .log-count { font-size: 10px; font-weight: 600; letter-spacing: 0; opacity: .7; text-transform: none; }
@@ -1098,11 +1104,13 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .pbars { display: flex; gap: 3px; }
   .phbar,.pbar { flex: 1; height: 3px; border-radius: 2px; background: var(--pbar-bg); overflow: hidden; transition: background .35s ease; }
   .phbar i,.pbar i { display: block; height: 100%; border-radius: 2px; transition: width .18s linear, background .25s ease; }
-  .ability-row { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
-  .ability-icon { font-size: 11px; padding: 1px 4px; border-radius: 4px; background: var(--chip-ring); cursor: default; user-select: none; transition: background .15s, transform .1s; display: inline-flex; align-items: center; gap: 2px; line-height: 1.2; }
-  .ability-icon b { font-size: 9px; font-weight: 800; color: var(--score); }
-  .ability-icon.clickable { cursor: pointer; background: rgba(120,160,230,.28); }
-  .ability-icon.clickable:hover { background: rgba(120,160,230,.5); transform: scale(1.08); }
+  .ability-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .ability-icon { font-size: 15px; padding: 3px 7px; border-radius: 8px; background: rgba(255, 209, 102, .14); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .45); cursor: default; user-select: none; transition: background .15s, transform .1s, box-shadow .15s; display: inline-flex; align-items: center; gap: 3px; line-height: 1.1; }
+  .ability-icon b { font-size: 11.5px; font-weight: 900; color: var(--score); }
+  .ability-icon.clickable { cursor: pointer; background: rgba(255, 209, 102, .28); box-shadow: inset 0 0 0 1px var(--score), 0 0 10px rgba(255, 209, 102, .35); animation: abilityReadyPulse 1.8s ease-in-out infinite; }
+  .ability-icon.clickable:hover { background: rgba(255, 209, 102, .45); transform: scale(1.08); }
+  @keyframes abilityReadyPulse { 0%,100% { box-shadow: inset 0 0 0 1px var(--score), 0 0 8px rgba(255, 209, 102, .3); } 50% { box-shadow: inset 0 0 0 1px var(--score), 0 0 16px rgba(255, 209, 102, .65); } }
+  @media (prefers-reduced-motion: reduce) { .ability-icon.clickable { animation: none; } }
   .controls { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--controls); transition: color .35s ease; flex-wrap: wrap; }
   select { font-family: inherit; font-size: 11px; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--select-border); background: var(--select-bg); color: var(--select-color); cursor: pointer; transition: background .35s ease, color .35s ease, border-color .35s ease; }
   .btn-reset { font-size: 10px; padding: 7px 12px; background: var(--reset-bg); color: var(--reset-color); box-shadow: 0 4px 0 var(--reset-shadow); }
@@ -1391,11 +1399,11 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .pchip .pstats-label { font-size: 9px; font-weight: 700; letter-spacing: .08em; opacity: .8; color: var(--status); }
   .pchip .pbars { gap: 4px; margin-top: 1px; width: 100%; }
   .pchip .phbar, .pchip .pbar { height: 4px; background: var(--pbar-bg); }
-  .pchip .ability-row { margin-top: 2px; justify-content: center; }
-  .pchip .ability-icon { background: var(--chip-ring); color: var(--text); }
+  .pchip .ability-row { margin-top: 4px; justify-content: center; gap: 5px; }
+  .pchip .ability-icon { background: rgba(255, 209, 102, .14); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .45); }
   .pchip .ability-icon b { color: var(--score); }
-  .pchip .ability-icon.clickable { background: rgba(120,160,230,.28); }
-  .pchip .ability-icon.clickable:hover { background: rgba(120,160,230,.5); }
+  .pchip .ability-icon.clickable { background: rgba(255, 209, 102, .3); box-shadow: inset 0 0 0 1px var(--score), 0 0 10px rgba(255, 209, 102, .35); }
+  .pchip .ability-icon.clickable:hover { background: rgba(255, 209, 102, .48); }
   .pchip.active {
     background: linear-gradient(165deg, color-mix(in srgb, var(--pc) 86%, #fff 14%) 0%, color-mix(in srgb, var(--pc) 70%, #07101f 30%) 100%);
     border-color: rgba(255,255,255,.85);
@@ -1419,7 +1427,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .pchip.active .pname, .pchip.active .pscore { color: #fff; }
   .pchip.active .pscore { text-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .pchip.active .pstats-label { color: #fff; opacity: .75; }
-  .pchip.active .ability-icon { background: rgba(255,255,255,.22); color: #fff; }
+  .pchip.active .ability-icon { background: rgba(255,255,255,.28); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
   .pchip.active .ability-icon b { color: #fff; }
   .pchip.active .phbar, .pchip.active .pbar { background: rgba(255,255,255,.25); }
   .pchip.active .pbars .pbar i { background: rgba(255,255,255,.95) !important; }
@@ -1549,8 +1557,9 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .game-area > .players.many .pchip .pbars { margin-top: 0; }
   .game-area > .players.many .pchip .phbar,
   .game-area > .players.many .pchip .pbar { height: 3px; }
-  .game-area > .players.many .pchip .ability-row { margin-top: 0; justify-content: flex-start; }
-  .game-area > .players.many .pchip .ability-icon { font-size: 10px; padding: 0 3px; }
+  .game-area > .players.many .pchip .ability-row { margin-top: 2px; justify-content: flex-start; gap: 4px; }
+  .game-area > .players.many .pchip .ability-icon { font-size: 13px; padding: 2px 6px; border-radius: 6px; }
+  .game-area > .players.many .pchip .ability-icon b { font-size: 10.5px; }
   .game-area > .players.many .pchip .turn-badge { top: 5px; right: 6px; padding: 1px 4px; font-size: 7px; }
 
   @media (max-width: 900px) {
@@ -1714,6 +1723,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
           <option value="normal" selected>Обычный</option>
           <option value="boss">Босс на Финише</option>
         </select>
+      </label>
+      <label class="novice-toggle" title="Включите, если вы новичок: по ходу игры будут показываться подсказки, что делать дальше">
+        <input type="checkbox" id="noviceToggle" aria-label="Я новичок — показывать подсказки по ходу игры">
+        <span>🎓 Я новичок — подсказки по ходу игры</span>
       </label>
     </div>
   </div>
@@ -1964,6 +1977,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const playerCountSel  = document.getElementById("playerCount");
   const opponentTypeSel = document.getElementById("opponentType");
   const gameModeSel     = document.getElementById("gameMode");
+  const noviceToggleEl  = document.getElementById("noviceToggle");
+  const NOVICE_KEY = "kubiki_novice_mode";
+  let noviceMode = false;
+  try { noviceMode = localStorage.getItem(NOVICE_KEY) === "1"; } catch (e) {}
   function getSelectedGameCode() {
     const count = Math.max(2, Math.min(4, parseInt(playerCountSel.value, 10) || 2));
     const bots = opponentTypeSel.value === "bots";
@@ -2068,6 +2085,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       <button id="buyBtn" class="btn-buy">🎫 Купить</button>
     </div>
     <div class="status" id="status"></div>
+    <div class="novice-hint" id="noviceHint" hidden></div>
     <div class="ticket-info" id="ticketInfo"></div>
   `;
   boardEl.appendChild(center);
@@ -2080,6 +2098,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const buyBtn       = center.querySelector("#buyBtn");
   const statusEl     = center.querySelector("#status");
   const ticketInfoEl = center.querySelector("#ticketInfo");
+  const noviceHintEl = center.querySelector("#noviceHint");
 
   const cellEls = [];
   function cellValueAt(i) {
@@ -3682,15 +3701,22 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         case 'roll': doRoll(); break;
         case 'buyTicket': buyTicketFor(p); break;
         case 'buyMine': buyMineFor(p); break;
-        case 'buyMedkit': buyMedkitFor(p); break;
+        case 'buyMedkit':
+          if (p.hp < (p.maxHp || MAX_HP) && buyMedkitFor(p)) useMedkitFor(p);
+          break;
         case 'buyBlock': buyBlockFor(p); break;
         case 'buyFreeze': buyFreezeFor(p); break;
         case 'buyPreciseStep': buyPreciseStepFor(p); break;
         case 'buyVirus': buyVirusFor(p); break;
-        case 'buyAntivirus': buyAntivirusFor(p); break;
+        case 'buyAntivirus':
+          if (p.virusImmunityTurns < ANTIVIRUS_MAX_UPGRADE && buyAntivirusFor(p)) useAntivirusFor(p);
+          break;
         case 'buyPuppet': buyPuppetFor(p); break;
         case 'buyNewsAnchor': buyNewsAnchorFor(p); break;
         case 'buyDynamite': buyDynamiteFor(p); break;
+        case 'buySapper': buySapperFor(p); break;
+        case 'buyReturn': buyReturnFor(p); break;
+        case 'buyDefense': buyDefenseFor(p); break;
         case 'useMedkit': useMedkitFor(p); break;
         case 'buyRelease': buyReleaseFor(p); break;
         case 'useRelease': useReleaseTokenFor(p); break;
@@ -4030,9 +4056,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function sendGuestAction(action, extra) {
-    if (netMode !== 'guest' || !netHostConn) return;
-    if (!canAct()) return;
+    if (netMode !== 'guest' || !netHostConn) return false;
+    if (!canAct()) return false;
     netHostConn.send({ type: 'action', action, playerIndex: netMyIndex, ...(extra || {}) });
+    return true;
   }
 
   /* ==================== ОНЛАЙН-ЧАТ И ГОЛОС ==================== */
@@ -4885,6 +4912,116 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   });
   window.addEventListener("resize", closePlayerContextMenu);
 
+  /* ==================== КОНТЕКСТНЫЕ ПОДСКАЗКИ НОВИЧКУ ==================== */
+  function noviceTurnIsMine() {
+    if (netMode === "guest") return current === netMyIndex;
+    if (netMode === "host") return current === 0;
+    return true;
+  }
+
+  function getNoviceHint() {
+    if (!players.length || gameOver) return null;
+    const p = players[current];
+    if (!p) return null;
+
+    if (targetingTeleport && teleportOwner && !teleportOwner.isBot && noviceTurnIsMine()) {
+      return { icon: "🌀", html: "Телепорт: нажмите на одну из подсвеченных клеток." };
+    }
+    if (targetingMine) return { icon: "💣", html: "Куда поставить мину? Нажмите на подсвеченную клетку. Esc — отмена." };
+    if (targetingReturn) return { icon: "↩️", html: "Нажмите на подсвеченную фишку соперника — его отбросит на 6 клеток назад." };
+    if (targetingFreeze) return { icon: "❄️", html: "Нажмите на подсвеченную фишку соперника — он пропустит ход и потеряет 5% HP." };
+    if (targetingBlock) return { icon: "🚫", html: "Нажмите на подсвеченную фишку соперника — он 3 хода не будет получать ★." };
+    if (targetingVirus) return { icon: "🦠", html: "Нажмите на подсвеченную фишку соперника — он 3 хода будет терять до 100★ в начале хода." };
+    if (targetingPuppet) return { icon: "🎭", html: "Нажмите на подсвеченную фишку соперника — один ход вы будете управлять им." };
+
+    if (!noviceTurnIsMine()) return null;
+    if (p.eliminated) return null;
+
+    if (p.isBot) {
+      return busy ? { icon: "🤖", html: "Сейчас ходит бот — он сам бросит кубики и сделает ход. Просто наблюдайте." } : null;
+    }
+    if (busy) return null;
+
+    if (p.inPolice) {
+      if ((p.releaseCount || 0) > 0) return { icon: "🎟️", html: "Вы в полиции. Нажмите <b>«🎟️ Жетон освобождения»</b> в магазине, чтобы выйти без штрафа и сбросить розыск." };
+      return { icon: "🚔", html: "Вы в полиции. Нажмите <b>«Бросить кубики»</b> — придётся заплатить штраф или попытаться сбежать." };
+    }
+
+    if (p.blockedTurns > 0) {
+      const word = p.blockedTurns === 1 ? "ход" : (p.blockedTurns < 5 ? "хода" : "ходов");
+      return { icon: "🚫", html: `Вас заблокировали ещё на ${p.blockedTurns} ${word}: очки не начисляются, способности недоступны. Нажмите <b>«Бросить кубики»</b>, чтобы завершить ход.` };
+    }
+
+    if (bossMode && (p === bossPlayer || p.isBoss)) {
+      return { icon: "👑", html: `Вы Босс! Оставайтесь на Финише и отбивайте осады (осталось продержаться: ${Math.max(0, BOSS_SIEGES_TO_WIN - bossSieges)}). Ход завершается кнопкой <b>«⏭ Завершить ход»</b>.` };
+    }
+
+    const hasTicket = bossMode ? !!p.bossTicket : ticketHolder === p;
+    if (hasTicket) {
+      if (bossMode) return { icon: "🎫", html: "У вас билет! Дойдите до <b>🏁 Финиша</b> — там выберете: занять Финиш и стать Боссом или копить очки дальше." };
+      return { icon: "🎫", html: "У вас билет! Доберитесь до <b>🏁 Финиша</b> — и победа за вами." };
+    }
+
+    if (canBuyTicketFor(p)) {
+      return { icon: "🎫", html: `У вас ${fmt(p.score)}★ — хватает на билет! Нажмите <b>«🎫 Купить»</b> в центре поля.` };
+    }
+
+    if (p.hp <= 40) {
+      if (canBuyMedkitFor(p)) {
+        return { icon: "🏥", html: `У вас мало HP (${p.hp}). Нажмите <b>«🏥 Аптечка»</b> в магазине — она сразу восстановит +25 HP за ${fmt(costWithDiscount(p, medkitCost()))}★.` };
+      }
+      return { icon: "❤️", html: `У вас мало HP (${p.hp}). Когда накопите ${fmt(costWithDiscount(p, medkitCost()))}★, купите Аптечку в магазине — она сразу даст +25 HP.` };
+    }
+
+    if (p.wanted > 0) {
+      return { icon: "🚨", html: `Вы в розыске (${"🚨".repeat(p.wanted)}): на клетке <b>«Полиция»</b> придётся заплатить штраф ${fmt(p.wanted * POLICE_FINE_PER_STAR)}★. Жетон освобождения 🎟️ поможет выйти из полиции без штрафа.` };
+    }
+
+    if (bossMode) {
+      if (p.dynamiteCount > 0 && bossOnFinish() && !finishDestroyed) {
+        return { icon: "🧨", html: "У вас в запасе Динамит. Нажмите <b>«🧨 Динамит»</b> в магазине, чтобы бросить его на Финиш (−25 прочности)." };
+      }
+      if (!bossPlayer || bossPlayer.eliminated) {
+        return { icon: "👑", html: `Босса пока нет. Соберите билет за ${fmt(ticketPrice)}★ и остановитесь на Финише — там выберете: занять Финиш и стать Боссом или копить очки.` };
+      }
+    }
+
+    if (p.mineCount > 0) {
+      return { icon: "💣", html: "У вас есть мина. Нажмите на иконку <b>💣</b> в своей карточке игрока, затем выберите клетку на поле." };
+    }
+    if (p.preciseStepCount > 0) {
+      return { icon: "🎯", html: "У вас есть «Точный шаг». Нажмите на иконку <b>🎯</b> в своей карточке игрока и выберите, на сколько клеток вперёд шагнуть." };
+    }
+
+    if (!rollBtn.disabled) {
+      const posIdx = ((p.pos % PERIM) + PERIM) % PERIM;
+      if (p.score === 0 && posIdx === START_IDX) {
+        return { icon: "🎓", html: `Ваш ход! Нажмите <b>«Бросить кубики»</b> (или Пробел). Цель — первым дойти до <b>🏁 Финиша</b> с билетом: копите ★, купите билет за ${fmt(ticketPrice)}★.` };
+      }
+      return { icon: "🎲", html: "Ваш ход: нажмите <b>«Бросить кубики»</b> (или Пробел) — фишка пойдёт вперёд по клеткам и принесёт ★." };
+    }
+
+    return null;
+  }
+
+  function updateNoviceHint() {
+    if (!noviceHintEl) return;
+    let hint = null;
+    if (noviceMode) {
+      try { hint = getNoviceHint(); } catch (e) { hint = null; }
+    }
+    if (!hint) {
+      if (!noviceHintEl.hidden) noviceHintEl.hidden = true;
+      if (noviceHintEl.dataset.key !== "") { noviceHintEl.dataset.key = ""; noviceHintEl.innerHTML = ""; }
+      return;
+    }
+    const key = hint.icon + "|" + hint.html;
+    if (noviceHintEl.dataset.key === key && !noviceHintEl.hidden) return;
+    noviceHintEl.dataset.key = key;
+    noviceHintEl.innerHTML = `<span class="novice-hint-ico" aria-hidden="true">${hint.icon}</span><span class="novice-hint-text">${hint.html}</span>`;
+    noviceHintEl.hidden = false;
+  }
+
   function updateHud() {
     closePlayerContextMenu();
     playersHud.innerHTML = "";
@@ -5028,6 +5165,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const curP = players[current];
       rollBtn.textContent = (bossMode && curP && curP === bossPlayer && !curP.eliminated) ? "⏭ Завершить ход" : "Бросить кубики";
     }
+    updateNoviceHint();
     scheduleBroadcast();
   }
 
@@ -5114,9 +5252,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function setStatus(html) {
-    if (html) { statusEl.innerHTML = html; return; }
+    if (html) { statusEl.innerHTML = html; updateNoviceHint(); return; }
     const p = players[current];
-    if (!p) return;
+    if (!p) { updateNoviceHint(); return; }
     const pre = p.isBot ? "🤖 " : "";
     const need = Math.max(0, ticketPrice - p.score);
     const hpPart = `❤ ${p.hp}/${p.maxHp || MAX_HP}`;
@@ -5143,6 +5281,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       ? ` · 👑 Босс: <b style="color:${bossPlayer.color}">${bossPlayer.isBot ? "🤖 " : ""}${bossPlayer.name}</b> (осады ${bossSieges}/${BOSS_SIEGES_TO_WIN})`
       : "";
     statusEl.innerHTML = `${turnLabel}: <b style="color:${p.color}">${pre}${p.name}</b> · ${hpPart}${blockPart}${wantedPart}${policePart}${virusPart}${immunePart} · ${ticketPart}${bossPart}`;
+    updateNoviceHint();
   }
 
   function updateTicketInfo() {
@@ -5446,7 +5585,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const p = players[current];
     if (!p || p.isBot || busy || gameOver || p.eliminated || p.blockedTurns > 0 || p.inPolice) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
-    if (!p.hasReturn) return;
+    if (!p.hasReturn && !(netMode === 'guest' && canBuyReturnFor(p))) return;
     const targets = new Set();
     players.forEach(x => { if (!x.eliminated && x !== p && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss))) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`↩️ Нет доступных целей.`); return; }
@@ -5540,7 +5679,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const p = players[current];
     if (!p || p.isBot || busy || gameOver || p.eliminated || p.blockedTurns > 0 || p.inPolice) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
-    if (p.freezeCount <= 0) return;
+    if (p.freezeCount <= 0 && !(netMode === 'guest' && canBuyFreezeFor(p))) return;
     const targets = new Set();
     players.forEach(x => { if (!x.eliminated && x !== p && !x.frozen && !x.inPolice) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`❄️ Нет доступных целей.`); return; }
@@ -5571,7 +5710,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const p = players[current];
     if (!p || p.isBot || busy || gameOver || p.eliminated || p.blockedTurns > 0 || p.inPolice) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
-    if (p.blockCount <= 0) return;
+    if (p.blockCount <= 0 && !(netMode === 'guest' && canBuyBlockFor(p))) return;
     const targets = new Set();
     players.forEach(x => { if (!x.eliminated && x !== p && x.blockedTurns === 0) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) return;
@@ -5602,7 +5741,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const p = players[current];
     if (!p || p.isBot || busy || gameOver || p.eliminated || p.blockedTurns > 0 || p.inPolice) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
-    if (p.virusCount <= 0) return;
+    if (p.virusCount <= 0 && !(netMode === 'guest' && canBuyVirusFor(p))) return;
     const targets = new Set();
     players.forEach(x => { if (!x.eliminated && x !== p && x.virusImmunityTurns === 0) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`🦠 Нет доступных целей (все защищены антивирусом).`); return; }
@@ -5631,7 +5770,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     exitMineTargeting(); exitReturnTargeting(); exitFreezeTargeting(); exitBlockTargeting(); exitVirusTargeting(); exitPuppetTargeting();    const p = players[current];
     if (!p || p.isBot || busy || gameOver || p.eliminated || p.blockedTurns > 0 || p.inPolice) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
-    if (p.puppetCount <= 0) return;
+    if (p.puppetCount <= 0 && !(netMode === 'guest' && canBuyPuppetFor(p))) return;
     const targets = new Set();
     players.forEach(x => { if (!x.eliminated && x !== p && !(bossMode && (x === bossPlayer || x.isBoss))) targets.add(((x.pos % PERIM) + PERIM) % PERIM); });
     if (targets.size === 0) { setStatus(`🎭 Нет доступных целей.`); return; }
@@ -8479,7 +8618,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (canBuyTicket()) buyTicketFor(players[current]);
   });
 
-  // === Обработчики кнопок магазина — теперь только ПОКУПКА ===
+  // === Обработчики кнопок магазина: покупка с немедленной активацией (кроме мины, точного шага и динамита) ===
   mineBtn.addEventListener("click", () => {
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
@@ -8498,38 +8637,65 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.hp >= (p.maxHp || MAX_HP)) { setStatus('HP уже максимальное'); return; }
     if (p.medkitCount > 0) {
-      if (p.hp >= (p.maxHp || MAX_HP)) { setStatus('HP уже максимальное'); return; }
       if (netMode === 'guest') { sendGuestAction('useMedkit'); return; }
       useMedkitFor(p);
       return;
     }
-    if (netMode === 'guest') { sendGuestAction('buyMedkit'); return; }
-    buyMedkitFor(p);
+    if (netMode === 'guest') {
+      if (canBuyMedkitFor(p)) sendGuestAction('buyMedkit');
+      return;
+    }
+    if (buyMedkitFor(p)) useMedkitFor(p);
   });
   returnBtn.addEventListener("click", () => {
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.hasReturn) { enterReturnTargeting(); return; }
-    if (netMode === 'guest') { sendGuestAction('buyReturn'); return; }
-    if (canBuyReturnFor(p)) buyReturnFor(p);
+    if (!players.some(x => !x.eliminated && x !== p && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss)))) {
+      setStatus('↩️ Нет доступных целей.');
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyReturnFor(p) || !sendGuestAction('buyReturn')) return;
+      enterReturnTargeting();
+      return;
+    }
+    if (buyReturnFor(p)) enterReturnTargeting();
   });
   freezeBtn.addEventListener("click", () => {
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.freezeCount > 0) { enterFreezeTargeting(); return; }
-    if (netMode === 'guest') { sendGuestAction('buyFreeze'); return; }
-    buyFreezeFor(p);
+    if (!players.some(x => !x.eliminated && x !== p && !x.frozen && !x.inPolice)) {
+      setStatus('❄️ Нет доступных целей.');
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyFreezeFor(p) || !sendGuestAction('buyFreeze')) return;
+      enterFreezeTargeting();
+      return;
+    }
+    if (buyFreezeFor(p)) enterFreezeTargeting();
   });
   blockBtn.addEventListener("click", () => {
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.blockCount > 0) { enterBlockTargeting(); return; }
-    if (netMode === 'guest') { sendGuestAction('buyBlock'); return; }
-    buyBlockFor(p);
+    if (!players.some(x => !x.eliminated && x !== p && x.blockedTurns === 0)) {
+      setStatus('🚫 Нет доступных целей.');
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyBlockFor(p) || !sendGuestAction('buyBlock')) return;
+      enterBlockTargeting();
+      return;
+    }
+    if (buyBlockFor(p)) enterBlockTargeting();
   });
   defenseBtn.addEventListener("click", () => {
     const p = players[current];
@@ -8543,21 +8709,32 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.virusCount > 0) { enterVirusTargeting(); return; }
-    if (netMode === 'guest') { sendGuestAction('buyVirus'); return; }
-    buyVirusFor(p);
+    if (!players.some(x => !x.eliminated && x !== p && x.virusImmunityTurns === 0)) {
+      setStatus('🦠 Нет доступных целей (все защищены антивирусом).');
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyVirusFor(p) || !sendGuestAction('buyVirus')) return;
+      enterVirusTargeting();
+      return;
+    }
+    if (buyVirusFor(p)) enterVirusTargeting();
   });
   antivirusBtn.addEventListener("click", () => {
     const p = players[current];
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p.virusImmunityTurns >= ANTIVIRUS_MAX_UPGRADE) { setStatus('Антивирус уже на максимуме'); return; }
     if (p.antivirusCount > 0) {
-      if (p.virusImmunityTurns >= ANTIVIRUS_MAX_UPGRADE) { setStatus('Антивирус уже на максимуме'); return; }
       if (netMode === 'guest') { sendGuestAction('useAntivirus'); return; }
       useAntivirusFor(p);
       return;
     }
-    if (netMode === 'guest') { sendGuestAction('buyAntivirus'); return; }
-    buyAntivirusFor(p);
+    if (netMode === 'guest') {
+      if (canBuyAntivirusFor(p)) sendGuestAction('buyAntivirus');
+      return;
+    }
+    if (buyAntivirusFor(p)) useAntivirusFor(p);
   });
   releaseBtn.addEventListener("click", () => {
     const p = players[current];
@@ -8577,8 +8754,16 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (!p || p.eliminated || busy || gameOver || p.isBot) return;
     if (netMode === 'guest' && current !== netMyIndex) return;
     if (p.puppetCount > 0) { enterPuppetTargeting(); return; }
-    if (netMode === 'guest') { sendGuestAction('buyPuppet'); return; }
-    buyPuppetFor(p);
+    if (!players.some(x => !x.eliminated && x !== p && !(bossMode && (x === bossPlayer || x.isBoss)))) {
+      setStatus('🎭 Нет доступных целей.');
+      return;
+    }
+    if (netMode === 'guest') {
+      if (!canBuyPuppetFor(p) || !sendGuestAction('buyPuppet')) return;
+      enterPuppetTargeting();
+      return;
+    }
+    if (buyPuppetFor(p)) enterPuppetTargeting();
   });
   newsAnchorBtn.addEventListener("click", () => {
     const p = players[current];
@@ -8671,6 +8856,14 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (netMode !== 'local') return;
     init(getSelectedGameCode());
   });
+  if (noviceToggleEl) {
+    noviceToggleEl.checked = noviceMode;
+    noviceToggleEl.addEventListener("change", () => {
+      noviceMode = noviceToggleEl.checked;
+      try { localStorage.setItem(NOVICE_KEY, noviceMode ? "1" : "0"); } catch (e) {}
+      updateNoviceHint();
+    });
+  }
 
   document.addEventListener("keydown", e => {
     if (e.target && e.target.matches && e.target.matches("input, select, textarea")) return;
