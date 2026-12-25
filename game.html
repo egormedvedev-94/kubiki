@@ -832,6 +832,8 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .btn-dynamite { background: linear-gradient(180deg,#fca5a5,#ef4444); color: #2a0505; box-shadow: 0 5px 0 #991b1b, 0 8px 16px rgba(239,68,68,.35); }
   .btn-dynamite:disabled { box-shadow: 0 5px 0 #991b1b; }
   .btn-dynamite.owned { background: linear-gradient(180deg,#fdba74,#f97316); color: #2a1000; box-shadow: 0 5px 0 #9a3412, 0 8px 16px rgba(249,115,22,.35); }
+  .btn-repair { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 5px 0 #15803d, 0 8px 16px rgba(34,197,94,.35); }
+  .btn-repair:disabled { box-shadow: 0 5px 0 #15803d; }
   .modal-btn.boss-roulette { background: linear-gradient(180deg,#93c5fd,#3b82f6); color: #08203a; box-shadow: 0 4px 0 #1d4ed8; }
   .modal-btn.boss-occupy { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
   .modal-btn.boss-save { background: linear-gradient(180deg,#fde68a,#fbbf24); color: #2a1000; box-shadow: 0 4px 0 #b45309; }
@@ -1664,14 +1666,15 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       <button id="returnBtn" class="btn-return" title="Возврат — отбрасывает соперника на 6 клеток назад. Цель может защититься (взлом кода 1–6).">↩️ Возврат<span class="shop-hint">−6 клеток сопернику</span></button>
       <button id="freezeBtn" class="btn-freeze" title="Заморозка — соперник пропускает ход и теряет 5% HP (урон растёт). Накопительная.">❄️ Заморозка<span class="shop-hint">Пропуск хода · −5% HP</span></button>
       <button id="blockBtn" class="btn-block" title="Блокировка — соперник 3 хода не получает очки и не может покупать/активировать способности. Накопительная.">🚫 Блокировка<span class="shop-hint">3 хода без очков</span></button>
-      <button id="defenseBtn" class="btn-defense" title="Защита — 3 заряда. При атаке на вас атакующий должен угадать код 1–6 (после каждого пробития код меняется). Жетон улучшения добавляет +1 заряд (макс. 6).">🛡️ Защита<span class="shop-hint">3 заряда · код 1–6 · макс. 6</span></button>
+      <button id="defenseBtn" class="btn-defense" title="Защита — 1 заряд. При атаке на вас атакующий угадывает код 1–6: угадал — защита теряет 1 заряд и код меняется (когда заряды кончились, защита снимается); ошибся — атака не проходит, заряд не тратится. Жетон улучшения добавляет +1 заряд (макс. 3).">🛡️ Защита<span class="shop-hint">1 заряд · код 1–6 · макс. 3</span></button>
       <button id="preciseStepBtn" class="btn-precise" title="Точный шаг — переместиться на 1, 2 или 3 клетки вперёд без кубиков. Накопительная.">🎯 Точный шаг<span class="shop-hint">1–3 клетки · накопительная</span></button>
       <button id="virusBtn" class="btn-virus" title="Вирус — заражённый теряет весь счёт (до 100★) в начале своего хода 3 хода подряд. Накопительная.">🦠 Вирус<span class="shop-hint">3 хода · −100★</span></button>
       <button id="antivirusBtn" class="btn-antivirus" title="Антивирус — иммунитет к вирусу на 6 ходов. Накопительный, усиливается до 12 ходов.">🧪 Антивирус<span class="shop-hint">Иммунитет 6–12 ходов</span></button>
       <button id="releaseBtn" class="btn-release" title="Жетон освобождения — накопительный. Купите заранее; если вы попали в полицию, нажмите кнопку, чтобы выйти из тюрьмы без штрафа и сбросить розыск.">🎟️ Жетон освобождения<span class="shop-hint">Выйти из полиции · накопительный</span></button>
-      <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него.">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
+      <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него. Цель с Защитой может отразить Марионетку (угадывание кода 1–6).">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
       <button id="newsAnchorBtn" class="btn-anchor" title="Ведущий новостей — влияет на события поля «Новости»: меняет сумму инфляции и кризиса, выбирает цель негативного тренда и может заменить амнистию взрывом мин. Действует 2 круга; одновременно только один ведущий; сгорает при попадании в полицию.">📰 Ведущий новостей<span class="shop-hint">Новости · 2 круга · 1 ведущий</span></button>
       <button id="dynamiteBtn" class="btn-dynamite" hidden title="Динамит — способность режима «Босс на Финише». Бросает динамит на Финиш: время и дуга полёта зависят от расстояния, −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, а Босс выбывает.">🧨 Динамит<span class="shop-hint">Бросок на Финиш · −25 прочности · нужен Босс</span></button>
+      <button id="repairBtn" class="btn-repair" hidden title="Ремонт Финиша — способность Босса режима «Босс на Финише». Восстанавливает +25 прочности Финиша за 400 ★ (не выше 100). Доступна только Боссу, пока он стоит на Финише.">🛠️ Ремонт Финиша<span class="shop-hint">+25 прочности · 400★ · только Босс</span></button>
     </div>
 </div>
 
@@ -1882,6 +1885,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const BOSS_SIEGES_TO_WIN = 5;
   const BOSS_FINISH_DURABILITY = 100;
   const BOSS_DYNAMITE_DAMAGE = 25;
+  const BOSS_SIEGE_REWARD = 200;       // ★ Боссу за каждую отбитую осаду
+  const BOSS_REPAIR_AMOUNT = 25;       // + прочности Финиша за ремонт
+  const BOSS_DETHRONE_REWARD = 300;    // ★ претенденту за свержение Босса
+  const BOSS_TICKET_REFUND_PCT = 50;   // возврат Боссу при занятии Финиша, % от цены билета
   let bossMode = false;
   let bossPlayer = null;
   let bossSieges = 0;
@@ -1901,6 +1908,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const FREEZE_DAMAGE = 5;
   const BLOCK_TURNS  = 3;
   const DEFENSE_CODE_MAX = 6;
+  const DEFENSE_MAX_CHARGES = 3;   // максимум зарядов Защиты (прокачка жетоном улучшения)
   const POLICE_FINE_PER_STAR = 500;
   const POLICE_REWARD_PER_STAR = 500;
   const NEWS_RESET_EVERY = 8;
@@ -1929,6 +1937,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const puppetCost      = () => 1300;
   const newsAnchorCost  = () => 2000;
   const dynamiteCost    = () => 800;
+  const repairCost      = () => 400;
   /* --- Единая точка расчёта цены способностей: здесь подключаются скидки --- */
   const ABILITY_DISCOUNT_PERCENT = 0; // скидка на способности, % (0 = без скидки)
   function costWithDiscount(p, baseCost) {
@@ -1965,6 +1974,25 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     { id: 'token',    emoji: '💠', name: 'Жетон улучшения',   color: '#60a5fa' },
     { id: 'upgradetoken', emoji: '🧬', name: 'Жетон прокачки',    color: '#f472b6' }
   ];
+
+  /* Веса призов Колеса: жетоны — по 15%, остальные бонусы делят оставшиеся 70% поровну */
+  const WHEEL_WEIGHT_PCT = { token: 15, upgradetoken: 15 };
+  function getWheelWeights() {
+    const items = MYSTERY_POOL;
+    const fixed = items.reduce((sum, it) => sum + (WHEEL_WEIGHT_PCT[it.id] || 0), 0);
+    const others = items.filter(it => !(it.id in WHEEL_WEIGHT_PCT)).length || 1;
+    const otherWeight = Math.max(0, 100 - fixed) / others;
+    return items.map(it => (it.id in WHEEL_WEIGHT_PCT) ? WHEEL_WEIGHT_PCT[it.id] : otherWeight);
+  }
+  function pickWheelIndex(weights) {
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    let roll = Math.random() * total;
+    for (let i = 0; i < weights.length; i++) {
+      roll -= weights[i];
+      if (roll < 0) return i;
+    }
+    return weights.length - 1;
+  }
 
   const path = [];
   for (let c = 0; c < SIZE; c++)      path.push([0, c]);
@@ -2021,6 +2049,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const puppetBtn      = document.getElementById("puppetBtn");
   const newsAnchorBtn  = document.getElementById("newsAnchorBtn");
   const dynamiteBtn    = document.getElementById("dynamiteBtn");
+  const repairBtn      = document.getElementById("repairBtn");
 
   /* ==================== ЖУРНАЛ ==================== */
   const logContentEl = document.getElementById("logContent");
@@ -2377,7 +2406,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <h3>🗺 Поле: какие клетки что делают</h3>
           <table class="rules-table">
             <tr><th>Клетка</th><th>Что происходит</th></tr>
-            <tr><td><b>0 · Старт</b></td><td>При остановке на Старте после полного круга: <b>+300 ★</b>, <b>+25 HP</b>, <b>−1 розыск</b> и выбор награды: <b>🛠 Сапёр</b>, <b>🛡 Защита (3 заряда)</b>, <b>🎯 Точный шаг</b> или <b>🧪 Антивирус (6 ходов)</b>.</td></tr>
+            <tr><td><b>0 · Старт</b></td><td>При остановке на Старте после полного круга: <b>+300 ★</b>, <b>+25 HP</b>, <b>−1 розыск</b> и выбор награды: <b>🛠 Сапёр</b>, <b>🛡 Защита (1 заряд)</b>, <b>🎯 Точный шаг</b> или <b>🧪 Антивирус (6 ходов)</b>.</td></tr>
             <tr><td><b>12 · Полиция</b></td><td>Штраф или задержание при розыске; передача разыскиваемого или пропуск хода без розыска. Подробности ниже.</td></tr>
             <tr><td><b>24 · Влияние</b></td><td>Бесплатно получить одну способность на выбор: мина, блокировка, возврат, заморозка, вирус, ведущий новостей.</td></tr>
             <tr><td><b>30 · Новости</b></td><td>Случайное событие: Инфляция, Амнистия, Удача, Тренд или Кризис. Ведущий новостей может изменить результат.</td></tr>
@@ -2403,9 +2432,12 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <h3>👑 Режим «Босс на Финише»</h3>
           <ul>
             <li><b>Запуск режима:</b> под полем три меню — «Игроков» (2–4), «С кем играть» (Игроки или Боты) и «Режим» (Обычный или Босс на Финише). В этом режиме билеты не эксклюзивны: каждый игрок может купить свой билет и копить очки.</li>
-            <li><b>Занять Финиш:</b> если игрок с билетом останавливается на Финише, а Босса ещё нет, он выбирает — <b>стать Боссом</b> или <b>продолжить копить очки</b> (билет сохраняется). Став Боссом, игрок занимает клетку Финиша.</li>
-            <li><b>Ход Босса:</b> Босс остаётся на Финише, не бросает кубики (кнопка «Завершить ход») и может тратить очки на способности, кроме «Точного шага». Босса нельзя сдвинуть с Финиша «Возвратом», «Марионеткой» или «Точным шагом»; «Динамит» ему недоступен.</li>
+            <li><b>Занять Финиш:</b> если игрок с билетом останавливается на Финише, а Босса ещё нет, он выбирает — <b>стать Боссом</b> или <b>продолжить копить очки</b> (билет сохраняется). Став Боссом, игрок занимает клетку Финиша и сразу получает обратно <b>50% стоимости билета</b> (с тем же возвратом — при свержении Босса и занятии Финиша вместо него).</li>
+            <li><b>Ход Босса:</b> Босс остаётся на Финише, не бросает кубики (кнопка «Завершить ход») и может тратить очки на способности, кроме «Точного шага». Босса нельзя сдвинуть с Финиша «Возвратом», «Марионеткой» или «Точным шагом», а также сдать полиции; «Динамит» ему недоступен.</li>
             <li><b>Осада:</b> любой соперник, попавший на Финиш к Боссу, выбирает: <b>летальная дуэль на кубиках</b> (проигравший выбывает; победивший претендент становится новым Боссом), <b>русская рулетка</b> (не летально: проигравший возвращается на Старт; если повезло претенденту — Босс уходит на Старт, а претендент занимает Финиш) или <b>отступить на Старт</b>. Каждая отбитая осада (отступление, победа или ничья Босса в дуэли, осечка у претендента) увеличивает счётчик Босса.</li>
+            <li><b>Награда за осаду:</b> за каждую отбитую осаду Босс получает <b>+200 ★</b> — эти очки можно тратить на способности и ремонт Финиша.</li>
+            <li><b>Ремонт Финиша:</b> в свой ход Босс может нажать «🛠️ Ремонт Финиша» и за <b>400 ★</b> восстановить <b>+25 прочности</b> (не выше 100). Кнопка доступна только Боссу, пока он стоит на Финише; под блокировкой и в полиции ремонт недоступен.</li>
+            <li><b>Трофей за свержение:</b> претендент, сбросивший Босса победой в летальной дуэли или выстрелом в рулетке, получает <b>+300 ★</b>.</li>
             <li><b>Победа Босса:</b> Босс побеждает, если продержался <b>5 осад</b>. Если Босс выбывает в дуэли или рулетке, победивший претендент занимает Финиш как новый Босс. Если Босс выбыл из-за разрушения Финиша, игра продолжается до последнего оставшегося игрока.</li>
             <li><b>Динамит и прочность Финиша:</b> у Финиша <b>100 прочности</b>. Игрок может купить «Динамит» (800 ★) и бросить его на Финиш, только пока Босс стоит на Финише; бросок снимает <b>−25 прочности</b>, а время и дуга полёта зависят от расстояния. При прочности 0 Финиш разрушается, Босс выбывает, а клетка Финиша перестаёт действовать. Босс не может покупать и применять Динамит.</li>
             <li><b>Перестановка клеток:</b> срабатывает <b>после разрушения Финиша</b> — сразу при разрушении и далее в начале каждого круга. Клетки <b>✨ Влияние</b>, <b>🚔 Полиция</b> и <b>🎡 Колесо</b> случайно меняются местами между позициями 12, 24 и 36. <b>Старт и Финиш переезжают вместе</b> на другую пару соседних клеток поля, сохраняя соседство и порядок «Финиш → Старт»; разрушенный Финиш остаётся разрушенным. На месте пары остаются числовые клетки, которые там были.</li>
@@ -2414,22 +2446,23 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
         <div class="rules-section">
           <h3>🛒 Магазин и все способности</h3>
-          <p>Цены способностей фиксированные и не зависят от цены билета: мина и аптечка — <b>500 ★</b>, возврат, заморозка, защита, точный шаг и жетон освобождения — <b>700 ★</b>, блокировка, вирус и динамит — <b>800 ★</b>, сапёр и антивирус — <b>1 000 ★</b>, марионетка — <b>1 300 ★</b>, ведущий новостей — <b>2 000 ★</b>, бонус защиты — <b>400 ★</b>. Скидка от прокачки — до 45%.</p>
+          <p>Цены способностей фиксированные и не зависят от цены билета: мина и аптечка — <b>500 ★</b>, возврат, заморозка, защита, точный шаг и жетон освобождения — <b>700 ★</b>, блокировка, вирус и динамит — <b>800 ★</b>, сапёр и антивирус — <b>1 000 ★</b>, марионетка — <b>1 300 ★</b>, ведущий новостей — <b>2 000 ★</b>, бонус защиты и ремонт Финиша — <b>400 ★</b>. Скидка от прокачки — до 45%.</p>
           <ul>
             <li><b>💣 Мина.</b> Ставится на свободную клетку (кроме особых). Соперник, попавший на неё, теряет <b>25 HP</b> (с жетонами улучшения — до 75 HP; сопротивление снижает урон). Владелец мины получает <b>+250 ★</b> и <b>+1 розыск</b>.</li>
             <li><b>🛠 Сапёр.</b> Одноразовая помощь при попадании на чужую мину: «уйти» (мина остаётся), «обезвредить» (угадать 1 из 3 проводов: успех даёт +200 ★ с множителем до ×4, ошибка — взрыв) или «перенастроить» (мина становится вашей).</li>
             <li><b>🏥 Аптечка.</b> Восстанавливает <b>+25 HP</b> (не выше максимального HP).</li>
             <li><b>↩️ Возврат.</b> Отбрасывает выбранного соперника на <b>6 клеток назад</b>. Цель может отразить атаку Защитой; после успеха вы получаете <b>+1 розыск</b> и можете влететь в мину.</li>
             <li><b>❄️ Заморозка.</b> Цель <b>пропускает следующий ход</b> и теряет <b>5%</b> макс. HP (с жетонами — до 15%). Защита может отразить; после успеха +1 розыск. На игрока в полиции не действует.</li>
-            <li><b>🚫 Блокировка.</b> Цель на <b>3 хода</b> не получает очки и не может покупать или применять способности. Если у цели есть <b>Защита</b>, атакующий угадывает код 1–6: при ошибке блокировка не срабатывает (заряд защиты всё равно тратится).</li>
-            <li><b>🛡 Защита.</b> Даёт <b>3 заряда</b> (на Старте — снова 3; жетон улучшения добавляет +1 заряд, максимум 6). Защищает от <b>Возврата, Заморозки, Блокировки</b> и блокировки через Марионетку. Каждая попытка атаки тратит 1 заряд; атакующий угадывает код 1–6. Если код угадан — защита пробита, атакующий выбирает новый код; если ошибся — атака не проходит. Когда заряды кончились, защита исчезает.</li>
+            <li><b>🚫 Блокировка.</b> Цель на <b>3 хода</b> не получает очки и не может покупать или применять способности. Если у цели есть <b>Защита</b>, атакующий угадывает код 1–6: при ошибке блокировка не срабатывает (заряд защиты не тратится).</li>
+            <li><b>🛡 Защита.</b> Даёт <b>1 заряд</b> (на Старте — снова 1 заряд; жетон улучшения добавляет +1 заряд, максимум 3). Защищает от <b>Возврата, Заморозки, Блокировки и Марионетки</b>. При каждой атаке атакующий угадывает код 1–6. <b>Если код угадан — защита теряет 1 заряд</b> и код меняется, атака проходит; если ошибся — атака не проходит, заряд не тратится. Когда заряды кончились, защита исчезает.</li>
             <li><b>🎯 Точный шаг.</b> Перемещает вас на <b>1–3 клетки вперёд</b> без кубиков; клетка срабатывает как обычно.</li>
             <li><b>🦠 Вирус.</b> Цель <b>3 хода</b> теряет в начале хода до <b>100 ★</b> из накопленного (весь счёт, если он меньше 100). Вирус передаётся другому игроку на той же клетке, если у него нет антивируса.</li>
             <li><b>🧪 Антивирус.</b> Даёт иммунитет к вирусу на <b>6 ходов</b>; повторное применение продлевает до 12 ходов и снимает вирус.</li>
             <li><b>🎟️ Жетон освобождения.</b> Накопительная способность: купите заранее в магазине. Если вы попали в полицию, нажмите кнопку в магазине или выберите жетон в окне выхода — вы выйдете из тюрьмы <b>без штрафа</b>, розыск сбросится. Вне полиции жетон не применяется.</li>
-            <li><b>🎭 Марионетка.</b> Один ход вы управляете соперником: заставляете бросок назад (против часовой), крадёте его билет или способность либо применяете его способность против него (заморозка, блокировка, вирус). Защита от блокировки работает.</li>
+            <li><b>🎭 Марионетка.</b> Один ход вы управляете соперником: заставляете бросок назад (против часовой), крадёте его билет или способность либо применяете его способность против него (заморозка, блокировка, вирус). Если у цели есть <b>Защита</b>, атакующий угадывает код 1–6: при ошибке Марионетка не срабатывает (заряд защиты не тратится), при угаданном коде защита действует по общим правилам, а Марионетка срабатывает.</li>
             <li><b>📰 Ведущий новостей.</b> Особый статус на 2 круга — подробно в разделе ниже.</li>
             <li><b>🧨 Динамит.</b> Только в режиме «Босс на Финише»: стоит <b>800 ★</b>. Игрок <b>бросает динамит</b> со своей клетки на Финиш: время и высота дуги полёта зависят от расстояния между фишкой и Финишем. Взрыв снимает <b>−25 прочности</b> (всего 100). <b>Покупать и применять Динамит можно только пока Босс стоит на Финише</b>; когда Босса на Финише нет, кнопка недоступна. Когда прочность достигает 0, Финиш разрушается, а Босс выбывает. Босс не может покупать и применять Динамит.</li>
+            <li><b>🛠️ Ремонт Финиша.</b> Только в режиме «Босс на Финише» и только для Босса: стоит <b>400 ★</b>, восстанавливает <b>+25 прочности</b> Финиша (не выше 100). Доступно, пока Босс стоит на Финише; под блокировкой и в полиции недоступно.</li>
           </ul>
           <p>Под блокировкой или в полиции способности недоступны (исключение — <b>Жетон освобождения</b> в полиции); часть способностей можно копить («в запасе»), но активные действия требуют вашего хода.</p>
         </div>
@@ -2463,13 +2496,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <h3>🎡 Колесо и призы</h3>
           <ul>
             <li>Попадая на Колесо, игрок <b>один раз</b> вращает его и получает случайный приз:</li>
+            <li>Шансы: <b>💠 Жетон улучшения</b> и <b>🧬 Жетон прокачки</b> — по <b>15%</b>; остальные призы делят оставшиеся <b>70%</b> поровну (≈7,8% каждый).</li>
             <li><b>🍀 Клевер</b> — +200 ★. <b>🪙 Сундук</b> — +150 ★. <b>🧰 Аптечка</b> — +25 HP (до максимума).</li>
             <li><b>💣 Гремучая коробка</b> — −50 HP; при HP 0 игрок выбывает.</li>
             <li><b>🪞 Кривое зеркало</b> — единоличный лидер теряет 100 ★.</li>
             <li><b>❄️ Ледяная посылка</b> — пропуск следующего хода. <b>🎲 Дублёр</b> — дополнительный бросок кубиков.</li>
             <li><b>📈 Маяк тренда</b> — следующая числовая клетка даёт ×2 ★.</li>
             <li><b>🎩 Фокусник</b> — все соперники получают +100 ★.</li>
-            <li><b>💠 Жетон улучшения</b> — на выбор: урон мин +25 (до 75), урон заморозки +5% (до 15%), антивирус +3 хода (до 12), защита +1 заряд (до 6). Если улучшать нечего — +100 ★.</li>
+            <li><b>💠 Жетон улучшения</b> — на выбор: урон мин +25 (до 75), урон заморозки +5% (до 15%), антивирус +3 хода (до 12), защита +1 заряд (до 3). Если улучшать нечего — +100 ★.</li>
             <li><b>🧬 Жетон прокачки</b> — на выбор: макс. HP +50 (до 250), очки за клетку +25% (до +100%), сопротивление минам +25% (до 75%), скидка в магазине +15% (до 30%), бонус сапёра +1 (до ×4). Если всё прокачано — +100 ★.</li>
           </ul>
         </div>
@@ -2480,7 +2514,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             <li>Розыск — до 3 звёзд. Он растёт за агрессивные способности (успешные возврат, заморозка, подрыв на вашей мине и т. п.).</li>
             <li><b>Попали на Полицию с розыском:</b> штраф <b>500 ★ × звёзды</b>. Если хватает денег — можно оплатить (розыск сбрасывается) или отказаться/не иметь денег — вас задерживают.</li>
             <li><b>В полиции:</b> в свой ход можно оплатить штраф, бросить кубики на <b>дубль</b> (дубль — выход и <b>+100 ★</b>, иначе ход пропускается; попытку можно повторять каждый ход) или применить <b>🎟️ Жетон освобождения</b> — выход без штрафа и сброс розыска.</li>
-            <li><b>Попали на Полицию без розыска:</b> можно сдать разыскиваемого соперника — получите <b>500 ★ × его звёзды</b>, его розыск сбросится, а он переместится на Полицию. После этого ваш следующий ход пропускается. Если сдавать некого или вы отказались — следующий ход пропускается в любом случае.</li>
+            <li><b>Попали на Полицию без розыска:</b> можно сдать разыскиваемого соперника (кроме Босса на Финише) — получите <b>500 ★ × его звёзды</b>, его розыск сбросится, а он переместится на Полицию. После этого ваш следующий ход пропускается. Если сдавать некого или вы отказались — следующий ход пропускается в любом случае.</li>
             <li>Нахождение в полиции не мешает получать очки с клетки, но блокирует покупку и применение способностей до выхода (кроме Жетона освобождения — его можно применить, чтобы выйти из тюрьмы).</li>
           </ul>
         </div>
@@ -3722,6 +3756,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         case 'useRelease': useReleaseTokenFor(p); break;
         case 'useAntivirus': useAntivirusFor(p); break;
         case 'useDynamite': useDynamiteFor(p); break;
+        case 'repairFinish': repairFinishFor(p); break;
         case 'placeMine':
           if (getValidMineCells(p).has(data.cell)) {
             placeMineAt(p, data.cell, data.free);
@@ -3977,6 +4012,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     else buildClassicCellValues();
     if (bossMode) { refreshBoardCells(); }
     if (dynamiteBtn) dynamiteBtn.hidden = !bossMode;
+    if (repairBtn) repairBtn.hidden = !bossMode;
     newsAnchor = state.newsAnchorIdx >= 0 ? players[state.newsAnchorIdx] : null;
     newsAnchorLapsLeft = newsAnchor ? (state.newsAnchorLapsLeft != null ? state.newsAnchorLapsLeft : NEWS_ANCHOR_LAPS) : 0;
     updateNewsAnchorUI();
@@ -4734,7 +4770,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (bot.mineDamage < 75) options.push('mine');
     if (bot.freezeDamagePct < 15) options.push('freeze');
     if (bot.virusImmunityTurns > 0 && bot.virusImmunityTurns < ANTIVIRUS_MAX_UPGRADE) options.push('antivirus');
-    if ((bot.defenseCount || 0) > 0 && (bot.defenseCount || 0) < 6) options.push('defense');
+    if ((bot.defenseCount || 0) > 0 && (bot.defenseCount || 0) < DEFENSE_MAX_CHARGES) options.push('defense');
     if (options.length === 0) return 'points';
     return options[Math.floor(Math.random() * options.length)];
   }
@@ -4785,7 +4821,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const mineAvail = p.mineDamage < 75;
       const freezeAvail = p.freezeDamagePct < 15;
       const antivirusAvail = p.virusImmunityTurns > 0 && p.virusImmunityTurns < ANTIVIRUS_MAX_UPGRADE;
-      const defenseAvail = (p.defenseCount || 0) > 0 && (p.defenseCount || 0) < 6;
+      const defenseAvail = (p.defenseCount || 0) > 0 && (p.defenseCount || 0) < DEFENSE_MAX_CHARGES;
       if (!mineAvail && !freezeAvail && !antivirusAvail && !defenseAvail) { resolve('points'); return; }      const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
       overlay.innerHTML = `
@@ -4796,7 +4832,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
             ${mineAvail ? `<button class="modal-btn influence-mine" data-choice="mine">💣 Урон мин <span class="sub">+25 HP (сейчас ${p.mineDamage}, макс. 75)</span></button>` : ''}
             ${freezeAvail ? `<button class="modal-btn influence-freeze" data-choice="freeze">❄️ Урон заморозки <span class="sub">+5% HP (сейчас ${p.freezeDamagePct}%, макс. 15%)</span></button>` : ''}
                         ${antivirusAvail ? `<button class="modal-btn influence-antivirus" data-choice="antivirus">🧪 Усилить антивирус <span class="sub">+3 хода (сейчас ${p.virusImmunityTurns}, макс. ${ANTIVIRUS_MAX_UPGRADE})</span></button>` : ''}
-            ${defenseAvail ? `<button class="modal-btn influence-defense" data-choice="defense">🛡️ Усилить защиту <span class="sub">+1 заряд (сейчас ${p.defenseCount}, макс. 6)</span></button>` : ''}
+            ${defenseAvail ? `<button class="modal-btn influence-defense" data-choice="defense">🛡️ Усилить защиту <span class="sub">+1 заряд (сейчас ${p.defenseCount}, макс. ${DEFENSE_MAX_CHARGES})</span></button>` : ''}
           </div>
 </div>        
       `;
@@ -4853,9 +4889,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           const before = p.virusImmunityTurns;
           p.virusImmunityTurns = Math.min(ANTIVIRUS_MAX_UPGRADE, p.virusImmunityTurns + 3);
           logEvent(`💠 ${pName(p)}: антивирус усилен <b>${before} → ${p.virusImmunityTurns}</b> х.`, 'ability');
-        } else if (choice === 'defense' && (p.defenseCount || 0) > 0 && (p.defenseCount || 0) < 6) {
+        } else if (choice === 'defense' && (p.defenseCount || 0) > 0 && (p.defenseCount || 0) < DEFENSE_MAX_CHARGES) {
           const before = p.defenseCount;
-          p.defenseCount = Math.min(6, p.defenseCount + 1);
+          p.defenseCount = Math.min(DEFENSE_MAX_CHARGES, p.defenseCount + 1);
           p.defenseCode = 1 + Math.floor(Math.random() * DEFENSE_CODE_MAX);
           logEvent(`💠 ${pName(p)}: защита усилена <b>${before} → ${p.defenseCount}</b>`, 'ability');
         } else { p.score += 100; logEvent(`💠 ${pName(p)}: <b>+100 ★</b>`, 'success'); }
@@ -4953,12 +4989,16 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
 
     if (bossMode && (p === bossPlayer || p.isBoss)) {
-      return { icon: "👑", html: `Вы Босс! Оставайтесь на Финише и отбивайте осады (осталось продержаться: ${Math.max(0, BOSS_SIEGES_TO_WIN - bossSieges)}). Ход завершается кнопкой <b>«⏭ Завершить ход»</b>.` };
+      if (finishDurability < finishMaxDurability) {
+        if (canRepairFinishFor(p)) return { icon: "🛠️", html: `Финиш повреждён (${finishDurability}/${finishMaxDurability}). Нажмите <b>«🛠️ Ремонт Финиша»</b> в магазине — +${BOSS_REPAIR_AMOUNT} прочности за ${fmt(costWithDiscount(p, repairCost()))}★.` };
+        return { icon: "🛠️", html: `Финиш повреждён (${finishDurability}/${finishMaxDurability}). Когда накопите ${fmt(costWithDiscount(p, repairCost()))}★, нажмите <b>«🛠️ Ремонт Финиша»</b> — +${BOSS_REPAIR_AMOUNT} прочности.` };
+      }
+      return { icon: "👑", html: `Вы Босс! Оставайтесь на Финише и отбивайте осады (осталось продержаться: ${Math.max(0, BOSS_SIEGES_TO_WIN - bossSieges)}). За каждую отбитую осаду вы получаете +${fmt(BOSS_SIEGE_REWARD)}★. Ход завершается кнопкой <b>«⏭ Завершить ход»</b>.` };
     }
 
     const hasTicket = bossMode ? !!p.bossTicket : ticketHolder === p;
     if (hasTicket) {
-      if (bossMode) return { icon: "🎫", html: "У вас билет! Дойдите до <b>🏁 Финиша</b> — там выберете: занять Финиш и стать Боссом или копить очки дальше." };
+      if (bossMode) return { icon: "🎫", html: `У вас билет! Дойдите до <b>🏁 Финиша</b> — там выберете: занять Финиш и стать Боссом (вернут ${BOSS_TICKET_REFUND_PCT}% цены билета — +${fmt(Math.round(ticketPrice * BOSS_TICKET_REFUND_PCT / 100))}★) или копить очки дальше.` };
       return { icon: "🎫", html: "У вас билет! Доберитесь до <b>🏁 Финиша</b> — и победа за вами." };
     }
 
@@ -4983,6 +5023,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       }
       if (!bossPlayer || bossPlayer.eliminated) {
         return { icon: "👑", html: `Босса пока нет. Соберите билет за ${fmt(ticketPrice)}★ и остановитесь на Финише — там выберете: занять Финиш и стать Боссом или копить очки.` };
+      }
+      if (bossOnFinish() && bossSieges >= BOSS_SIEGES_TO_WIN - 1) {
+        return { icon: "⚔️", html: "Босс на грани победы! Срочно идите на Финиш или бросайте Динамит 🧨, чтобы сбросить его." };
       }
     }
 
@@ -5159,6 +5202,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     updatePuppetButton();
     updateNewsAnchorButton();
     updateDynamiteButton();
+    updateRepairButton();
     updateStealZone();
     updateMyPieceHighlight();
     if (rollBtn) {
@@ -5533,9 +5577,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (!canBuyDefenseFor(player)) return false;
     player.score -= costWithDiscount(player, defenseCost());
     player.hasDefense = true;
-    player.defenseCount = 3;
+    player.defenseCount = 1;
     player.defenseCode = 1 + Math.floor(Math.random() * DEFENSE_CODE_MAX);
-    logEvent(`🛒 ${pName(player)}: <b>🛡️ Защита ×3</b>`, 'ability');
+    logEvent(`🛒 ${pName(player)}: <b>🛡️ Защита</b>`, 'ability');
     updateHud(); updatePieces();
     return true;
   }
@@ -5808,7 +5852,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       overlay.innerHTML = `
         <div class="modal-card puppet-card">
           <div class="modal-title">🎭 Марионетка</div>
-          <div class="modal-text">Управляйте <b style="color:${victim.color}">${victim.name}</b> на один ход:</div>
+          <div class="modal-text">Управляйте <b style="color:${victim.color}">${victim.name}</b> на один ход:${victim.hasDefense ? '<br><b>🛡 У цели есть Защита — сначала нужно угадать код 1–6.</b>' : ''}</div>
           <div class="modal-buttons">
                    <button class="modal-btn" data-puppet-action="roll" style="background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff;box-shadow:0 4px 0 #5b21b6;">🎲 Бросок назад <span class="sub">Фишка идёт против часовой стрелки</span></button>
             ${canStealTicket ? `<button class="modal-btn" data-puppet-action="stealTicket" style="background:linear-gradient(180deg,#ffe066,#ffc93c);color:#2a1000;box-shadow:0 4px 0 #b8891e;">🎫 Украсть билет <span class="sub">Забрать билет себе</span></button>` : ''}
@@ -5877,6 +5921,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   async function executePuppetAction(attacker, victim, choice) {
     if (!victim || victim.eliminated || !choice) return;
     if (bossMode && (victim === bossPlayer || victim.isBoss)) { setStatus('👑 Босс на Финише не подвержен Марионетке'); return; }
+    // Защита защищает от Марионетки: атакующий угадывает код 1–6
+    const defResult = await attemptDefenseBreak(attacker, victim);
+    if (defResult === "failed") {
+      setStatus('❌ Защита устояла — Марионетка не сработала.');
+      await sleep(1500);
+      return;
+    }
+    if (defResult === "broken") await sleep(600);
     if (choice.action === "roll") {
       const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
       await sleep(650);
@@ -5940,13 +5992,6 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (choice.action === "selfBlock") {
       if (victim.blockCount <= 0) return;
       victim.blockCount--;
-      const defResult = await attemptDefenseBreak(attacker, victim);
-      if (defResult === "failed") {
-        setStatus(`❌ Защита устояла — блокировка не сработала.`);
-        await sleep(1500);
-        return;
-      }
-      if (defResult === "broken") await sleep(600);
       victim.blockedTurns = BLOCK_TURNS;
       pulseCell(((victim.pos % PERIM) + PERIM) % PERIM);
       logEvent(`🎭 ${pName(attacker)} блокирует ${pName(victim)} его же блокировкой!`, 'ability');
@@ -6191,29 +6236,23 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       guess = await showDefenseGuessModal(defender);
     }
 
-    // Заряд тратится на саму попытку взлома, независимо от результата
-    defender.defenseCount = Math.max(0, (defender.defenseCount || 1) - 1);
-    updateHud();
-
     if (guess === defender.defenseCode) {
+      // Заряд тратится только при угаданном коде; когда заряды кончились, защита снимается
+      defender.defenseCount = Math.max(0, (defender.defenseCount || 1) - 1);
       if (defender.defenseCount <= 0) {
         defender.hasDefense = false;
         defender.defenseCode = 0;
-        logEvent(`🔓 ${pName(attacker)} взломал защиту ${pName(defender)} полностью!`, 'success');
+        defender.defenseCount = 0;
+        logEvent(`🔓 ${pName(attacker)} угадал код и снял защиту ${pName(defender)}!`, 'success');
       } else {
         defender.defenseCode = 1 + Math.floor(Math.random() * DEFENSE_CODE_MAX);
-        logEvent(`🔓 ${pName(attacker)} пробил 1 слой защиты ${pName(defender)} (осталось ${defender.defenseCount})`, 'warning');
+        logEvent(`🔓 ${pName(attacker)} угадал код и пробил 1 слой защиты ${pName(defender)} (осталось ${defender.defenseCount})`, 'warning');
       }
       updateHud(); updatePieces();
       return "broken";
     } else {
-      if (defender.defenseCount <= 0) {
-        defender.hasDefense = false;
-        defender.defenseCode = 0;
-        logEvent(`🛡️ Защита ${pName(defender)} устояла, но заряды закончились — защита погасла`, 'warning');
-      } else {
-        logEvent(`🛡️ Защита ${pName(defender)} устояла — код не угадан (осталось ${defender.defenseCount})`, 'warning');
-      }
+      // Код не угадан — атака не проходит, заряд не тратится, защита остаётся
+      logEvent(`🛡️ Защита ${pName(defender)} устояла — код не угадан (заряды не тратятся, осталось ${defender.defenseCount})`, 'warning');
       setStatus(`🛡️ Защита устояла.`);
       await sleep(900);
       return "failed";
@@ -6376,14 +6415,23 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     return new Promise(resolve => {
       const items = MYSTERY_POOL;
       const N = items.length;
-      const step = 360 / N;
+      const weights = getWheelWeights();
+      const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+      const geom = [];
+      let accWeight = 0;
+      for (let i = 0; i < N; i++) {
+        const start = accWeight / totalWeight * 360;
+        accWeight += weights[i];
+        const end = accWeight / totalWeight * 360;
+        geom.push({ start, end, center: (start + end) / 2, span: end - start });
+      }
       const shortNames = {
         clover: 'Клевер', medkit: 'Аптечка', chest: 'Сундук', bomb: 'Коробка',
         mirror: 'Зеркало', icebox: 'Посылка', doubler: 'Дублёр', trend: 'Маяк',
         magician: 'Фокусник', token: 'Жетон', upgradetoken: 'Прокачка'
       };
-      const sectors = items.map((it, i) => `${it.color} ${(i * step).toFixed(2)}deg ${((i + 1) * step).toFixed(2)}deg`).join(', ');
-      const labels = items.map((it, i) => `<div class="wheel-item" data-idx="${i}" style="--a:${((i + 0.5) * step).toFixed(2)}deg"><div class="wheel-item-inner"><span class="wheel-item-emoji">${it.emoji}</span><span class="wheel-item-name">${shortNames[it.id] || it.name}</span></div></div>`).join('');
+      const sectors = items.map((it, i) => `${it.color} ${geom[i].start.toFixed(2)}deg ${geom[i].end.toFixed(2)}deg`).join(', ');
+      const labels = items.map((it, i) => `<div class="wheel-item" data-idx="${i}" style="--a:${geom[i].center.toFixed(2)}deg"><div class="wheel-item-inner"><span class="wheel-item-emoji">${it.emoji}</span><span class="wheel-item-name">${shortNames[it.id] || it.name}</span></div></div>`).join('');
       const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
       overlay.innerHTML = `
@@ -6438,9 +6486,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         spun = true;
         spinBtn.disabled = true;
         spinBtn.textContent = "🎡 Колесо крутится…";
-        winIdxChosen = Math.floor(Math.random() * N);
-        const base = 360 - ((winIdxChosen + 0.5) * step);
-        const jitter = (Math.random() - 0.5) * step * 0.35;
+        winIdxChosen = pickWheelIndex(weights);
+        const base = 360 - geom[winIdxChosen].center;
+        const jitter = (Math.random() - 0.5) * geom[winIdxChosen].span * 0.35;
         const targetMod = ((base + jitter) % 360 + 360) % 360;
         const currentMod = ((rotation % 360) + 360) % 360;
         rotation += 360 * 5 + ((targetMod - currentMod) % 360 + 360) % 360;
@@ -6616,6 +6664,21 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     } else {
       shopBtnLabel(dynamiteBtn, `🧨 Динамит · ${fmt(dynamiteCost())}★`);
     }
+  }
+
+  function updateRepairButton() {
+    if (!repairBtn) return;
+    if (!bossMode) { repairBtn.hidden = true; return; }
+    const p = players[current];
+    const canAct2 = netMode !== 'guest' || current === netMyIndex;
+    const isBossNow = !!(p && !p.eliminated && (p === bossPlayer || p.isBoss) && bossOnFinish());
+    repairBtn.hidden = !isBossNow;
+    if (!isBossNow) return;
+    const can = !!(canAct2 && !busy && !gameOver && !finishDestroyed && p.blockedTurns === 0 && !p.inPolice && finishDurability < finishMaxDurability && p.score >= costWithDiscount(p, repairCost()));
+    repairBtn.disabled = !can;
+    repairBtn.classList.add("owned");
+    if (finishDurability >= finishMaxDurability) shopBtnLabel(repairBtn, `🛠️ Ремонт Финиша · прочность ${finishDurability}/${finishMaxDurability} ✓`);
+    else shopBtnLabel(repairBtn, `🛠️ Ремонт Финиша · +${BOSS_REPAIR_AMOUNT} за ${fmt(costWithDiscount(p, repairCost()))}★`);
   }
 
   function showNewsAnchorChoiceModal(anchor, title, text, choices) {
@@ -7177,6 +7240,12 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     p.pos = FINISH_IDX;
     bossPlayer = p;
     if (resetSieges) bossSieges = 0;
+    const refund = Math.round(ticketPrice * BOSS_TICKET_REFUND_PCT / 100);
+    if (refund > 0) {
+      p.score += refund;
+      floatValue(FINISH_IDX, `+${fmt(refund)} ★`, "#ffd76e");
+      logEvent(`💸 ${pName(p)} занимает Финиш: возврат ${BOSS_TICKET_REFUND_PCT}% стоимости билета — <b>+${fmt(refund)} ★</b>`, 'success');
+    }
     updatePieces();
     refreshFinishCell();
     updateTicketVisuals();
@@ -7200,14 +7269,16 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function bossSurvivedSiege(boss, reason) {
     if (gameOver || !bossMode || bossPlayer !== boss || !boss || boss.eliminated) return 'ok';
     bossSieges++;
+    boss.score += BOSS_SIEGE_REWARD;
+    floatValue(FINISH_IDX, `+${fmt(BOSS_SIEGE_REWARD)} ★`, "#ffd76e");
     refreshFinishCell();
     updateHud();
-    logEvent(`🛡️ Осада отражена (${bossSieges}/${BOSS_SIEGES_TO_WIN}) — ${reason}. Босс ${pName(boss)} на Финише.`, 'warning');
+    logEvent(`🛡️ Осада отражена (${bossSieges}/${BOSS_SIEGES_TO_WIN}) — ${reason}. Босс ${pName(boss)} на Финише. Награда: <b>+${fmt(BOSS_SIEGE_REWARD)} ★</b>.`, 'warning');
     if (bossSieges >= BOSS_SIEGES_TO_WIN) {
       declareBossVictory(boss);
       return 'win';
     }
-    setStatus(`🛡️ ${boss.name} отбивает осаду ${bossSieges}/${BOSS_SIEGES_TO_WIN}.`);
+    setStatus(`🛡️ ${boss.name} отбивает осаду ${bossSieges}/${BOSS_SIEGES_TO_WIN}. +${fmt(BOSS_SIEGE_REWARD)} ★`);
     return 'ok';
   }
 
@@ -7218,7 +7289,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       overlay.innerHTML = `
         <div class="modal-card duel-card">
           <div class="modal-title">👑 Вы на Финише с билетом!</div>
-          <div class="modal-text">Занять Финиш и стать Боссом — или продолжить копить очки?<br>Босс должен продержаться <b>${BOSS_SIEGES_TO_WIN} осад</b>. Соперники смогут сбросить его летальной дуэлью на кубиках или нелетальной русской рулеткой.</div>
+          <div class="modal-text">Занять Финиш и стать Боссом — или продолжить копить очки?<br>Босс должен продержаться <b>${BOSS_SIEGES_TO_WIN} осад</b>. Соперники смогут сбросить его летальной дуэлью на кубиках или нелетальной русской рулеткой.<br>Заняв Финиш, вы сразу вернёте <b>${BOSS_TICKET_REFUND_PCT}% цены билета</b> — <b>+${fmt(Math.round(ticketPrice * BOSS_TICKET_REFUND_PCT / 100))} ★</b>.</div>
           <div class="modal-buttons">
             <button class="modal-btn boss-occupy" data-choice="occupy" type="button">👑 Занять Финиш</button>
             <button class="modal-btn boss-save" data-choice="continue" type="button">💰 Продолжить копить очки</button>
@@ -7230,7 +7301,26 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function botBossFinishChoice(bot) {
-    return Math.random() < 0.8 ? 'occupy' : 'continue';
+    // Бот обычно занимает Финиш: это прямой путь к победе.
+    return Math.random() < 0.9 ? 'occupy' : 'continue';
+  }
+
+  // Выбор бота при встрече с Боссом: дуэль (летально, ~50% стать Боссом),
+  // рулетка (не летально, шанс сбросить Босса и вернуться на Старт при неудаче).
+  function botBossEncounterChoice(bot, boss) {
+    if (!bot || !boss) return 'roulette';
+    const mustStop = bossSieges >= BOSS_SIEGES_TO_WIN - 1; // Босс в одном шаге от победы
+    if (mustStop) return Math.random() < 0.75 ? 'duel' : 'roulette';
+    const rivals = players.filter(x => !x.eliminated && x !== bot && x !== boss);
+    const avgRival = rivals.length ? rivals.reduce((s, x) => s + x.score, 0) / rivals.length : 0;
+    const strong = (bot.bossTicket || bot.score >= ticketPrice) && bot.score >= avgRival;
+    if (bot.bossTicket) {
+      // С билетом победа в дуэли сразу делает Боссом — стоит рискнуть
+      return Math.random() < 0.65 ? 'duel' : 'roulette';
+    }
+    if (bossSieges >= 3) return Math.random() < 0.5 ? 'duel' : 'roulette';
+    if (strong) return Math.random() < 0.2 ? 'duel' : 'roulette';
+    return Math.random() < 0.45 ? 'duel' : 'roulette';
   }
 
   function showBossEncounterModal(p, boss) {
@@ -7297,9 +7387,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     if (cR.sum > bR.sum) {
       logEvent(`⚔️💀 ${pName(challenger)} побеждает Босса ${pName(boss)} в летальной дуэли! Босс выбывает.`, 'success');
-      await showDuelOutcomeModal("⚔️ Босс повержен!", makeDuelRollsHtml(challenger, cR, boss, bR, challenger) + `<p><b>${challenger.name}</b> побеждает в летальной дуэли и сбрасывает Босса. <b>${boss.name}</b> выбывает из игры.</p><p><b>${challenger.name}</b> занимает Финиш как новый Босс!</p>`, "Продолжить", 0);
+      await showDuelOutcomeModal("⚔️ Босс повержен!", makeDuelRollsHtml(challenger, cR, boss, bR, challenger) + `<p><b>${challenger.name}</b> побеждает в летальной дуэли и сбрасывает Босса. <b>${boss.name}</b> выбывает из игры.</p><p><b>${challenger.name}</b> занимает Финиш как новый Босс и получает трофей <b>+${fmt(BOSS_DETHRONE_REWARD)} ★</b>!</p>`, "Продолжить", 0);
       eliminatePlayer(boss);
-      if (!challenger.eliminated) makeBoss(challenger, true);
+      if (!challenger.eliminated) { makeBoss(challenger, true); grantOverthrowReward(challenger); }
       return 'ok';
     }
 
@@ -7331,8 +7421,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       boss.pos = START_IDX; boss.isBoss = false; bossPlayer = null; bossSieges = 0;
       updatePieces(); updateHud(); pulseCell(START_IDX);
       logEvent(`🎲💥 Щелчок! Босс ${pName(boss)} сброшен с Финиша (не летально) и возвращается на Старт. ${pName(challenger)} занимает Финиш!`, 'success');
-      await showDuelOutcomeModal("🎲 Босс сброшен!", `<p>Барабан щёлкнул у Босса! <b>${boss.name}</b> не погибает, но покидает Финиш и возвращается на <b>Старт</b>.</p><p><b>${challenger.name}</b> становится новым Боссом на Финише!</p>`, "Продолжить", 0);
-      if (!challenger.eliminated) makeBoss(challenger, true);
+      await showDuelOutcomeModal("🎲 Босс сброшен!", `<p>Барабан щёлкнул у Босса! <b>${boss.name}</b> не погибает, но покидает Финиш и возвращается на <b>Старт</b>.</p><p><b>${challenger.name}</b> становится новым Боссом на Финише и получает трофей <b>+${fmt(BOSS_DETHRONE_REWARD)} ★</b>!</p>`, "Продолжить", 0);
+      if (!challenger.eliminated) { makeBoss(challenger, true); grantOverthrowReward(challenger); }
       return 'ok';
     }
 
@@ -7351,8 +7441,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     await sleep(400);
     let action;
     if (p.isBot) {
-      const r = Math.random();
-      action = r < 0.5 ? 'duel' : (r < 0.8 ? 'roulette' : 'retreat');
+      action = botBossEncounterChoice(p, boss);
     } else {
       action = await showBossEncounterModal(p, boss);
     }
@@ -7379,6 +7468,34 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     logEvent(`🛒 ${pName(player)}: <b>🧨 Динамит</b> (в запасе ${player.dynamiteCount})`, 'ability');
     updateHud();
     return true;
+  }
+  function canRepairFinishFor(player) {
+    if (!bossMode || !bossOnFinish() || gameOver || finishDestroyed) return false;
+    if (!player || player.eliminated || player.blockedTurns > 0 || player.inPolice) return false;
+    if (player !== bossPlayer && !player.isBoss) return false;
+    if (finishDurability >= finishMaxDurability) return false;
+    return player.score >= costWithDiscount(player, repairCost());
+  }
+  function repairFinishFor(player) {
+    if (!canRepairFinishFor(player)) return false;
+    const cost = costWithDiscount(player, repairCost());
+    player.score -= cost;
+    const before = finishDurability;
+    finishDurability = Math.min(finishMaxDurability, finishDurability + BOSS_REPAIR_AMOUNT);
+    const repaired = finishDurability - before;
+    const idx = FINISH_IDX;
+    floatValue(idx, `+${repaired} 🛡️`, "#3ddc97");
+    pulseCell(idx);
+    refreshFinishCell();
+    logEvent(`🛠️ Босс ${pName(player)} ремонтирует Финиш: <b>+${repaired} прочности</b> (${finishDurability}/${finishMaxDurability}) за ${fmt(cost)} ★`, 'ability');
+    updateHud();
+    return true;
+  }
+  function grantOverthrowReward(player) {
+    if (!player || player.eliminated) return;
+    player.score += BOSS_DETHRONE_REWARD;
+    logEvent(`🏆 ${pName(player)} получает трофей за свержение Босса: <b>+${fmt(BOSS_DETHRONE_REWARD)} ★</b>`, 'success');
+    updateHud();
   }
   function destroyFinish() {
     if (!bossMode || finishDestroyed || !bossOnFinish()) return false;
@@ -7637,7 +7754,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const overlay = document.createElement("div");
       overlay.className = "modal-overlay";
       const sapperDisabled = player.hasSapper;
-      const defenseDisabled = (player.defenseCount || 0) >= 3;
+      const defenseDisabled = player.hasDefense;
       const antivirusDisabled = player.virusImmunityTurns >= ANTIVIRUS_MAX_UPGRADE;
       overlay.innerHTML = `
         <div class="modal-card lap-card">
@@ -7683,10 +7800,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     else { choice = await showLapModal(p); }
     if (choice === "sapper") { p.hasSapper = true; logEvent(`🏁 ${pName(p)}: <b>🛠️ Сапёр</b>`, 'ability'); }
     else if (choice === "defense") {
-      p.defenseCount = 3;
+      p.defenseCount = 1;
       p.hasDefense = true;
       p.defenseCode = 1 + Math.floor(Math.random() * DEFENSE_CODE_MAX);
-      logEvent(`🏁 ${pName(p)}: <b>🛡️ Защита ×3</b>`, 'ability');
+      logEvent(`🏁 ${pName(p)}: <b>🛡️ Защита</b>`, 'ability');
     }
     else if (choice === "preciseStep") { p.preciseStepCount++; logEvent(`🏁 ${pName(p)}: <b>🎯 Точный шаг</b> (в запасе ${p.preciseStepCount})`, 'ability'); }
     else if (choice === "antivirus") {
@@ -7813,7 +7930,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       }
       return;
     }
-    const targets = players.filter(x => !x.eliminated && x !== p && x.wanted > 0);
+    const targets = players.filter(x => !x.eliminated && x !== p && x.wanted > 0 && !(bossMode && (x === bossPlayer || x.isBoss)));
     if (targets.length === 0) {
       logEvent(`🚔 ${pName(p)}: разыскиваемых нет`, 'system');
       await sleep(500);
@@ -7821,6 +7938,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       let target;
       if (p.isBot) { await sleep(600); target = targets.reduce((a, b) => a.wanted > b.wanted ? a : b); }
       else { target = await showPoliceInformantModal(p, targets); }
+      if (target && bossMode && (target === bossPlayer || target.isBoss)) target = null;
       if (target) {
         const reward = target.wanted * POLICE_REWARD_PER_STAR;
         const tw = target.wanted;
@@ -7902,14 +8020,15 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     returnBtn: 'Отбрасывает соперника на 6 клеток назад',
     freezeBtn: 'Соперник пропускает ход и теряет 5% HP',
     blockBtn: 'Соперник 3 хода не получает очки и не может покупать',
-    defenseBtn: '3 заряда: атакующий угадывает код 1–6, после пробития код меняется',
+    defenseBtn: 'Защищает от Возврата, Заморозки, Блокировки и Марионетки. 1 заряд: атакующий угадывает код 1–6; угадал — защита теряет заряд, ошибся — атака не проходит. Жетон улучшения добавляет заряды до 3',
     preciseStepBtn: 'Ход на 1–3 клетки вперёд без кубиков',
     virusBtn: 'Соперник 3 хода теряет весь счёт (до 100★)',
     antivirusBtn: 'Иммунитет к вирусу на 6 ходов, усиливается до 12',
     releaseBtn: 'Выйти из полиции без штрафа и сбросить розыск — нажмите кнопку, пока вы в тюрьме',
-    puppetBtn: 'Один ход управляете соперником: назад, кража билета или способности',
+    puppetBtn: 'Один ход управляете соперником: назад, кража билета или способности. Цель с Защитой может отразить Марионетку (код 1–6)',
     newsAnchorBtn: 'Ведущий новостей: влияет на события поля «Новости» — суммы инфляции и кризиса, негативный тренд, взрыв мин вместо амнистии. Действует 2 круга, один на партию',
-    dynamiteBtn: 'Бросок динамита на Финиш: чем дальше ваша фишка, тем дольше и выше полёт. Взрыв снимает −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, и Босс выбывает'
+    dynamiteBtn: 'Бросок динамита на Финиш: чем дальше ваша фишка, тем дольше и выше полёт. Взрыв снимает −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, и Босс выбывает',
+    repairBtn: 'Ремонт Финиша: Босс восстанавливает +25 прочности за 400★ (не выше 100). Доступно только Боссу, пока он стоит на Финише'
   };
   function shopBtnLabel(btn, text) {
     const desc = SHOP_DESC[btn.id];
@@ -7989,7 +8108,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const p = players[current];
     const canAct2 = netMode !== 'guest' || current === netMyIndex;
     if (!p || gameOver || p.eliminated) { defenseBtn.disabled = true; defenseBtn.classList.remove("owned"); shopBtnLabel(defenseBtn, `🛡️ Защита · ${fmt(defenseCost())}★`); return; }
-     if (p.hasDefense) { defenseBtn.disabled = true; defenseBtn.classList.add("owned"); shopBtnLabel(defenseBtn, `🛡️ Защита ×${p.defenseCount || 1}`); return; }
+     if (p.hasDefense) { defenseBtn.disabled = true; defenseBtn.classList.add("owned"); shopBtnLabel(defenseBtn, (p.defenseCount || 1) > 1 ? `🛡️ Защита ×${p.defenseCount}` : "🛡️ Защита"); return; }
     const canBuy = !busy && !p.isBot && !gameOver && p.blockedTurns === 0 && !p.inPolice && p.score >= defenseCost() && !targetingMine && !targetingReturn && !targetingFreeze && !targetingBlock && !targetingVirus && canAct2;
     defenseBtn.disabled = !canBuy; defenseBtn.classList.remove("owned"); shopBtnLabel(defenseBtn, `🛡️ Защита · ${fmt(defenseCost())}★`);
   }
@@ -8235,6 +8354,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     resetCellLayout();
     refreshBoardCells();
     if (dynamiteBtn) dynamiteBtn.hidden = !bossMode;
+    if (repairBtn) repairBtn.hidden = !bossMode;
 
     players = [];
     for (let i = 0; i < count; i++) {
@@ -8410,6 +8530,13 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (bot.inPolice && bot.wanted > 0) { busy = false; doRoll(); return; }
 
       // === Использование накопленного ===
+      // Босс-бот ремонтирует Финиш, когда прочность просела (или он близок к победе)
+      if (bossMode && bossOnFinish() && (bot === bossPlayer || bot.isBoss) && canRepairFinishFor(bot)
+          && (finishDurability <= finishMaxDurability / 2 || (bossSieges >= BOSS_SIEGES_TO_WIN - 1 && finishDurability < finishMaxDurability))) {
+        repairFinishFor(bot);
+        await sleep(350);
+        if (gen !== generation || gameOver) return;
+      }
       if (bossMode && bossOnFinish() && bot.dynamiteCount > 0 && !finishDestroyed && bot !== bossPlayer && !bot.isBoss) {
         await useDynamiteFor(bot);
         if (gameOver || gen !== generation) return;
@@ -8456,7 +8583,14 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       if (bot.virusCount === 0 && canBuyVirusFor(bot) && Math.random() < 0.15) { buyVirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if (bot.antivirusCount === 0 && canBuyAntivirusFor(bot) && Math.random() < 0.2) { buyAntivirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
       if ((bot.releaseCount || 0) === 0 && canBuyReleaseFor(bot) && Math.random() < 0.15) { buyReleaseFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
-      if (bossMode && bossOnFinish() && bot !== bossPlayer && !bot.isBoss && bot.dynamiteCount === 0 && canBuyDynamiteFor(bot) && !finishDestroyed && Math.random() < 0.5) { buyDynamiteFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      if (bossMode && bossOnFinish() && bot !== bossPlayer && !bot.isBoss && !finishDestroyed && canBuyDynamiteFor(bot)) {
+        const bossNearVictory = bossSieges >= BOSS_SIEGES_TO_WIN - 2;
+        const finishWeak = finishDurability <= BOSS_DYNAMITE_DAMAGE * 2;
+        const urgent = bossNearVictory || finishWeak;
+        const wantCount = urgent ? 2 : 1;
+        const chance = urgent ? 0.85 : 0.5;
+        if (bot.dynamiteCount < wantCount && Math.random() < chance) { buyDynamiteFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
+      }
       if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
       if (Math.random() < 0.35 && bot.score >= mineCost()) {
         const valid = [...getValidMineCells(bot)];
@@ -8796,6 +8930,18 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       return;
     }
     buyDynamiteFor(p);
+  });
+  if (repairBtn) repairBtn.addEventListener("click", () => {
+    if (!bossMode) return;
+    const p = players[current];
+    if (!p || p.eliminated || busy || gameOver || p.isBot) return;
+    if (netMode === 'guest' && current !== netMyIndex) return;
+    if (p !== bossPlayer && !p.isBoss) { setStatus('🛠️ Ремонт Финиша доступен только Боссу'); return; }
+    if (netMode === 'guest') {
+      if (canRepairFinishFor(p)) sendGuestAction('repairFinish');
+      return;
+    }
+    repairFinishFor(p);
   });
 
   if (onlineChatSendBtn) onlineChatSendBtn.addEventListener("click", sendOnlineChatMessage);
