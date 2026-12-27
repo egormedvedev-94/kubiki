@@ -4859,24 +4859,22 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function botTokenChoice(bot) {
-    const options = [];
-    if (bot.mineDamage < 75) options.push('mine');
-    if (bot.freezeDamagePct < 15) options.push('freeze');
-    if (bot.virusImmunityTurns > 0 && bot.virusImmunityTurns < ANTIVIRUS_MAX_UPGRADE) options.push('antivirus');
-    if ((bot.defenseCount || 0) > 0 && (bot.defenseCount || 0) < DEFENSE_MAX_CHARGES) options.push('defense');
-    if (options.length === 0) return 'points';
-    return options[Math.floor(Math.random() * options.length)];
+    // Умный выбор улучшения: сначала усиление защиты, затем урон мин/заморозки и антивирус
+    if ((bot.defenseCount || 0) > 0 && (bot.defenseCount || 0) < DEFENSE_MAX_CHARGES) return 'defense';
+    if (bot.mineDamage < 75) return 'mine';
+    if (bot.freezeDamagePct < 15) return 'freeze';
+    if (bot.virusImmunityTurns > 0 && bot.virusImmunityTurns < ANTIVIRUS_MAX_UPGRADE) return 'antivirus';
+    return 'points';
   }
 
   function botUpgradeTokenChoice(bot) {
-    const options = [];
-    if ((bot.maxHp || MAX_HP) < 250) options.push('hp');
-    if ((bot.scoreBonusPct || 0) < 100) options.push('score');
-    if ((bot.mineResistPct || 0) < 75) options.push('resist');
-    if ((bot.shopDiscountPct || 0) < 30) options.push('discount');
-    if ((bot.sapperMult || 1) < 4) options.push('sapper');
-    if (options.length === 0) return 'points';
-    return options[Math.floor(Math.random() * options.length)];
+    // Умный выбор прокачки: доход за клетки → максимум HP → скидка → сопротивление → сапёр
+    if ((bot.scoreBonusPct || 0) < 100) return 'score';
+    if ((bot.maxHp || MAX_HP) < 250) return 'hp';
+    if ((bot.shopDiscountPct || 0) < 30) return 'discount';
+    if ((bot.mineResistPct || 0) < 75) return 'resist';
+    if ((bot.sapperMult || 1) < 4) return 'sapper';
+    return 'points';
   }
 
   function showUpgradeTokenModal(p) {
@@ -5826,7 +5824,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       if (p.isBot) {
         setTimeout(() => {
           if (!targetingTeleport || teleportOwner !== p) return;
-          const idx = options[Math.floor(Math.random() * options.length)];
+          let idx = options[0], bestV = -Infinity;
+          for (const o of options) {
+            const v = botLandingValue(p, o);
+            if (v > bestV) { bestV = v; idx = o; }
+          }
           finishTeleport(idx);
         }, 800);
       }
@@ -6546,14 +6548,33 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function botInfluenceChoice(bot) {
-    const available = ["block", "freeze", "virus"];
-    if (!newsAnchor) available.push("anchor");
-    if (!bot.hasReturn) available.push("return");
-    if (ticketHolder && ticketHolder !== bot && !ticketHolder.eliminated) {
-      const attacks = available.filter(o => o === "return" || o === "freeze" || o === "virus");
-      if (attacks.length > 0) return attacks[Math.floor(Math.random() * attacks.length)];
+    const rivals = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x));
+    const attackable = rivals.filter(x => !(bossMode && (x === bossPlayer || x.isBoss)));
+    const ticketRival = attackable.find(x => x === ticketHolder);
+    const bossThreat = bossMode && bossPlayer && !bossPlayer.eliminated && bossPlayer !== bot && !botIsAlly(bot, bossPlayer) && bossSieges >= 2;
+    const topThreat = botBestTarget(bot, rivals);
+    // 1. Сорвать победу держателю билета / усилить лидера
+    if (ticketRival) {
+      if (!bot.hasReturn) return "return";
+      if (!ticketRival.frozen) return "freeze";
+      if (ticketRival.virusImmunityTurns === 0) return "virus";
+      return "block";
     }
-    return available[Math.floor(Math.random() * available.length)];
+    // 2. Помешать Боссу удержать Финиш
+    if (bossThreat) {
+      if (bossPlayer.blockedTurns === 0) return "block";
+      if (bossPlayer.virusImmunityTurns === 0) return "virus";
+    }
+    // 3. Бесплатный Ведущий новостей — сильная долгосрочная способность
+    if (!newsAnchor) return "anchor";
+    // 4. Атака на самого опасного соперника
+    if (topThreat) {
+      if (!bot.hasReturn && botDistToFinish(topThreat) <= 12) return "return";
+      if (!topThreat.frozen) return "freeze";
+      if (topThreat.virusImmunityTurns === 0) return "virus";
+    }
+    if ([...getValidMineCells(bot)].length > 0) return "mine";
+    return "block";
   }
   function showWheelModal(player) {
     return new Promise(resolve => {
@@ -6959,7 +6980,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         const maxAmount = Math.max(100, getAliveTotalScore());
         let chosenAmount = null;
         if (anchor.isBot) {
-          chosenAmount = maxAmount;
+          chosenAmount = botNewsInflationAmount(anchor, baseAmount, maxAmount);
         } else {
           chosenAmount = await showNewsAnchorAmountModal(anchor, '📉 Инфляция', `Обычная сумма: <b>${fmt(baseAmount)} ★</b>. Как ведущий измените сумму инфляции от <b>100 ★</b> до общей суммы очков игроков (<b>${fmt(maxAmount)} ★</b>).`, 100, maxAmount, baseAmount);
         }
@@ -6981,7 +7002,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       let blast = false;
       if (anchor) {
         if (anchor.isBot) {
-          blast = mines.size > 0;
+          blast = botNewsChooseBlast(anchor);
         } else {
           const anchorChoice = await showNewsAnchorChoiceModal(anchor, 'Амнистия или взрыв?', 'Заменить «Амнистию» на «Взрыв»? Все мины взорвутся, а соперники в радиусе мин получат урон даже с сапёром.', [
             { id: 'keep', label: '🕊️ Оставить амнистию' },
@@ -7019,7 +7040,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       let trendTarget = null;
       if (anchor) {
         if (anchor.isBot) {
-          const candidates = players.filter(x => !x.eliminated && x !== anchor);
+          const candidates = players.filter(x => !x.eliminated && x !== anchor && !botIsAlly(anchor, x));
           trendTarget = candidates.sort((a, b) => b.score - a.score)[0] || null;
           negative = !!trendTarget;
         } else {
@@ -7048,7 +7069,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         const maxAmount = Math.max(100, getAliveTotalScore());
         let chosenAmount = null;
         if (anchor.isBot) {
-          chosenAmount = maxAmount;
+          chosenAmount = botNewsCrisisAmount(anchor, baseAmount, maxAmount);
         } else {
           chosenAmount = await showNewsAnchorAmountModal(anchor, '💥 Кризис', `Обычная сумма: <b>${fmt(baseAmount)} ★</b>. Как ведущий измените сумму кризиса от <b>100 ★</b> до общей суммы очков игроков (<b>${fmt(maxAmount)} ★</b>).`, 100, maxAmount, baseAmount);
         }
@@ -7085,8 +7106,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     else { choice = await showInfluenceModal(p); }
     if (choice === "mine") {
       if (p.isBot) {
-        const valid = [...getValidMineCells(p)];
-        if (valid.length > 0) { const idx = valid[Math.floor(Math.random() * valid.length)]; placeMineAt(p, idx, true); await sleep(800); }
+        const idx = botPickMineCell(p);
+        if (idx >= 0) { placeMineAt(p, idx, true); await sleep(800); }
       } else {
         freeMineMode = true;
         await new Promise(resolve => { influenceMineResolve = resolve; enterMineTargeting(); });
@@ -7351,12 +7372,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (eligible.length === 0) return;
 
     if (p.isBot) {
-      if (Math.random() > 0.45) return;
-      const target = eligible[Math.floor(Math.random() * eligible.length)];
+      const target = botBestTarget(p, eligible);
+      if (!target) return;
       const maxStake = getDuelMaxStake(p, target);
-      const stakes = [100, 200, 300, 400, 500].filter(s => s <= maxStake);
+      if (maxStake < 100) return;
+      const isBehind = (target.score || 0) > (p.score || 0);
+      if (Math.random() > (isBehind ? 0.7 : 0.25)) return;
+      // Не рискуем деньгами, отложенными на билет
+      const surplus = Math.max(0, p.score - botTicketReserve(p));
+      const cap = Math.min(maxStake, Math.floor(surplus / 100) * 100);
+      const stakes = [100, 200, 300, 400, 500].filter(s => s <= cap);
       if (stakes.length === 0) return;
-      const stake = stakes[Math.floor(Math.random() * stakes.length)];
+      const stake = isBehind ? stakes[stakes.length - 1] : stakes[0];
       await startDuel(p, target, stake);
       return;
     }
@@ -7447,26 +7474,26 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function botBossFinishChoice(bot) {
-    // Бот обычно занимает Финиш: это прямой путь к победе.
-    return Math.random() < 0.9 ? 'occupy' : 'continue';
+    // Стать Боссом — прямой путь к победе. Бот занимает Финиш, если у него есть силы
+    // и прочность Финиша не на исходе (иначе разумнее дождаться следующего круга).
+    if (!bot) return 'occupy';
+    if (finishDurability <= BOSS_DYNAMITE_DAMAGE) return Math.random() < 0.5 ? 'occupy' : 'continue';
+    if (bot.hp <= 25 && Math.random() < 0.4) return 'continue';
+    return 'occupy';
   }
 
   // Выбор бота при встрече с Боссом: дуэль (летально, ~50% стать Боссом),
   // рулетка (не летально, шанс сбросить Босса и вернуться на Старт при неудаче).
   function botBossEncounterChoice(bot, boss) {
     if (!bot || !boss) return 'roulette';
-    const mustStop = bossSieges >= BOSS_SIEGES_TO_WIN - 1; // Босс в одном шаге от победы
-    if (mustStop) return Math.random() < 0.75 ? 'duel' : 'roulette';
-    const rivals = players.filter(x => !x.eliminated && x !== bot && x !== boss);
-    const avgRival = rivals.length ? rivals.reduce((s, x) => s + x.score, 0) / rivals.length : 0;
-    const strong = (bot.bossTicket || bot.score >= ticketPrice) && bot.score >= avgRival;
-    if (bot.bossTicket) {
-      // С билетом победа в дуэли сразу делает Боссом — стоит рискнуть
-      return Math.random() < 0.65 ? 'duel' : 'roulette';
-    }
-    if (bossSieges >= 3) return Math.random() < 0.5 ? 'duel' : 'roulette';
-    if (strong) return Math.random() < 0.2 ? 'duel' : 'roulette';
-    return Math.random() < 0.45 ? 'duel' : 'roulette';
+    const lastStand = bossSieges >= BOSS_SIEGES_TO_WIN - 1; // эта осада решит исход: рулетка почти не спасает, дуэль даёт шанс ~50%
+    if (lastStand) return Math.random() < 0.95 ? 'duel' : 'roulette';
+    const rivals = players.filter(x => !x.eliminated && x !== bot && x !== boss && !botIsAlly(bot, x));
+    const bestRival = rivals.reduce((m, x) => Math.max(m, x.score || 0), 0);
+    if (bot.bossTicket) return Math.random() < 0.75 ? 'duel' : 'roulette';
+    if (bossSieges >= 3) return Math.random() < 0.8 ? 'duel' : 'roulette';
+    if (bot.score <= bestRival) return Math.random() < 0.55 ? 'duel' : 'roulette'; // догоняет — риск оправдан
+    return Math.random() < 0.3 ? 'duel' : 'roulette';
   }
 
   function showBossEncounterModal(p, boss) {
@@ -7926,6 +7953,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   function botLapChoice(bot) {
+    const holdsTicket = bossMode ? !!bot.bossTicket : ticketHolder === bot;
+    if (holdsTicket) {
+      if (!bot.hasDefense) return "defense";
+      if (bot.preciseStepCount === 0) return "preciseStep";
+      if (!bot.hasSapper) return "sapper";
+      return "preciseStep";
+    }
     if (!bot.hasSapper) return "sapper";
     if (!bot.hasDefense) return "defense";
     return "preciseStep";
@@ -8048,7 +8082,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       let usedToken = false;
       if (p.score >= fine) {
         let choice;
-        if (p.isBot) { await sleep(600); choice = (hasToken && Math.random() < 0.4) ? "token" : "pay"; }
+        if (p.isBot) { await sleep(600); choice = (hasToken && fine >= 1000) ? "token" : "pay"; }
         else { choice = await showPoliceWantedModal(p, fine); }
         if (choice === "token" && hasToken) {
           usedToken = true;
@@ -8086,7 +8120,15 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       await sleep(500);
     } else {
       let target;
-      if (p.isBot) { await sleep(600); target = targets.reduce((a, b) => a.wanted > b.wanted ? a : b); }
+      if (p.isBot) {
+        await sleep(600);
+        let bestScore = -Infinity;
+        for (const x of targets) {
+          if (botIsAlly(p, x)) continue;
+          const sc = x.wanted * 150 + botThreat(p, x) + (x === ticketHolder ? 400 : 0);
+          if (sc > bestScore) { bestScore = sc; target = x; }
+        }
+      }
       else { target = await showPoliceInformantModal(p, targets); }
       if (target && bossMode && (target === bossPlayer || target.isBoss)) target = null;
       if (target) {
@@ -8121,8 +8163,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     let choice;
     if (p.isBot) {
       await sleep(700);
-      choice = (hasToken && (!canAfford || Math.random() < 0.4)) ? "token"
-        : ((canAfford && Math.random() < 0.65) ? "pay" : "roll");
+      if (!canAfford) choice = hasToken ? "token" : "roll";
+      else choice = (hasToken && fine >= 1000) ? "token" : "pay";
     } else {
       choice = await showPoliceEscapeModal(p, fine, canAfford);
     }
@@ -8668,6 +8710,180 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     }
   }
 
+  /* ==================== УМНЫЕ РЕШЕНИЯ БОТОВ ==================== */
+  const BOT_DICE_SUM_P = [0, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]; // вероятности сумм 2d6 (×1/36)
+  function botIdx(p) { return ((p.pos % PERIM) + PERIM) % PERIM; }
+  function botDistForward(fromIdx, toIdx) { return ((toIdx - fromIdx) % PERIM + PERIM) % PERIM; }
+  function botDistToFinish(p) { return botDistForward(botIdx(p), FINISH_IDX); }
+  function botIsAlly(bot, p) { return !!(teamMode && p && bot && p.team === bot.team); }
+  function botThreat(bot, p) {
+    if (!p || p.eliminated || p === bot || botIsAlly(bot, p)) return -1;
+    let t = (p.score || 0) / Math.max(1, ticketPrice) * 100;
+    if (bossMode) {
+      if (p === bossPlayer || p.isBoss) t += 500 + bossSieges * 140;
+      else if (p.bossTicket) t += 260;
+    } else if (p === ticketHolder) {
+      t += 500 + Math.max(0, 24 - botDistToFinish(p)) * 15;
+    }
+    t += Math.max(0, PERIM - botDistToFinish(p)) * 0.8;
+    if (!p.isBot) t += 40; // охотнее мешаем живому игроку
+    return t;
+  }
+  function botBestTarget(bot, candidates) {
+    let best = null, bestT = -1;
+    for (const c of candidates) {
+      const t = botThreat(bot, c);
+      if (t > bestT) { bestT = t; best = c; }
+    }
+    return best;
+  }
+  function botTicketReserve(bot) {
+    if (bossMode) {
+      if (bot === bossPlayer || bot.isBoss) return BOSS_REPAIR_COST_RESERVE;
+      if (bot.bossTicket) return 0;
+      if (bossPlayer && !bossPlayer.eliminated) return 0; // пока Босс на Финише — важнее свергнуть
+      return ticketPrice;
+    }
+    if (ticketHolder === bot || ticketHolder) return 0;
+    return ticketPrice;
+  }
+  const BOSS_REPAIR_COST_RESERVE = 400;
+  function botPickMineCell(bot) {
+    const valid = [...getValidMineCells(bot)];
+    if (!valid.length) return -1;
+    const rivals = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && !(bossMode && (x === bossPlayer || x.isBoss)));
+    if (!rivals.length) return valid[0];
+    let best = valid[0], bestScore = -1;
+    for (const cell of valid) {
+      let score = 0;
+      for (const r of rivals) {
+        const d = botDistForward(botIdx(r), cell);
+        if (d >= 2 && d <= 12) {
+          const w = 1 + Math.max(0, botThreat(bot, r)) / 200;
+          score += BOT_DICE_SUM_P[d] * w;
+        }
+      }
+      if (score > bestScore + 1e-9) { bestScore = score; best = cell; }
+    }
+    return best;
+  }
+  function botLandingValue(bot, idx) {
+    let v = 0;
+    if (idx === FINISH_IDX) {
+      if (bossMode) {
+        if (bossPlayer && bossPlayer !== bot && !bossPlayer.eliminated) v = 700;
+        else if (!bossPlayer && bot.bossTicket && !finishDestroyed) v = 5000;
+        else v = 0;
+      } else if (ticketHolder === bot) v = 100000;
+      else v = 250;
+    } else if (idx === START_IDX) {
+      v = 500 + LAP_BONUS + LAP_HEAL * 8;
+    } else if (idx === POLICE_IDX) {
+      v = bot.wanted > 0 ? -(bot.wanted * POLICE_FINE_PER_STAR + 400) : -350;
+    } else if (idx === INFLUENCE_IDX) {
+      v = 650;
+    } else if (idx === WHEEL_IDX) {
+      v = 350;
+    } else if (idx === BANK_IDX) {
+      v = 180;
+    } else if (idx === NEWS_IDX) {
+      v = 0;
+    } else if (isNumericCell(idx)) {
+      let pts = cellValueAt(idx) * POINTS_MULT * (1 + (bot.scoreBonusPct || 0) / 100);
+      if (bot.nextDoublePoints) pts *= 2;
+      if (bot.negativeTrend) pts = -pts * 2;
+      v = pts + 120;
+    }
+    if (mines.has(idx) && mines.get(idx) !== bot) {
+      const dmg = Math.max(1, Math.round(getMineDamage(mines.get(idx)) * (1 - (bot.mineResistPct || 0) / 100)));
+      if (bot.hasSapper) v -= 60;
+      else v -= (dmg >= bot.hp ? 6000 : dmg * 8);
+    }
+    return v;
+  }
+  function botPreciseStepChoice(bot) {
+    let bestSteps = 0, bestVal = -Infinity;
+    for (let s = 1; s <= 3; s++) {
+      const idx = (botIdx(bot) + s) % PERIM;
+      const v = botLandingValue(bot, idx);
+      if (v > bestVal) { bestVal = v; bestSteps = s; }
+    }
+    return { steps: bestSteps, value: bestVal };
+  }
+  function botPuppetChoice(victim) {
+    if (victim === ticketHolder) return { action: 'stealTicket' };
+    if (victim.freezeCount > 0 && !victim.frozen) return { action: 'selfFreeze' };
+    if (victim.blockCount > 0 && victim.blockedTurns === 0) return { action: 'selfBlock' };
+    if (victim.virusCount > 0 && victim.virusImmunityTurns === 0) return { action: 'selfVirus' };
+    const order = [['preciseStep','preciseStepCount'],['freeze','freezeCount'],['block','blockCount'],['virus','virusCount'],['mine','mineCount'],['medkit','medkitCount'],['antivirus','antivirusCount'],['release','releaseCount']];
+    for (const [id, key] of order) if ((victim[key] || 0) > 0) return { action: 'steal', abilityId: id };
+    return { action: 'roll' };
+  }
+  async function botUseVirus(bot) {
+    const targets = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && x.virusImmunityTurns === 0 && (x.score || 0) > 0);
+    if (!targets.length) return false;
+    const target = targets.find(x => x === ticketHolder) || botBestTarget(bot, targets);
+    if (!target) return false;
+    bot.virusCount--;
+    await applyVirus(bot, target);
+    updateHud();
+    return true;
+  }
+  async function botUsePuppet(bot) {
+    const targets = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && !(bossMode && (x === bossPlayer || x.isBoss)));
+    if (!targets.length) return false;
+    const target = targets.find(x => x === ticketHolder) || botBestTarget(bot, targets);
+    if (!target) return false;
+    bot.puppetCount--;
+    await executePuppetAction(bot, target, botPuppetChoice(target));
+    updateHud();
+    return true;
+  }
+  function botNewsInflationAmount(anchor, baseAmount, maxAmount) {
+    const clamp = a => Math.max(100, Math.min(maxAmount, Math.round(a)));
+    const candidates = new Set([100, clamp(baseAmount), maxAmount]);
+    players.forEach(x => { if (!x.eliminated) candidates.add(clamp(x.score)); });
+    const alive = players.filter(x => !x.eliminated);
+    let best = clamp(baseAmount), bestScore = -Infinity;
+    for (const A of candidates) {
+      const ownAfter = Math.max(0, anchor.score - Math.min(anchor.score, A));
+      let maxRivalAfter = 0;
+      alive.forEach(x => {
+        if (x === anchor || botIsAlly(anchor, x)) return;
+        const after = Math.max(0, x.score - Math.min(x.score, A));
+        if (after > maxRivalAfter) maxRivalAfter = after;
+      });
+      const score = ownAfter - maxRivalAfter;
+      if (score > bestScore + 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && A < best)) { bestScore = score; best = A; }
+    }
+    return best;
+  }
+  function botNewsChooseBlast(anchor) {
+    const entries = Array.from(mines.entries());
+    if (!entries.length) return false;
+    let rivalDmg = 0, friendlyDmg = 0;
+    for (const [idx, owner] of entries) {
+      const ownerDamage = getMineDamage(owner);
+      players.forEach(x => {
+        if (x.eliminated || x === owner) return;
+        const xIdx = botIdx(x);
+        const dist = Math.min((xIdx - idx + PERIM) % PERIM, (idx - xIdx + PERIM) % PERIM);
+        if (dist > MINE_BLAST_RADIUS) return;
+        const dmg = Math.max(1, Math.round(ownerDamage * (1 - (x.mineResistPct || 0) / 100)));
+        if (x === anchor || botIsAlly(anchor, x)) friendlyDmg += dmg; else rivalDmg += dmg;
+      });
+    }
+    return rivalDmg > friendlyDmg;
+  }
+  function botNewsCrisisAmount(anchor, baseAmount, maxAmount) {
+    const clamp = a => Math.max(100, Math.min(maxAmount, Math.round(a)));
+    const alive = players.filter(x => !x.eliminated).sort((a, b) => b.score - a.score);
+    const leader = alive[0];
+    if (!leader) return clamp(baseAmount);
+    if (leader === anchor || botIsAlly(anchor, leader)) return 100; // не бьём по себе и союзникам
+    return clamp(Math.max(leader.score, 100));
+  }
+
   async function scheduleBotTurn() {
     if (gameOver || busy || netMode === 'guest') return;
     const bot = players[current];
@@ -8682,94 +8898,140 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
 
     setTimeout(async () => {
       if (gen !== generation || gameOver) return;
+      const dead = () => (gen !== generation || gameOver);
       if (bot.blockedTurns > 0) { busy = false; doRoll(); return; }
       if (bot.inPolice && bot.wanted > 0) { busy = false; doRoll(); return; }
 
       // === Использование накопленного ===
-      // Босс-бот ремонтирует Финиш, когда прочность просела (или он близок к победе)
-      if (bossMode && bossOnFinish() && (bot === bossPlayer || bot.isBoss) && canRepairFinishFor(bot)
-          && (finishDurability <= finishMaxDurability / 2 || (bossSieges >= BOSS_SIEGES_TO_WIN - 1 && finishDurability < finishMaxDurability))) {
-        repairFinishFor(bot);
-        await sleep(350);
-        if (gen !== generation || gameOver) return;
+      // Босс-бот ремонтирует Финиш, как только прочность просела
+      if (bossMode && bossOnFinish() && (bot === bossPlayer || bot.isBoss)) {
+        const missing = finishMaxDurability - finishDurability;
+        const needRepair = missing > 0 && (missing >= 15 || bossSieges >= BOSS_SIEGES_TO_WIN - 1);
+        if (needRepair && canRepairFinishFor(bot)) {
+          repairFinishFor(bot);
+          await sleep(350);
+          if (dead()) return;
+        }
       }
+      // Не-босс бросает уже купленный Динамит
       if (bossMode && bossOnFinish() && bot.dynamiteCount > 0 && !finishDestroyed && bot !== bossPlayer && !bot.isBoss) {
         await useDynamiteFor(bot);
-        if (gameOver || gen !== generation) return;
+        if (dead()) return;
         busy = true; rollBtn.disabled = true;
         await sleep(350);
-        if (gen !== generation || gameOver) return;
+        if (dead()) return;
       }
-      if (bot.medkitCount > 0 && bot.hp <= 50) { useMedkitFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
-      if (bot.antivirusCount > 0 && bot.virusImmunityTurns === 0 && Math.random() < 0.7) { useAntivirusFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
-      if (bot.blockCount > 0 && Math.random() < 0.55) { const u = await botUseBlock(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
-      if (bot.freezeCount > 0 && Math.random() < 0.6) { const u = await botUseFreeze(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
-      if (bot.hasReturn && Math.random() < 0.5) { const u = await botUseReturn(bot); if (u) { await sleep(400); if (gen !== generation || gameOver) return; } }
-      if (bot.virusCount > 0 && Math.random() < 0.45) {
-        const opponents = players.filter(x => !x.eliminated && x !== bot && x.virusImmunityTurns === 0);
-        if (opponents.length > 0) {
-          const target = opponents.find(x => x === ticketHolder) || opponents[Math.floor(Math.random() * opponents.length)];
-          bot.virusCount--;
-          await applyVirus(bot, target);
-          await sleep(400);
-          if (gen !== generation || gameOver) return;
+      // Аптечка — если здоровье просело
+      if (bot.medkitCount > 0 && bot.hp <= 60) {
+        useMedkitFor(bot); await sleep(350); if (dead()) return;
+      }
+      // Антивирус: если заражён или у соперников есть вирусы и есть что терять
+      if (bot.antivirusCount > 0 && bot.virusImmunityTurns === 0) {
+        const rivalsHaveVirus = players.some(x => !x.eliminated && x !== bot && (x.virusCount || 0) > 0 && !botIsAlly(bot, x));
+        const holdsTicket = bossMode ? !!bot.bossTicket : ticketHolder === bot;
+        if (bot.virusTurns > 0 || (rivalsHaveVirus && (bot.score >= ticketPrice * 0.5 || holdsTicket))) {
+          useAntivirusFor(bot); await sleep(350); if (dead()) return;
         }
       }
-      if (bot.preciseStepCount > 0 && !(bossMode && (bot === bossPlayer || bot.isBoss)) && Math.random() < 0.4) {
-        bot.preciseStepCount--;
-        const steps = 1 + Math.floor(Math.random() * 3);
-        busy = true;
-        const result = await executePreciseStep(bot, steps);
-        if (result !== 'ok') return;
-        if (gen !== generation || gameOver) return;
+      // Атаки на самого опасного соперника
+      if (bot.blockCount > 0) { const u = await botUseBlock(bot); if (dead()) return; if (u) { await sleep(400); if (dead()) return; } }
+      if (bot.freezeCount > 0) { const u = await botUseFreeze(bot); if (dead()) return; if (u) { await sleep(400); if (dead()) return; } }
+      if (bot.hasReturn) { const u = await botUseReturn(bot); if (dead()) return; if (u) { await sleep(400); if (dead()) return; } }
+      if (bot.virusCount > 0) { const u = await botUseVirus(bot); if (dead()) return; if (u) { await sleep(400); if (dead()) return; } }
+      if (bot.puppetCount > 0) { const u = await botUsePuppet(bot); if (dead()) return; if (u) { await sleep(400); if (dead()) return; } }
+      // Точный шаг — выбирает лучшую клетку из 1–3
+      if (bot.preciseStepCount > 0 && !(bossMode && (bot === bossPlayer || bot.isBoss))) {
+        const pchoice = botPreciseStepChoice(bot);
+        if (pchoice.steps > 0 && pchoice.value > 100) {
+          bot.preciseStepCount--;
+          busy = true;
+          const result = await executePreciseStep(bot, pchoice.steps);
+          if (result !== 'ok') return;
+          if (dead()) return;
+        }
       }
 
-      // === Покупки ===
-      if (!bot.hasDefense && canBuyDefenseFor(bot)) {
-        const priority = (bot.score > ticketPrice * 0.8 || ticketHolder === bot) ? 0.35 : 0.15;
-        if (Math.random() < priority) { buyDefenseFor(bot); await sleep(350); if (gen !== generation || gameOver) return; }
+      // === Покупки: всего один вызов на товар, с учётом резерва на билет ===
+      if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (dead()) return; }
+      const reserve = botTicketReserve(bot);
+      const hasSurplus = cost => (bot.score - cost) >= reserve;
+      const doBuy = async (fn, ms) => { if (fn()) { await sleep(ms || 280); return !dead(); } return true; };
+      const holdsTicket = bossMode ? !!bot.bossTicket : ticketHolder === bot;
+      const rivals = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x));
+      const attackableRivals = rivals.filter(x => !(bossMode && (x === bossPlayer || x.isBoss)));
+      const ticketRival = !bossMode && ticketHolder && ticketHolder !== bot && !ticketHolder.eliminated ? ticketHolder : null;
+      const topRival = botBestTarget(bot, attackableRivals);
+
+      // Защита — когда билет на руках или есть угроза атак
+      if (!bot.hasDefense && canBuyDefenseFor(bot) && hasSurplus(shopItemPrice(bot, 'defense'))
+          && (holdsTicket || ticketRival || (bossMode && bossOnFinish() && bossPlayer && bossPlayer !== bot) || bot.score >= ticketPrice * 0.6)) {
+        if (!(await doBuy(() => buyDefenseFor(bot), 320))) return;
       }
-      if (!newsAnchor && canBuyNewsAnchorFor(bot) && Math.random() < 0.2) { buyNewsAnchorFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (bot.medkitCount === 0 && canBuyMedkitFor(bot) && bot.hp <= 60 && Math.random() < 0.6) { buyMedkitFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (bot.blockCount === 0 && canBuyBlockFor(bot) && Math.random() < 0.15) { buyBlockFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (bot.freezeCount === 0 && canBuyFreezeFor(bot) && Math.random() < 0.2) { buyFreezeFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (!bot.hasReturn && canBuyReturnFor(bot) && Math.random() < 0.2) { buyReturnFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (!bot.hasSapper && canBuySapperFor(bot) && Math.random() < 0.25) { buySapperFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
-      if (bot.preciseStepCount === 0 && canBuyPreciseStepFor(bot) && Math.random() < 0.15) { buyPreciseStepFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
-      if (bot.virusCount === 0 && canBuyVirusFor(bot) && Math.random() < 0.15) { buyVirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
-      if (bot.antivirusCount === 0 && canBuyAntivirusFor(bot) && Math.random() < 0.2) { buyAntivirusFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
-      if ((bot.releaseCount || 0) === 0 && canBuyReleaseFor(bot) && Math.random() < 0.15) { buyReleaseFor(bot); await sleep(250); if (gen !== generation || gameOver) return; }
+      // Динамит против Босса — срочная покупка, когда Босс близок к победе или Финиш слаб
       if (bossMode && bossOnFinish() && bot !== bossPlayer && !bot.isBoss && !finishDestroyed && canBuyDynamiteFor(bot)) {
-        const bossNearVictory = bossSieges >= BOSS_SIEGES_TO_WIN - 2;
-        const finishWeak = finishDurability <= BOSS_DYNAMITE_DAMAGE * 2;
-        const urgent = bossNearVictory || finishWeak;
+        const urgent = bossSieges >= BOSS_SIEGES_TO_WIN - 2 || finishDurability <= BOSS_DYNAMITE_DAMAGE * 2;
+        const canPermit = urgent || hasSurplus(shopItemPrice(bot, 'dynamite'));
         const wantCount = urgent ? 2 : 1;
-        const chance = urgent ? 0.85 : 0.5;
-        if (bot.dynamiteCount < wantCount && Math.random() < chance) { buyDynamiteFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      }
-      if (canBuyTicketFor(bot)) { buyTicketFor(bot); await sleep(300); if (gen !== generation || gameOver) return; }
-      if (Math.random() < 0.35 && bot.score >= mineCost()) {
-        const valid = [...getValidMineCells(bot)];
-        if (valid.length > 0) {
-          const idx = valid[Math.floor(Math.random() * valid.length)];
-          if (bot.mineCount > 0) {
-            if (placeMineAt(bot, idx, false)) {
-              setStatus(`🤖 ${bot.name} поставил мину`);
-              updateHud();
-              await sleep(700);
-              if (gen !== generation || gameOver) return;
-            }
-          } else if (canBuyMineFor(bot)) {
-            buyMineFor(bot);
-            await sleep(200);
-            if (placeMineAt(bot, idx, false)) {
-              setStatus(`🤖 ${bot.name} поставил мину`);
-              updateHud();
-              await sleep(700);
-              if (gen !== generation || gameOver) return;
-            }
-          }
+        if (canPermit && bot.dynamiteCount < wantCount) {
+          if (!(await doBuy(() => buyDynamiteFor(bot), 300))) return;
         }
+      }
+      // Аптечка
+      if (bot.medkitCount === 0 && bot.hp <= 75 && canBuyMedkitFor(bot) && hasSurplus(shopItemPrice(bot, 'medkit'))) {
+        if (!(await doBuy(() => buyMedkitFor(bot)))) return;
+      }
+      // Сапёр — выгодно иметь всегда (перенастройка мины без урона)
+      if (!bot.hasSapper && canBuySapperFor(bot) && hasSurplus(shopItemPrice(bot, 'sapper'))) {
+        if (!(await doBuy(() => buySapperFor(bot), 260))) return;
+      }
+      // Точный шаг — при билете (чтобы точно попасть на Финиш) или из свободных денег
+      if (bot.preciseStepCount === 0 && canBuyPreciseStepFor(bot) && hasSurplus(shopItemPrice(bot, 'preciseStep'))) {
+        if (!(await doBuy(() => buyPreciseStepFor(bot), 260))) return;
+      }
+      // Антивирус — если у соперников есть вирусы
+      if (bot.antivirusCount === 0 && bot.virusImmunityTurns === 0 && canBuyAntivirusFor(bot)
+          && hasSurplus(shopItemPrice(bot, 'antivirus')) && rivals.some(x => (x.virusCount || 0) > 0)) {
+        if (!(await doBuy(() => buyAntivirusFor(bot), 260))) return;
+      }
+      // Атаки на угрозу: заморозка, блокировка, возврат, вирус, марионетка
+      if (topRival || ticketRival) {
+        const threat = ticketRival || topRival;
+        if (bot.freezeCount === 0 && ticketRival && !ticketRival.frozen && canBuyFreezeFor(bot) && hasSurplus(shopItemPrice(bot, 'freeze'))) {
+          if (!(await doBuy(() => buyFreezeFor(bot)))) return;
+        }
+        if (bot.blockCount === 0 && canBuyBlockFor(bot) && hasSurplus(shopItemPrice(bot, 'block')) && (ticketRival || botThreat(bot, threat) >= 150)) {
+          if (!(await doBuy(() => buyBlockFor(bot)))) return;
+        }
+        if (!bot.hasReturn && canBuyReturnFor(bot) && hasSurplus(shopItemPrice(bot, 'return')) && (ticketRival ? botDistToFinish(ticketRival) <= 15 : botDistToFinish(threat) <= 10)) {
+          if (!(await doBuy(() => buyReturnFor(bot)))) return;
+        }
+        if (bot.virusCount === 0 && canBuyVirusFor(bot) && hasSurplus(shopItemPrice(bot, 'virus')) && threat && threat.score > 0 && threat.virusImmunityTurns === 0 && (threat === ticketRival || botThreat(bot, threat) >= 200)) {
+          if (!(await doBuy(() => buyVirusFor(bot), 260))) return;
+        }
+        if (bot.puppetCount === 0 && ticketRival && canBuyPuppetFor(bot) && hasSurplus(shopItemPrice(bot, 'puppet'))) {
+          if (!(await doBuy(() => buyPuppetFor(bot), 260))) return;
+        }
+      }
+      // Жетон освобождения — если есть розыск
+      if ((bot.releaseCount || 0) === 0 && bot.wanted > 0 && canBuyReleaseFor(bot) && hasSurplus(shopItemPrice(bot, 'release'))) {
+        if (!(await doBuy(() => buyReleaseFor(bot), 260))) return;
+      }
+      // Мина: покупка и установка в клетку с максимальным шансом поймать соперника
+      if (bot.mineCount === 0 && canBuyMineFor(bot) && hasSurplus(shopItemPrice(bot, 'mine')) && getValidMineCells(bot).size > 0) {
+        if (!(await doBuy(() => buyMineFor(bot), 220))) return;
+      }
+      if (bot.mineCount > 0) {
+        const idx = botPickMineCell(bot);
+        if (idx >= 0 && placeMineAt(bot, idx, false)) {
+          setStatus(`🤖 ${bot.name} ставит мину на клетке ${idx}`);
+          updateHud();
+          await sleep(650);
+          if (dead()) return;
+        }
+      }
+      // Ведущий новостей — сильный бонус, только из свободных денег
+      if (!newsAnchor && canBuyNewsAnchorFor(bot) && hasSurplus(shopItemPrice(bot, 'newsAnchor') + 400)) {
+        if (!(await doBuy(() => buyNewsAnchorFor(bot), 300))) return;
       }
       busy = false;
       doRoll();
@@ -8777,40 +9039,47 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
   }
 
   async function botUseBlock(bot) {
-    const opponents = players.filter(x => !x.eliminated && x !== bot && x.blockedTurns === 0);
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && x.blockedTurns === 0 && !x.inPolice);
     if (opponents.length === 0) return false;
-    let target = opponents.find(x => x === ticketHolder);
-    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    const target = botBestTarget(bot, opponents);
+    if (!target) return false;
     bot.blockCount--;
     const applied = await executeBlock(bot, target);
     updateHud();
     return applied;
   }
   async function botUseFreeze(bot) {
-    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.frozen && !x.inPolice);
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && !x.frozen && !x.inPolice);
     if (opponents.length === 0) return false;
-    let target = opponents.find(x => x === ticketHolder);
-    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    const target = botBestTarget(bot, opponents);
+    if (!target) return false;
     bot.freezeCount--;
     await executeFreeze(bot, target);
     updateHud();
     return true;
   }
   async function botUseReturn(bot) {
-    const opponents = players.filter(x => !x.eliminated && x !== bot && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss)));
+    const opponents = players.filter(x => !x.eliminated && x !== bot && !botIsAlly(bot, x) && !x.inPolice && !(bossMode && (x === bossPlayer || x.isBoss)));
     if (opponents.length === 0) return false;
-    let target = opponents.find(x => x === ticketHolder);
-    if (!target) target = opponents.reduce((a, b) => (((a.pos % PERIM) + PERIM) % PERIM > ((b.pos % PERIM) + PERIM) % PERIM) ? a : b);
+    let best = null, bestScore = -1;
+    for (const x of opponents) {
+      let sc = botThreat(bot, x);
+      const dNow = botDistToFinish(x);
+      if (dNow <= RETURN_STEPS + 2) sc += 180;       // выгодно отбросить того, кто близко к Финишу
+      if (dNow < 10) sc += (10 - dNow) * 12;
+      const dest = (botIdx(x) - RETURN_STEPS + PERIM) % PERIM;
+      if (mines.has(dest) && mines.get(dest) !== x) sc += 260; // заодно влетит в мину
+      if (sc > bestScore) { bestScore = sc; best = x; }
+    }
+    if (!best) return false;
     bot.hasReturn = false;
-    await executeReturn(bot, target);
+    await executeReturn(bot, best);
     updateHud();
     return true;
   }
   function botSapperChoice() {
-    const r = Math.random();
-    if (r < 0.55) return "reconfigure";
-    if (r < 0.85) return "defuse";
-    return "leave";
+    // Перенастройка — безопасна и делает мину своей; жертвовать HP ради +200★ бот не станет
+    return "reconfigure";
   }
 
   async function doRoll() {
