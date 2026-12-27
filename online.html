@@ -172,8 +172,12 @@
   .user-chip {
     display: inline-flex; align-items: center; gap: 8px; padding: 4px 11px 4px 4px;
     border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
-    min-width: 0;
+    min-width: 0; text-decoration: none; color: inherit;
   }
+  .user-chip-link { transition: background .2s, border-color .2s; }
+  .user-chip-link:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, .1); }
+  .user-chip-link:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .user-chip-arrow { font-size: 14px; line-height: 1; color: var(--muted); margin-left: -2px; }
   .user-avatar {
     width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
     color: #231300; font-size: 12px; font-weight: 900;
@@ -807,7 +811,7 @@
       <div class="topbar-right">
         <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
         <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
-        <span class="user-chip" title="Вы вошли в онлайн-режим"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span></span>
+        <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Открыть профиль"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
         <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
       </div>
     </header>
