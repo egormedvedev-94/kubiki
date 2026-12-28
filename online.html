@@ -1026,6 +1026,27 @@
   [data-theme="retrospace"] .btn-ghost-dark:hover { background: rgba(255, 92, 214, .16); border-color: rgba(255, 92, 214, .5); }
   [data-theme="retrospace"] .invite-card p b { color: #ffe066; }
   [data-theme="retrospace"] .toast { background: rgba(14, 8, 36, .97); border-color: rgba(255, 92, 214, .32); color: #f4e9ff; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+
+  /* ===== Восстановление доступа и смена кода ===== */
+  .login-forgot { margin: 12px 0 0; text-align: center; }
+  .link-btn {
+    padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+    color: var(--gold); font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px;
+  }
+  .link-btn:hover { color: var(--text); }
+  .link-btn:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  .recovery-step .field { margin-bottom: 12px; }
+  .recovery-step .field label { display: block; margin-bottom: 6px; }
+  .modal-card p.recovery-hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .recovery-code-box {
+    margin: 14px 0 10px; padding: 14px 12px; border-radius: 14px;
+    border: 1.5px dashed var(--gold); background: rgba(255, 209, 102, .08);
+    color: var(--gold); font-family: Consolas, "Courier New", monospace;
+    font-size: clamp(22px, 5vw, 30px); font-weight: 900; letter-spacing: .1em;
+    text-align: center; user-select: all; word-break: break-all;
+  }
+  .modal-card p.recovery-code-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .recovery-code-note b { color: var(--text); }
 </style>
 </head>
 <body>
@@ -1065,6 +1086,7 @@
           </div>
           <button class="btn btn-primary btn-wide" id="loginSubmit" type="submit">Войти в онлайн <span aria-hidden="true">→</span></button>
         </form>
+        <p class="login-forgot"><button class="link-btn" id="forgotCodeBtn" type="button">Забыли личный код?</button></p>
         <p class="login-note">Без регистрации и установки. Личный код закрепляется за никнеймом в этом браузере.</p>
       </div>
     </main>
@@ -1187,6 +1209,71 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="recoveryModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle" aria-describedby="recoveryDesc">
+    <button class="modal-x" id="closeRecoveryModal" type="button" aria-label="Закрыть восстановление доступа">×</button>
+    <div class="modal-icon" aria-hidden="true">🔑</div>
+    <h2 id="recoveryTitle">Восстановление доступа</h2>
+    <p id="recoveryDesc">Забыли личный код? Укажите никнейм и код восстановления, чтобы задать новый личный код.</p>
+
+    <div class="recovery-step" id="recoveryStepNick">
+      <div class="field">
+        <label for="recoveryNick">Никнейм</label>
+        <input id="recoveryNick" type="text" maxlength="20" autocomplete="username" placeholder="Ваш никнейм">
+        <p class="field-error" id="recoveryNickError" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost-dark" id="cancelRecoveryBtn" type="button">Отмена</button>
+        <button class="btn btn-primary" id="recoveryFindBtn" type="button">Далее</button>
+      </div>
+    </div>
+
+    <div class="recovery-step" id="recoveryStepCode" hidden>
+      <p class="recovery-hint" id="recoveryModeHint"></p>
+      <div class="field" id="recoveryCodeField">
+        <label for="recoveryCodeInput">Код восстановления (10 цифр)</label>
+        <input id="recoveryCodeInput" type="text" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="XXXXX-XXXXX">
+        <p class="field-error" id="recoveryCodeError" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost-dark" id="recoveryBackBtn" type="button">← Назад</button>
+        <button class="btn btn-primary" id="recoveryVerifyBtn" type="button">Проверить код</button>
+      </div>
+    </div>
+
+    <div class="recovery-step" id="recoveryStepReset" hidden>
+      <p class="recovery-hint" id="recoveryResetHint"></p>
+      <div class="field">
+        <label for="recoveryNewCode">Новый личный код (6 цифр)</label>
+        <input id="recoveryNewCode" type="text" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 цифр">
+      </div>
+      <div class="field">
+        <label for="recoveryNewCode2">Повторите новый код</label>
+        <input id="recoveryNewCode2" type="text" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Ещё раз 6 цифр">
+        <p class="field-error" id="recoveryNewCodeError" role="alert"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost-dark" id="recoveryResetBackBtn" type="button">← Назад</button>
+        <button class="btn btn-primary" id="recoverySaveBtn" type="button">Сохранить новый код</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="recoveryCodeModal" hidden>
+  <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="recoveryCodeTitle">
+    <div class="modal-icon" aria-hidden="true">🔑</div>
+    <h2 id="recoveryCodeTitle">Код восстановления доступа</h2>
+    <p>Сохраните код восстановления — с его помощью можно сменить личный код, если вы его забудете после выхода из профиля.</p>
+    <div class="recovery-code-box" id="recoveryCodeBox"></div>
+    <p class="recovery-code-note">Никнейм: <b id="recoveryCodeNick"></b> · код показывается один раз, храните его в надёжном месте.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost-dark" id="copyRecoveryCodeBtn" type="button">Скопировать</button>
+      <button class="btn btn-primary" id="closeRecoveryCodeBtn" type="button">Я сохранил код</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1222,6 +1309,33 @@
     codeError: document.getElementById("codeError"),
     codeHint: document.getElementById("codeHint"),
     generateCodeBtn: document.getElementById("generateCodeBtn"),
+    forgotCodeBtn: document.getElementById("forgotCodeBtn"),
+    recoveryModal: document.getElementById("recoveryModal"),
+    closeRecoveryModal: document.getElementById("closeRecoveryModal"),
+    cancelRecoveryBtn: document.getElementById("cancelRecoveryBtn"),
+    recoveryStepNick: document.getElementById("recoveryStepNick"),
+    recoveryNick: document.getElementById("recoveryNick"),
+    recoveryNickError: document.getElementById("recoveryNickError"),
+    recoveryFindBtn: document.getElementById("recoveryFindBtn"),
+    recoveryStepCode: document.getElementById("recoveryStepCode"),
+    recoveryModeHint: document.getElementById("recoveryModeHint"),
+    recoveryCodeField: document.getElementById("recoveryCodeField"),
+    recoveryCodeInput: document.getElementById("recoveryCodeInput"),
+    recoveryCodeError: document.getElementById("recoveryCodeError"),
+    recoveryBackBtn: document.getElementById("recoveryBackBtn"),
+    recoveryVerifyBtn: document.getElementById("recoveryVerifyBtn"),
+    recoveryStepReset: document.getElementById("recoveryStepReset"),
+    recoveryResetHint: document.getElementById("recoveryResetHint"),
+    recoveryNewCode: document.getElementById("recoveryNewCode"),
+    recoveryNewCode2: document.getElementById("recoveryNewCode2"),
+    recoveryNewCodeError: document.getElementById("recoveryNewCodeError"),
+    recoveryResetBackBtn: document.getElementById("recoveryResetBackBtn"),
+    recoverySaveBtn: document.getElementById("recoverySaveBtn"),
+    recoveryCodeModal: document.getElementById("recoveryCodeModal"),
+    recoveryCodeBox: document.getElementById("recoveryCodeBox"),
+    recoveryCodeNick: document.getElementById("recoveryCodeNick"),
+    copyRecoveryCodeBtn: document.getElementById("copyRecoveryCodeBtn"),
+    closeRecoveryCodeBtn: document.getElementById("closeRecoveryCodeBtn"),
     logoutBtn: document.getElementById("logoutBtn"),
     connStatus: document.getElementById("connStatus"),
     connStatusText: document.getElementById("connStatusText"),
@@ -2519,6 +2633,37 @@
     return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
   }
 
+  function generateRecoveryCode() {
+    const DIGITS = 10;
+    let digits = "";
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const buf = new Uint32Array(DIGITS);
+        window.crypto.getRandomValues(buf);
+        for (let i = 0; i < DIGITS; i++) digits += String(buf[i] % 10);
+      }
+    } catch (err) {}
+    while (digits.length < DIGITS) digits += String(Math.floor(Math.random() * 10));
+    return digits.slice(0, 5) + "-" + digits.slice(5);
+  }
+
+  function normalizeRecoveryCode(raw) {
+    return String(raw || "").replace(/\D/g, "").slice(0, 10);
+  }
+
+  function hashRecoveryCode(nick, code) {
+    const source = accountKey(nick) + "|" + normalizeRecoveryCode(code) + "|kubiki-online-recovery-v1";
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+
   function loadAccounts() {
     try {
       const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -2542,9 +2687,14 @@
       }
       return { ok: true, registered: false };
     }
-    accounts[key] = { nick: nick, codeHash: codeHash, createdAt: Date.now() };
+    const recoveryCode = generateRecoveryCode();
+    const now = Date.now();
+    accounts[key] = {
+      nick: nick, codeHash: codeHash, createdAt: now,
+      recoveryHash: hashRecoveryCode(nick, recoveryCode), recoveryCreatedAt: now
+    };
     saveAccounts(accounts);
-    return { ok: true, registered: true };
+    return { ok: true, registered: true, recoveryCode: recoveryCode };
   }
 
   function setFieldError(input, errorEl, message) {
@@ -2683,6 +2833,7 @@
       return;
     }
     enterLobby({ sid: newId("p"), nick: nickRes.value, code: codeRes.value });
+    if (account.registered && account.recoveryCode) showRecoveryCodeModal(nickRes.value, account.recoveryCode);
     showToast(account.registered ? "Личный код закреплён за никнеймом «" + nickRes.value + "»" : "С возвращением, " + nickRes.value + "!");
   });
 
@@ -2694,6 +2845,177 @@
     els.codeInput.focus();
     els.codeInput.select();
     showToast("Личный код сгенерирован: " + code);
+  });
+
+  /* ==================== Восстановление доступа и смена кода ==================== */
+  let recoveryState = { nick: "", key: "", mode: "", recoveryCode: "" };
+  let lastRecoveryCode = "";
+
+  function showRecoveryCodeModal(nick, code) {
+    lastRecoveryCode = code;
+    if (!els.recoveryCodeModal) return;
+    if (els.recoveryCodeNick) els.recoveryCodeNick.textContent = nick;
+    if (els.recoveryCodeBox) els.recoveryCodeBox.textContent = code;
+    els.recoveryCodeModal.hidden = false;
+    if (els.closeRecoveryCodeBtn) els.closeRecoveryCodeBtn.focus();
+  }
+  function closeRecoveryCodeModal() {
+    if (els.recoveryCodeModal) els.recoveryCodeModal.hidden = true;
+  }
+  function resetRecoveryModal() {
+    recoveryState = { nick: "", key: "", mode: "", recoveryCode: "" };
+    if (els.recoveryNick) els.recoveryNick.value = els.nickInput ? els.nickInput.value : "";
+    if (els.recoveryCodeInput) els.recoveryCodeInput.value = "";
+    if (els.recoveryNewCode) els.recoveryNewCode.value = "";
+    if (els.recoveryNewCode2) els.recoveryNewCode2.value = "";
+    setFieldError(els.recoveryNick, els.recoveryNickError, "");
+    setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "");
+    setFieldError(els.recoveryNewCode, els.recoveryNewCodeError, "");
+    if (els.recoveryNewCode2) els.recoveryNewCode2.removeAttribute("aria-invalid");
+  }
+  function showRecoveryStep(step) {
+    if (els.recoveryStepNick) els.recoveryStepNick.hidden = step !== "nick";
+    if (els.recoveryStepCode) els.recoveryStepCode.hidden = step !== "code";
+    if (els.recoveryStepReset) els.recoveryStepReset.hidden = step !== "reset";
+    const target = step === "nick" ? els.recoveryNick : (step === "code" ? els.recoveryCodeInput : els.recoveryNewCode);
+    if (target) target.focus();
+  }
+  function openRecoveryModal() {
+    if (!els.recoveryModal) return;
+    resetRecoveryModal();
+    showRecoveryStep("nick");
+    els.recoveryModal.hidden = false;
+    if (els.recoveryNick) els.recoveryNick.focus();
+  }
+  function closeRecoveryModal() {
+    if (els.recoveryModal) els.recoveryModal.hidden = true;
+  }
+  function recoveryFindAccount() {
+    const nickRes = validateNick(els.recoveryNick ? els.recoveryNick.value : "");
+    setFieldError(els.recoveryNick, els.recoveryNickError, nickRes.ok ? "" : nickRes.error);
+    if (!nickRes.ok) { if (els.recoveryNick) els.recoveryNick.focus(); return; }
+    const key = accountKey(nickRes.value);
+    const accounts = loadAccounts();
+    const account = accounts[key];
+    if (!account || typeof account !== "object") {
+      setFieldError(els.recoveryNick, els.recoveryNickError, "Аккаунт с таким никнеймом не найден в этом браузере");
+      return;
+    }
+    recoveryState.nick = nickRes.value;
+    recoveryState.key = key;
+    if (account.recoveryHash) {
+      recoveryState.mode = "code";
+      if (els.recoveryModeHint) els.recoveryModeHint.textContent = "Введите код восстановления, который вы сохранили при регистрации или создали в профиле.";
+      if (els.recoveryCodeField) els.recoveryCodeField.hidden = false;
+      if (els.recoveryVerifyBtn) els.recoveryVerifyBtn.hidden = false;
+      showRecoveryStep("code");
+    } else {
+      recoveryState.mode = "browser";
+      if (els.recoveryResetHint) els.recoveryResetHint.textContent = "У этого аккаунта ещё нет кода восстановления. Аккаунт хранится только в этом браузере, поэтому доступ можно восстановить, сразу задав новый личный код.";
+      showRecoveryStep("reset");
+    }
+  }
+  function recoveryVerifyCode() {
+    if (!recoveryState.key) { showRecoveryStep("nick"); return; }
+    const raw = normalizeRecoveryCode(els.recoveryCodeInput ? els.recoveryCodeInput.value : "");
+    if (raw.length !== 10) {
+      setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "Введите 10-значный код восстановления");
+      if (els.recoveryCodeInput) els.recoveryCodeInput.focus();
+      return;
+    }
+    const accounts = loadAccounts();
+    const account = accounts[recoveryState.key];
+    if (!account || !account.recoveryHash) {
+      setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "Для этого аккаунта код восстановления не задан");
+      return;
+    }
+    if (hashRecoveryCode(recoveryState.nick, raw) !== account.recoveryHash) {
+      setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "Неверный код восстановления");
+      if (els.recoveryCodeInput) { els.recoveryCodeInput.focus(); els.recoveryCodeInput.select(); }
+      return;
+    }
+    setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "");
+    recoveryState.recoveryCode = raw;
+    if (els.recoveryResetHint) els.recoveryResetHint.textContent = "Код восстановления подтверждён. Придумайте новый личный код из 6 цифр.";
+    showRecoveryStep("reset");
+  }
+  function recoverySaveNewCode() {
+    if (!recoveryState.key) { showRecoveryStep("nick"); return; }
+    const newCode = String(els.recoveryNewCode ? els.recoveryNewCode.value : "").replace(/\D/g, "").slice(0, 6);
+    const newCode2 = String(els.recoveryNewCode2 ? els.recoveryNewCode2.value : "").replace(/\D/g, "").slice(0, 6);
+    const newRes = validateCode(newCode);
+    if (!newRes.ok) {
+      setFieldError(els.recoveryNewCode, els.recoveryNewCodeError, newRes.error);
+      if (els.recoveryNewCode) els.recoveryNewCode.focus();
+      return;
+    }
+    if (newCode !== newCode2) {
+      setFieldError(els.recoveryNewCode2, els.recoveryNewCodeError, "Коды не совпадают");
+      if (els.recoveryNewCode2) els.recoveryNewCode2.focus();
+      return;
+    }
+    const accounts = loadAccounts();
+    const account = accounts[recoveryState.key];
+    if (!account || typeof account !== "object") {
+      setFieldError(els.recoveryNewCode, els.recoveryNewCodeError, "Аккаунт не найден");
+      return;
+    }
+    account.codeHash = hashPersonalCode(recoveryState.nick, newCode);
+    accounts[recoveryState.key] = account;
+    saveAccounts(accounts);
+    const nick = account.nick || recoveryState.nick;
+    closeRecoveryModal();
+    if (els.nickInput) els.nickInput.value = nick;
+    if (els.codeInput) { els.codeInput.value = ""; els.codeInput.removeAttribute("aria-invalid"); }
+    if (els.codeError) els.codeError.textContent = "";
+    if (els.codeHint) els.codeHint.textContent = "Личный код изменён. Войдите с новым личным кодом.";
+    showToast("Личный код изменён — войдите с новым кодом");
+    if (els.codeInput) els.codeInput.focus();
+  }
+
+  if (els.forgotCodeBtn) els.forgotCodeBtn.addEventListener("click", openRecoveryModal);
+  if (els.closeRecoveryModal) els.closeRecoveryModal.addEventListener("click", closeRecoveryModal);
+  if (els.cancelRecoveryBtn) els.cancelRecoveryBtn.addEventListener("click", closeRecoveryModal);
+  if (els.recoveryModal) els.recoveryModal.addEventListener("mousedown", function (e) {
+    if (e.target === els.recoveryModal) closeRecoveryModal();
+  });
+  if (els.recoveryFindBtn) els.recoveryFindBtn.addEventListener("click", recoveryFindAccount);
+  if (els.recoveryVerifyBtn) els.recoveryVerifyBtn.addEventListener("click", recoveryVerifyCode);
+  if (els.recoveryBackBtn) els.recoveryBackBtn.addEventListener("click", function () { showRecoveryStep("nick"); });
+  if (els.recoveryResetBackBtn) els.recoveryResetBackBtn.addEventListener("click", function () {
+    if (recoveryState.mode === "code") showRecoveryStep("code"); else showRecoveryStep("nick");
+  });
+  if (els.recoverySaveBtn) els.recoverySaveBtn.addEventListener("click", recoverySaveNewCode);
+  if (els.recoveryNick) els.recoveryNick.addEventListener("input", function () {
+    if (els.recoveryNick.getAttribute("aria-invalid") === "true") setFieldError(els.recoveryNick, els.recoveryNickError, "");
+  });
+  if (els.recoveryCodeInput) els.recoveryCodeInput.addEventListener("input", function () {
+    const digits = els.recoveryCodeInput.value.replace(/\D/g, "").slice(0, 10);
+    els.recoveryCodeInput.value = digits.length > 5 ? digits.slice(0, 5) + "-" + digits.slice(5) : digits;
+    if (els.recoveryCodeInput.getAttribute("aria-invalid") === "true") setFieldError(els.recoveryCodeInput, els.recoveryCodeError, "");
+  });
+  if (els.recoveryNewCode) els.recoveryNewCode.addEventListener("input", function () {
+    els.recoveryNewCode.value = els.recoveryNewCode.value.replace(/\D/g, "").slice(0, 6);
+    if (els.recoveryNewCode.getAttribute("aria-invalid") === "true") setFieldError(els.recoveryNewCode, els.recoveryNewCodeError, "");
+  });
+  if (els.recoveryNewCode2) els.recoveryNewCode2.addEventListener("input", function () {
+    els.recoveryNewCode2.value = els.recoveryNewCode2.value.replace(/\D/g, "").slice(0, 6);
+    if (els.recoveryNewCode2.getAttribute("aria-invalid") === "true") setFieldError(els.recoveryNewCode2, els.recoveryNewCodeError, "");
+  });
+  if (els.recoveryNick) els.recoveryNick.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); recoveryFindAccount(); } });
+  if (els.recoveryCodeInput) els.recoveryCodeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); recoveryVerifyCode(); } });
+  if (els.recoveryNewCode2) els.recoveryNewCode2.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); recoverySaveNewCode(); } });
+  if (els.copyRecoveryCodeBtn) els.copyRecoveryCodeBtn.addEventListener("click", function () {
+    if (!lastRecoveryCode) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastRecoveryCode).then(function () { showToast("Код восстановления скопирован"); }, function () { showToast("Не удалось скопировать — перепишите код вручную"); });
+      } else { showToast("Не удалось скопировать — перепишите код вручную"); }
+    } catch (err) { showToast("Не удалось скопировать — перепишите код вручную"); }
+  });
+  if (els.closeRecoveryCodeBtn) els.closeRecoveryCodeBtn.addEventListener("click", closeRecoveryCodeModal);
+  if (els.recoveryCodeModal) els.recoveryCodeModal.addEventListener("mousedown", function (e) {
+    if (e.target === els.recoveryCodeModal) closeRecoveryCodeModal();
   });
 
   els.nickInput.addEventListener("input", function () {
