@@ -686,6 +686,82 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     --input-bg:#031005; --input-ring:#1a4d1a; --input-text:#41ff41;
     --team0:#ff6b6b; --team1:#7dbbff;
   }
+  [data-theme="space"] {
+    --bg: radial-gradient(circle at 50% 0%, #0c1430 0%, #05070f 74%);
+    --text: #e8ecff; --title: #9db4ff;
+    --board-bg: #0a1228; --board-ring: #3a4d8f; --board-shadow: rgba(0,0,0,.85);
+    --cell-bg: #101b38; --cell-color: #6f86c9; --cell-ring: rgba(160,190,255,.06);
+    --check-bg: #16264e; --check-color: #9db4ff;
+    --start-bg: linear-gradient(145deg,#0f4a52,#08272e); --start-color:#7ff0e0; --start-ring:rgba(70,224,192,.5);
+    --finish-bg: linear-gradient(145deg,#4a1430,#26091a); --finish-color:#ffb3d0; --finish-ring:rgba(255,107,138,.55);
+    --influence-bg: linear-gradient(145deg,#3a2490,#1c104a); --influence-color:#d9ccff;
+    --influence-ring:rgba(124,92,255,.7); --influence-glow:rgba(124,92,255,.5);
+    --police-bg: linear-gradient(145deg,#123a70,#081b38); --police-color:#93c5fd;
+    --police-ring:rgba(96,165,250,.55); --police-glow:rgba(96,165,250,.45);
+    --mystery-ring: #ffd76e; --mystery-glow: rgba(255,215,110,.55);
+    --center-bg: radial-gradient(circle at 50% 25%,#121c3c 0%,#070c1c 78%); --center-ring:rgba(124,92,255,.18);
+    --die-bg: linear-gradient(150deg,#dfe6ff,#b9c4e8);
+    --die-shadow: 0 8px 18px rgba(0,0,0,.55),inset 0 -4px 0 rgba(0,0,0,.12);
+    --pip-bg:#1a2547; --pip-inset:inset 0 1px 2px rgba(0,0,0,.6);
+    --status:#aebee8; --piece-ring:rgba(255,255,255,.55);
+    --piece-shadow: 0 3px 8px rgba(0,0,0,.65),inset 0 -3px 7px rgba(0,0,0,.35),inset 0 4px 7px rgba(255,255,255,.42);
+    --chip-bg:#101a34; --chip-ring:rgba(124,150,230,.18);
+    --chip-active-bg:#152448; --chip-active-ring:rgba(124,92,255,.6); --chip-active-glow:rgba(124,92,255,.32);
+    --pname:#d3dcff; --pbar-bg:#0a1228; --pnum:#7f97d8; --score:#ffd76e;
+    --controls:#93a7dd; --select-bg:#101a34; --select-border:#2c3d74; --select-color:#d3dcff;
+    --reset-bg:linear-gradient(180deg,#1e2c58,#121c3a); --reset-color:#c3d2ff; --reset-shadow:#080e1f;
+    --pulse-ring:#ffd76e; --pulse-glow:rgba(255,215,110,.55); --pulse-bg:#243260; --pulse-color:#ffe9a8;
+    --float-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 12px rgba(124,92,255,.4);
+    --btn-text:#06101f; --btn-bg:linear-gradient(180deg,#8fd0ff,#6c7dff); --btn-shadow:#2b3299; --btn-glow:rgba(108,125,255,.35);
+    --bot-ring:#7c5cff; --bot-glow:rgba(124,92,255,.5);
+    --ticket-bg:rgba(255,215,110,.08); --ticket-ring:rgba(255,215,110,.22); --ready-glow:rgba(255,215,110,.4);
+    --shop-bg:rgba(12,20,44,.9); --shop-ring:rgba(124,150,230,.22);
+    --modal-bg:#121c3c; --modal-ring:rgba(124,150,230,.25); --modal-text:#aebee8;
+    --log-bg:#070c1c; --log-ring:rgba(124,150,230,.2);
+    --log-info:#aebee8; --log-success:#46e0c0; --log-danger:#ff6b8a; --log-warning:#ffd76e;
+    --log-ability:#b3a4ff; --log-system:#7f97d8;
+    --online-bg:linear-gradient(180deg,#8b7bff,#5b4bd6); --online-shadow:#2e2496; --online-glow:rgba(124,92,255,.4);
+    --input-bg:#070c1c; --input-ring:#2c3d74; --input-text:#e8ecff;
+    --team0:#ff6b8a; --team1:#6c9dff;
+  }
+  [data-theme="retrospace"] {
+    --bg: linear-gradient(180deg, #0a0620 0%, #140a33 55%, #060313 100%);
+    --text: #f4e9ff; --title: #ff8fe0;
+    --board-bg: #0d0728; --board-ring: #4b2a8a; --board-shadow: rgba(0,0,0,.9);
+    --cell-bg: #1a1040; --cell-color: #9a86e0; --cell-ring: rgba(255,47,185,.12);
+    --check-bg: #27155c; --check-color: #00e5ff;
+    --start-bg: linear-gradient(145deg,#0a4a5c,#04202e); --start-color:#7ff3ff; --start-ring:rgba(0,229,255,.55);
+    --finish-bg: linear-gradient(145deg,#6a1560,#330a30); --finish-color:#ffb3f0; --finish-ring:rgba(255,47,185,.6);
+    --influence-bg: linear-gradient(145deg,#5b21b6,#2a0f6a); --influence-color:#f0d4ff;
+    --influence-ring:rgba(255,47,185,.65); --influence-glow:rgba(255,47,185,.5);
+    --police-bg: linear-gradient(145deg,#0c3a6a,#061c38); --police-color:#8fe9ff;
+    --police-ring:rgba(0,229,255,.55); --police-glow:rgba(0,229,255,.45);
+    --mystery-ring: #ffe066; --mystery-glow: rgba(255,224,102,.55);
+    --center-bg: radial-gradient(circle at 50% 25%,#1d1148 0%,#0a0620 78%); --center-ring:rgba(255,47,185,.18);
+    --die-bg: linear-gradient(150deg,#f5eaff,#cdb8ff);
+    --die-shadow: 0 8px 18px rgba(0,0,0,.55),inset 0 -4px 0 rgba(0,0,0,.15);
+    --pip-bg:#2a175e; --pip-inset:inset 0 1px 2px rgba(0,0,0,.6);
+    --status:#e2cfff; --piece-ring:rgba(255,255,255,.55);
+    --piece-shadow: 0 3px 8px rgba(0,0,0,.65),inset 0 -3px 7px rgba(0,0,0,.35),inset 0 4px 7px rgba(255,255,255,.45);
+    --chip-bg:#160c38; --chip-ring:rgba(255,92,214,.22);
+    --chip-active-bg:#22134f; --chip-active-ring:rgba(0,229,255,.65); --chip-active-glow:rgba(0,229,255,.3);
+    --pname:#f0dfff; --pbar-bg:#0a0620; --pnum:#a58fe0; --score:#ffe066;
+    --controls:#d4b8ff; --select-bg:#160c38; --select-border:#4b2a8a; --select-color:#f0dfff;
+    --reset-bg:linear-gradient(180deg,#32186a,#1c0d40); --reset-color:#f0dfff; --reset-shadow:#0a0620;
+    --pulse-ring:#ff2fb9; --pulse-glow:rgba(255,47,185,.65); --pulse-bg:#34186a; --pulse-color:#ffc4f2;
+    --float-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 12px rgba(255,47,185,.55);
+    --btn-text:#06101f; --btn-bg:linear-gradient(180deg,#66eaff,#00c8ff); --btn-shadow:#007d99; --btn-glow:rgba(0,229,255,.4);
+    --bot-ring:#ff2fb9; --bot-glow:rgba(255,47,185,.55);
+    --ticket-bg:rgba(255,224,102,.1); --ticket-ring:rgba(255,224,102,.28); --ready-glow:rgba(255,224,102,.45);
+    --shop-bg:rgba(20,10,52,.92); --shop-ring:rgba(255,92,214,.28);
+    --log-bg:#0a0620; --log-ring:rgba(255,92,214,.22);
+    --log-info:#c9b8ff; --log-success:#00e5ff; --log-danger:#ff5fa2; --log-warning:#ffe066;
+    --log-ability:#ff7ad9; --log-system:#9a86e0;
+    --modal-bg:#1a1040; --modal-ring:rgba(255,92,214,.3); --modal-text:#e2cfff;
+    --online-bg:linear-gradient(180deg,#ff5fd0,#b01ff0); --online-shadow:#6a0f8a; --online-glow:rgba(255,47,185,.45);
+    --input-bg:#0a0620; --input-ring:#4b2a8a; --input-text:#f0dfff;
+    --team0:#ff2fb9; --team1:#00e5ff;
+  }
   [data-theme="newyear"] body {
     background:
       radial-gradient(circle at 20% 30%, rgba(255,255,255,.9) 0, transparent 1.5px),
@@ -712,6 +788,41 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       radial-gradient(circle at 50% 0%, #0a1a08 0%, #020602 70%);
     background-attachment: fixed;
     text-shadow: 0 0 3px rgba(65,255,65,.35);
+  }
+  [data-theme="space"] body {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.95) 0, transparent 1.4px),
+      radial-gradient(circle at 74% 12%, rgba(190,220,255,.9) 0, transparent 1.8px),
+      radial-gradient(circle at 38% 34%, rgba(255,255,255,.75) 0, transparent 1.2px),
+      radial-gradient(circle at 88% 42%, rgba(255,240,200,.9) 0, transparent 1.6px),
+      radial-gradient(circle at 22% 62%, rgba(200,230,255,.85) 0, transparent 1.4px),
+      radial-gradient(circle at 62% 78%, rgba(255,255,255,.8) 0, transparent 1.6px),
+      radial-gradient(circle at 8% 90%, rgba(190,220,255,.8) 0, transparent 1.3px),
+      radial-gradient(circle at 82% 86%, rgba(255,255,255,.85) 0, transparent 1.5px),
+      radial-gradient(circle at 78% 16%, rgba(124,92,255,.30), transparent 44%),
+      radial-gradient(circle at 18% 82%, rgba(70,224,192,.20), transparent 48%),
+      radial-gradient(circle at 50% 0%, #0d1430 0%, #05070f 74%);
+    background-size: 240px 240px, 300px 300px, 200px 200px, 320px 320px, 260px 260px, 280px 280px, 220px 220px, 340px 340px, auto, auto, auto;
+    background-attachment: fixed;
+  }
+  [data-theme="space"] .board {
+    box-shadow: 0 0 0 1px var(--board-ring), 0 0 38px rgba(124,92,255,.22), 0 24px 70px var(--board-shadow);
+  }
+  [data-theme="retrospace"] body {
+    background:
+      repeating-linear-gradient(0deg, rgba(255,47,185,.06) 0px, rgba(255,47,185,.06) 1px, transparent 1px, transparent 4px),
+      radial-gradient(ellipse at 50% 112%, rgba(0,229,255,.30), transparent 58%),
+      radial-gradient(circle at 76% 18%, rgba(255,47,185,.30), transparent 46%),
+      linear-gradient(180deg, #0a0620 0%, #150a36 55%, #060313 100%);
+    background-attachment: fixed;
+    text-shadow: 0 0 6px rgba(255,47,185,.18);
+  }
+  [data-theme="retrospace"] .board {
+    box-shadow: 0 0 0 1px var(--board-ring), 0 0 38px rgba(255,47,185,.22), 0 24px 70px var(--board-shadow);
+  }
+  [data-theme="retrospace"] .logo-link {
+    background: linear-gradient(135deg, #00e5ff 0%, #ff2fb9 55%, #ffe066 100%);
+    -webkit-background-clip: text; background-clip: text;
   }
   body {
     margin: 0; min-height: 100vh; display: flex; flex-direction: column;
@@ -1629,13 +1740,59 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     0%, 100% { opacity: .8; transform: scale(.94); }
     50% { opacity: 1; transform: scale(1.08); }
   }
+  /* Космические планеты по бокам игрового поля (тема «Глубокий космос») */
+  .space-planets { display: none; }
+  [data-theme="space"] .space-planets {
+    display: block; position: absolute; left: 0; top: 0; z-index: 1;
+    pointer-events: none;
+  }
+  .space-planet {
+    position: absolute; top: 0; left: 0; display: none;
+    pointer-events: none;
+    filter: drop-shadow(0 0 14px rgba(124, 92, 255, .34));
+    animation: spacePlanetFloat 7s ease-in-out infinite;
+  }
+  .space-planet-mercury { animation-duration: 6.4s; animation-delay: -1.1s; filter: drop-shadow(0 0 12px rgba(190, 200, 230, .3)); }
+  .space-planet-venus { animation-duration: 7.6s; animation-delay: -.5s; filter: drop-shadow(0 0 14px rgba(255, 200, 120, .32)); }
+  .space-planet-earth { animation-duration: 8.2s; animation-delay: -2.2s; filter: drop-shadow(0 0 14px rgba(90, 170, 255, .38)); }
+  .space-planet-mars { animation-duration: 6.8s; animation-delay: -3.4s; filter: drop-shadow(0 0 14px rgba(255, 120, 80, .34)); }
+  .space-planet-jupiter { animation-duration: 9.2s; animation-delay: -1.3s; filter: drop-shadow(0 0 16px rgba(255, 190, 130, .32)); }
+  .space-planet-saturn { animation-duration: 8.8s; animation-delay: -2.6s; filter: drop-shadow(0 0 16px rgba(255, 215, 110, .36)); }
+  .space-planet-uranus { animation-duration: 8.4s; animation-delay: -4s; filter: drop-shadow(0 0 14px rgba(120, 235, 235, .36)); }
+  .space-planet-neptune { animation-duration: 9s; animation-delay: -1.8s; filter: drop-shadow(0 0 14px rgba(90, 140, 255, .4)); }
+  .space-planet-pluto { animation-duration: 6.6s; animation-delay: -2.9s; filter: drop-shadow(0 0 12px rgba(220, 200, 180, .3)); }
+  /* Вращение поверхности планет вокруг своего центра */
+  .space-planet-spin {
+    transform-box: view-box;
+    transform-origin: 60px 60px;
+    animation: spacePlanetSpin linear infinite;
+  }
+  .space-planet-mercury .space-planet-spin { animation-duration: 16s; }
+  .space-planet-venus .space-planet-spin { animation-duration: 22s; animation-direction: reverse; }
+  .space-planet-earth .space-planet-spin { animation-duration: 18s; }
+  .space-planet-mars .space-planet-spin { animation-duration: 17s; }
+  .space-planet-jupiter .space-planet-spin { animation-duration: 10s; }
+  .space-planet-saturn .space-planet-spin { animation-duration: 13s; }
+  .space-planet-uranus .space-planet-spin { animation-duration: 20s; animation-direction: reverse; }
+  .space-planet-neptune .space-planet-spin { animation-duration: 19s; }
+  .space-planet-pluto .space-planet-spin { animation-duration: 24s; }
+  @keyframes spacePlanetSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes spacePlanetFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
   @media (max-width: 900px) {
     .ny-trees { display: none !important; }
+    .space-planets { display: none !important; }
     [data-theme="newyear"] .center { padding-top: calc(var(--board-size) * 0.068 + 3px); }
   }
   @media (prefers-reduced-motion: reduce) {
     .ny-bulb, .ny-star { animation: none; }
     .ny-snow { display: none !important; }
+    .space-planet, .space-planet-spin { animation: none; }
   }
 </style>
 </head>
@@ -1816,6 +1973,168 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
     <circle cx="52" cy="68" r="3.5" fill="#60a5fa"/><circle cx="68" cy="66" r="3.5" fill="#ffd76e"/>
     <g class="ny-star">
       <path d="M60 0 L63.2 8.2 L72 8.8 L65.3 14.4 L67.4 23 L60 18.3 L52.6 23 L54.7 14.4 L48 8.8 L56.8 8.2 Z" fill="#ffd76e" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round"/>
+    </g>
+  </svg>
+</div>
+
+<div class="space-planets" id="spacePlanets" aria-hidden="true" inert>
+  <svg class="space-planet space-planet-mercury" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spMercury" cx="34%" cy="30%" r="80%">
+        <stop offset="0" stop-color="#f2ebe1"/><stop offset=".45" stop-color="#b7ada2"/><stop offset=".8" stop-color="#6d6660"/><stop offset="1" stop-color="#3a3532"/>
+      </radialGradient>
+    </defs>
+    <circle cx="60" cy="60" r="46" fill="url(#spMercury)"/>
+    <g class="space-planet-spin">
+      <circle cx="44" cy="44" r="7" fill="#5b544e" opacity=".55"/>
+      <circle cx="72" cy="70" r="9" fill="#5b544e" opacity=".45"/>
+      <circle cx="76" cy="42" r="4" fill="#5b544e" opacity=".4"/>
+      <circle cx="46" cy="78" r="5" fill="#5b544e" opacity=".45"/>
+    </g>
+    <ellipse cx="44" cy="34" rx="18" ry="10" fill="#fff" opacity=".18"/>
+  </svg>
+  <svg class="space-planet space-planet-venus" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spVenus" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#fff7cf"/><stop offset=".35" stop-color="#ffd98f"/><stop offset=".72" stop-color="#d98a3c"/><stop offset="1" stop-color="#7a3f14"/>
+      </radialGradient>
+      <clipPath id="spClipVenus"><circle cx="60" cy="60" r="46"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="46" fill="url(#spVenus)"/>
+    <g clip-path="url(#spClipVenus)">
+      <g class="space-planet-spin">
+        <path d="M22 50 Q60 38 98 52" stroke="#fff1c2" stroke-width="7" fill="none" opacity=".35" stroke-linecap="round"/>
+        <path d="M20 70 Q60 58 100 72" stroke="#c46f2c" stroke-width="8" fill="none" opacity=".3" stroke-linecap="round"/>
+      </g>
+    </g>
+    <ellipse cx="45" cy="36" rx="18" ry="11" fill="#fff" opacity=".22"/>
+  </svg>
+  <svg class="space-planet space-planet-earth" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spEarth" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#c8f4ff"/><stop offset=".35" stop-color="#4aa8f0"/><stop offset=".75" stop-color="#1450a0"/><stop offset="1" stop-color="#062052"/>
+      </radialGradient>
+      <clipPath id="spClipEarth"><circle cx="60" cy="60" r="46"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="46" fill="url(#spEarth)"/>
+    <g clip-path="url(#spClipEarth)">
+      <g class="space-planet-spin">
+        <path d="M26 44 Q42 30 58 42 Q70 52 58 66 Q42 72 30 62 Z" fill="#4fd08a" opacity=".85"/>
+        <path d="M66 68 Q82 58 96 70 Q100 86 84 94 Q68 92 64 80 Z" fill="#3fbf80" opacity=".8"/>
+        <path d="M78 30 Q90 34 94 46 Q84 50 76 42 Z" fill="#59d690" opacity=".75"/>
+      </g>
+      <path d="M18 58 Q40 46 66 56 Q86 64 104 56" fill="none" stroke="#ffffff" stroke-width="7" opacity=".38" stroke-linecap="round"/>
+      <path d="M22 82 Q48 74 74 84 Q90 92 102 84" fill="none" stroke="#ffffff" stroke-width="5" opacity=".3" stroke-linecap="round"/>
+    </g>
+    <ellipse cx="44" cy="34" rx="18" ry="10" fill="#fff" opacity=".2"/>
+  </svg>
+  <svg class="space-planet space-planet-mars" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spMars" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#ffc9a0"/><stop offset=".35" stop-color="#e9673f"/><stop offset=".75" stop-color="#9a2c18"/><stop offset="1" stop-color="#4a1208"/>
+      </radialGradient>
+      <clipPath id="spClipMars"><circle cx="60" cy="60" r="46"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="46" fill="url(#spMars)"/>
+    <g clip-path="url(#spClipMars)">
+      <ellipse cx="60" cy="21" rx="18" ry="7" fill="#fff" opacity=".6"/>
+      <g class="space-planet-spin">
+        <circle cx="44" cy="52" r="7" fill="#7c2414" opacity=".45"/>
+        <circle cx="74" cy="72" r="9" fill="#7c2414" opacity=".4"/>
+        <path d="M24 66 Q60 78 96 64" stroke="#ffb38a" stroke-width="6" fill="none" opacity=".28" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="44" cy="34" rx="18" ry="10" fill="#fff" opacity=".16"/>
+    </g>
+  </svg>
+  <svg class="space-planet space-planet-jupiter" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spJupiter" cx="34%" cy="26%" r="84%">
+        <stop offset="0" stop-color="#fff3d6"/><stop offset=".3" stop-color="#f0c080"/><stop offset=".68" stop-color="#c07a3a"/><stop offset="1" stop-color="#6b3a18"/>
+      </radialGradient>
+      <clipPath id="spClipJupiter"><circle cx="60" cy="60" r="46"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="46" fill="url(#spJupiter)"/>
+    <g clip-path="url(#spClipJupiter)">
+      <g class="space-planet-spin">
+        <path d="M14 40 Q60 46 106 40" stroke="#fff0cf" stroke-width="7" fill="none" opacity=".45"/>
+        <path d="M14 54 Q60 60 106 54" stroke="#a55f2c" stroke-width="8" fill="none" opacity=".38"/>
+        <path d="M14 70 Q60 76 106 70" stroke="#ffdca8" stroke-width="9" fill="none" opacity=".36"/>
+        <path d="M14 84 Q60 90 106 84" stroke="#8a4a22" stroke-width="7" fill="none" opacity=".32"/>
+        <ellipse cx="82" cy="72" rx="12" ry="8" fill="#c0392b" opacity=".75"/>
+        <ellipse cx="80" cy="70" rx="5" ry="3" fill="#ff9a82" opacity=".6"/>
+      </g>
+      <ellipse cx="44" cy="32" rx="20" ry="10" fill="#fff" opacity=".2"/>
+    </g>
+  </svg>
+  <svg class="space-planet space-planet-saturn" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spSaturn" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="#e9c27a"/><stop offset=".78" stop-color="#b07c3a"/><stop offset="1" stop-color="#5e3c18"/>
+      </radialGradient>
+      <linearGradient id="spRingSaturn" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ffd76e" stop-opacity=".2"/><stop offset=".5" stop-color="#ffe9b0" stop-opacity=".95"/><stop offset="1" stop-color="#c9a45c" stop-opacity=".25"/>
+      </linearGradient>
+      <clipPath id="spClipSaturn"><circle cx="60" cy="60" r="34"/></clipPath>
+    </defs>
+    <ellipse cx="60" cy="60" rx="55" ry="15" transform="rotate(-20 60 60)" fill="none" stroke="url(#spRingSaturn)" stroke-width="6" opacity=".6"/>
+    <circle cx="60" cy="60" r="34" fill="url(#spSaturn)"/>
+    <g clip-path="url(#spClipSaturn)">
+      <g class="space-planet-spin">
+        <path d="M20 52 Q60 64 100 52" stroke="#fff0c2" stroke-width="6" fill="none" opacity=".35"/>
+        <path d="M20 70 Q60 82 100 70" stroke="#8a5a26" stroke-width="7" fill="none" opacity=".3"/>
+      </g>
+      <ellipse cx="48" cy="42" rx="16" ry="9" fill="#fff" opacity=".22"/>
+    </g>
+    <path d="M6 74 Q60 96 114 52" fill="none" stroke="url(#spRingSaturn)" stroke-width="6" stroke-linecap="round"/>
+  </svg>
+  <svg class="space-planet space-planet-uranus" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spUranus" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#e6fffb"/><stop offset=".4" stop-color="#7fe3e0"/><stop offset=".78" stop-color="#2f8fae"/><stop offset="1" stop-color="#0e3a5e"/>
+      </radialGradient>
+      <clipPath id="spClipUranus"><circle cx="60" cy="60" r="44"/></clipPath>
+    </defs>
+    <ellipse cx="60" cy="60" rx="16" ry="52" transform="rotate(18 60 60)" fill="none" stroke="#d8fbff" stroke-width="4" opacity=".45"/>
+    <circle cx="60" cy="60" r="44" fill="url(#spUranus)"/>
+    <g clip-path="url(#spClipUranus)">
+      <g class="space-planet-spin">
+        <path d="M20 52 Q60 44 100 54" stroke="#d8fbff" stroke-width="6" fill="none" opacity=".25" stroke-linecap="round"/>
+      </g>
+    </g>
+    <ellipse cx="44" cy="34" rx="18" ry="10" fill="#fff" opacity=".22"/>
+  </svg>
+  <svg class="space-planet space-planet-neptune" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spNeptune" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#9bd0ff"/><stop offset=".4" stop-color="#3e78f0"/><stop offset=".78" stop-color="#1b3ea8"/><stop offset="1" stop-color="#081a52"/>
+      </radialGradient>
+      <clipPath id="spClipNeptune"><circle cx="60" cy="60" r="44"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="44" fill="url(#spNeptune)"/>
+    <g clip-path="url(#spClipNeptune)">
+      <g class="space-planet-spin">
+        <path d="M18 50 Q60 58 102 50" stroke="#b9dcff" stroke-width="6" fill="none" opacity=".28"/>
+        <path d="M18 72 Q60 80 102 72" stroke="#0b2470" stroke-width="8" fill="none" opacity=".4"/>
+        <ellipse cx="76" cy="70" rx="10" ry="7" fill="#081a52" opacity=".6"/>
+      </g>
+      <ellipse cx="44" cy="34" rx="18" ry="10" fill="#fff" opacity=".18"/>
+    </g>
+    <circle cx="102" cy="30" r="4" fill="#dbe6ff" opacity=".8"/>
+  </svg>
+  <svg class="space-planet space-planet-pluto" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="spPluto" cx="34%" cy="28%" r="82%">
+        <stop offset="0" stop-color="#fff1dc"/><stop offset=".45" stop-color="#d9b08c"/><stop offset=".8" stop-color="#8a6648"/><stop offset="1" stop-color="#42301f"/>
+      </radialGradient>
+      <clipPath id="spClipPluto"><circle cx="60" cy="60" r="40"/></clipPath>
+    </defs>
+    <circle cx="60" cy="60" r="40" fill="url(#spPluto)"/>
+    <g clip-path="url(#spClipPluto)">
+      <g class="space-planet-spin">
+        <path d="M60 66 C52 56 40 62 46 74 C50 82 60 88 60 88 C60 88 70 82 74 74 C80 62 68 56 60 66 Z" fill="#f4e9d8" opacity=".75"/>
+        <circle cx="42" cy="42" r="5" fill="#5e4464" opacity=".3"/>
+        <circle cx="80" cy="42" r="4" fill="#5e4430" opacity=".3"/>
+      </g>
     </g>
   </svg>
 </div>
@@ -2284,8 +2603,8 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const THEME_KEY = "perimeter-race-theme";
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    const icons = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️" };
-    const titles = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout" };
+    const icons = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
+    const titles = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
     themeBtn.textContent = icons[theme] || "☀️";
     themeBtn.title = titles[theme] || "";
 
@@ -2294,16 +2613,17 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   function loadTheme() {
     let s = null;
     try { s = localStorage.getItem(THEME_KEY); } catch (e) {}
-                if (s === "light" || s === "dark" || s === "newyear" || s === "fallout") return s;   
+                if (s === "light" || s === "dark" || s === "newyear" || s === "fallout" || s === "space" || s === "retrospace") return s;   
 try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) return "light"; } catch (e) {}
     return "dark";
   }
          themeBtn.addEventListener("click", () => {
-    const order = ["dark", "light", "newyear", "fallout"];  
+    const order = ["dark", "light", "newyear", "fallout", "space", "retrospace"];  
  const cur = document.documentElement.dataset.theme;
     const idx = order.indexOf(cur);
     const next = order[(idx + 1) % order.length];
     applyTheme(next); saveTheme(next);
+    if (typeof layoutNewYearTrees === "function") layoutNewYearTrees();
   });
   let players        = [];
   let current        = 0;
@@ -9492,6 +9812,75 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     const leftSpace = Math.floor(contentLeft);
     const rightSpace = Math.floor(vw - contentRight);
     const sideSpace = Math.min(leftSpace, rightSpace);
+
+    // 9 планет Солнечной системы вокруг игрового поля (тема «Глубокий космос»)
+    const planetLayer = document.getElementById("spacePlanets");
+    if (planetLayer) {
+      const playersEl = areaEl.querySelector(".players");
+      const shopEl = areaEl.querySelector(".shop");
+      const playersRect = playersEl ? playersEl.getBoundingClientRect() : null;
+      const shopRect = shopEl ? shopEl.getBoundingClientRect() : null;
+      const hudEl = document.querySelector(".hud");
+      const hudRect = hudEl ? hudEl.getBoundingClientRect() : null;
+      const logoEl = document.querySelector(".logo");
+      const logoRect = logoEl ? logoEl.getBoundingClientRect() : null;
+      const placePlanet = (cls, size, left, top) => {
+        const el = planetLayer.querySelector(".space-planet-" + cls);
+        if (!el) return;
+        if (narrow || boardRect.height <= 0 || size < 22) { el.style.display = "none"; return; }
+        el.style.display = "block";
+        el.style.width = Math.round(size) + "px";
+        el.style.height = Math.round(size) + "px";
+        el.style.left = Math.round(left + window.scrollX) + "px";
+        el.style.top = Math.round(top + window.scrollY) + "px";
+      };
+      const leftBase = Math.floor(Math.min(160, leftSpace - edgePad * 2, boardRect.height * 0.18));
+      const rightBase = Math.floor(Math.min(160, rightSpace - edgePad * 2, boardRect.height * 0.18));
+      const yCenter = f => boardRect.top + boardRect.height * f;
+
+      // Левая сторона: Венера, Земля, Марс
+      const leftCX = leftSpace / 2;
+      [["venus", 0.78, 0.16], ["earth", 0.84, 0.5], ["mars", 0.64, 0.84]].forEach(([cls, factor, frac]) => {
+        const size = leftBase * factor;
+        placePlanet(cls, size, leftCX - size / 2, yCenter(frac) - size / 2);
+      });
+
+      // Правая сторона: Юпитер, Сатурн, Уран
+      const rightCX = contentRight + rightSpace / 2;
+      [["jupiter", 1.0, 0.2], ["saturn", 0.98, 0.5], ["uranus", 0.82, 0.8]].forEach(([cls, factor, frac]) => {
+        const size = rightBase * factor;
+        placePlanet(cls, size, rightCX - size / 2, yCenter(frac) - size / 2);
+      });
+
+      // Верхний левый угол над панелью игроков — Меркурий
+      const topGap = Math.max(0, boardRect.top);
+      const topCap = Math.max(0, topGap - 16);
+      const playersCX = playersRect ? (playersRect.left + playersRect.right) / 2 : leftSpace / 2;
+      const shopCX = shopRect ? (shopRect.left + shopRect.right) / 2 : contentRight + rightSpace / 2;
+      const logoLeft = logoRect ? logoRect.left : vw;
+      const logoRight = logoRect ? logoRect.right : 0;
+      const mercurySize = Math.min(leftBase * 0.55, topCap, 64);
+      let mercuryCX = Math.min(playersCX, logoLeft - mercurySize / 2 - 6);
+      mercuryCX = Math.max(edgePad + mercurySize / 2, mercuryCX);
+      placePlanet("mercury", mercurySize, mercuryCX - mercurySize / 2, Math.max(edgePad, (topGap - mercurySize) / 2));
+
+      // Верхний правый угол над магазином — Нептун
+      const neptuneSize = Math.min(rightBase * 0.8, topCap, 70);
+      let neptuneCX = Math.max(shopCX, logoRight + neptuneSize / 2 + 6);
+      neptuneCX = Math.min(vw - edgePad - neptuneSize / 2, neptuneCX);
+      placePlanet("neptune", neptuneSize, neptuneCX - neptuneSize / 2, Math.max(edgePad, (topGap - neptuneSize) / 2));
+
+      // Нижний правый угол под магазином — Плутон
+      const hudTop = hudRect && hudRect.height > 0 ? hudRect.top : (boardRect.bottom + 42);
+      const bottomGap = Math.max(0, hudTop - boardRect.bottom);
+      const plutoSize = Math.min(rightBase * 0.5, Math.max(0, bottomGap - 16), 56);
+      placePlanet("pluto", plutoSize, shopCX - plutoSize / 2, boardRect.bottom + (bottomGap - plutoSize) / 2);
+
+      if (narrow || boardRect.height <= 0) {
+        planetLayer.querySelectorAll(".space-planet").forEach(p => { p.style.display = "none"; });
+      }
+    }
+
     const treeWidth = Math.floor(Math.min(150, sideSpace - edgePad * 2, boardRect.height * 0.27));
     const show = !narrow && treeWidth >= 34 && boardRect.height > 0;
     if (!show) {
