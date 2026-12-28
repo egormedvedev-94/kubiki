@@ -758,6 +758,238 @@
   [data-theme="fallout"] .btn-ghost-dark:hover { background: rgba(65, 255, 65, .12); border-color: rgba(65, 255, 65, .5); }
   [data-theme="fallout"] .invite-card p b { color: #ffb000; }
   [data-theme="fallout"] .toast { background: rgba(4, 18, 6, .97); border-color: rgba(65, 255, 65, .3); color: #7dff7d; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+
+  /* ===== Тема «Глубокий космос» ===== */
+  [data-theme="space"] {
+    --bg: #05070f;
+    --surface: rgba(12, 20, 46, .88);
+    --surface-2: rgba(18, 30, 64, .86);
+    --line: rgba(140, 168, 255, .16);
+    --line-strong: rgba(140, 168, 255, .30);
+    --text: #e8ecff;
+    --muted: #93a3d6;
+    --dim: #6f80b5;
+    --gold: #ffd76e;
+    --gold-deep: #a66a12;
+    --violet: #7c5cff;
+    --green: #46e0c0;
+    --danger: #ff6b8a;
+  }
+  [data-theme="space"] body {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.95) 0, transparent 1.4px),
+      radial-gradient(circle at 74% 12%, rgba(190,220,255,.9) 0, transparent 1.8px),
+      radial-gradient(circle at 38% 34%, rgba(255,255,255,.7) 0, transparent 1.2px),
+      radial-gradient(circle at 88% 42%, rgba(255,240,200,.9) 0, transparent 1.6px),
+      radial-gradient(circle at 22% 62%, rgba(200,230,255,.8) 0, transparent 1.4px),
+      radial-gradient(circle at 62% 78%, rgba(255,255,255,.8) 0, transparent 1.6px),
+      radial-gradient(circle at 8% 90%, rgba(190,220,255,.8) 0, transparent 1.3px),
+      radial-gradient(circle at 82% 86%, rgba(255,255,255,.8) 0, transparent 1.5px),
+      radial-gradient(circle at 78% 16%, rgba(124,92,255,.30), transparent 44%),
+      radial-gradient(circle at 18% 82%, rgba(70,224,192,.20), transparent 48%),
+      radial-gradient(circle at 50% 0%, #0d1430 0%, #05070f 74%);
+    background-size: 240px 240px, 300px 300px, 200px 200px, 320px 320px, 260px 260px, 280px 280px, 220px 220px, 340px 340px, auto, auto, auto;
+    background-attachment: fixed;
+  }
+  [data-theme="space"] .bg-orbs { background: radial-gradient(900px 600px at 50% 0%, rgba(124, 92, 255, .16), transparent 64%); }
+  [data-theme="space"] .bg-orbs::after { opacity: .75; }
+  [data-theme="space"] .brand-die { color: #ffd76e; }
+  [data-theme="space"] .brand-name { background: linear-gradient(135deg, #ffe9a8 0%, #ffd76e 42%, #7c5cff 100%); -webkit-background-clip: text; background-clip: text; }
+  [data-theme="space"] .back-link { color: #b9c7ff; border-color: rgba(140, 168, 255, .26); background: rgba(140, 168, 255, .06); }
+  [data-theme="space"] .back-link:hover { color: #fff; border-color: rgba(140, 168, 255, .55); background: rgba(140, 168, 255, .14); }
+  [data-theme="space"] .btn-theme { background: rgba(140, 168, 255, .08); border-color: rgba(140, 168, 255, .28); color: #e8ecff; }
+  [data-theme="space"] .btn-theme:hover { background: rgba(140, 168, 255, .18); border-color: rgba(140, 168, 255, .55); }
+  [data-theme="space"] .login-card { background: linear-gradient(180deg, rgba(16, 26, 58, .94), rgba(7, 10, 24, .96)); border-color: rgba(124, 92, 255, .34); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 50px rgba(124, 92, 255, .10), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  [data-theme="space"] .login-card::before { background: radial-gradient(circle, rgba(124, 92, 255, .22), transparent 68%); }
+  [data-theme="space"] .login-badge { color: #ffe49a; border-color: rgba(255, 215, 110, .3); background: rgba(255, 215, 110, .10); }
+  [data-theme="space"] .login-card h1,
+  [data-theme="space"] .lobby-heading h1,
+  [data-theme="space"] .panel-head h2,
+  [data-theme="space"] .room-title,
+  [data-theme="space"] .modal-card h2 { color: #dfe6ff; }
+  [data-theme="space"] .eyebrow { color: #ffd76e; }
+  [data-theme="space"] .field label { color: #c9d6ff; }
+  [data-theme="space"] .field input,
+  [data-theme="space"] .chat-form input { background: rgba(4, 8, 22, .72); border-color: rgba(140, 168, 255, .26); color: #e8ecff; }
+  [data-theme="space"] .field input::placeholder,
+  [data-theme="space"] .chat-form input::placeholder { color: #6f80b5; }
+  [data-theme="space"] .field input:focus,
+  [data-theme="space"] .chat-form input:focus { background: rgba(4, 8, 22, .9); border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .2); }
+  [data-theme="space"] .btn-code-gen { color: #dfe6ff; background: rgba(140, 168, 255, .07); border-color: rgba(140, 168, 255, .28); }
+  [data-theme="space"] .btn-code-gen:hover { background: rgba(124, 92, 255, .2); border-color: rgba(124, 92, 255, .55); }
+  [data-theme="space"] .field-hint,
+  [data-theme="space"] .login-note { color: #7f90c6; }
+  [data-theme="space"] .btn-primary { color: #06101f; background: linear-gradient(180deg, #ffe066, #ffc93c); box-shadow: 0 5px 0 #a66a12, 0 12px 24px rgba(255, 201, 60, .2); }
+  [data-theme="space"] .btn-primary:active { box-shadow: 0 2px 0 #a66a12; }
+  [data-theme="space"] .conn-pill { background: rgba(140, 168, 255, .06); border-color: rgba(140, 168, 255, .24); color: #b9c7ff; }
+  [data-theme="space"] .conn-pill[data-mode="local"] { color: #9db4ff; border-color: rgba(140, 168, 255, .3); background: rgba(140, 168, 255, .08); }
+  [data-theme="space"] .conn-pill[data-mode="online"] { color: #7ff0e0; border-color: rgba(70, 224, 192, .35); background: rgba(70, 224, 192, .08); }
+  [data-theme="space"] .conn-pill[data-mode="pending"] { color: #ffd76e; border-color: rgba(255, 215, 110, .3); background: rgba(255, 215, 110, .08); }
+  [data-theme="space"] .user-chip { background: rgba(140, 168, 255, .07); border-color: rgba(140, 168, 255, .26); }
+  [data-theme="space"] .user-avatar { background: linear-gradient(145deg, #ffe49a, #ffb638); color: #231300; }
+  [data-theme="space"] .btn-logout { color: #dfe6ff; background: rgba(140, 168, 255, .07); border-color: rgba(140, 168, 255, .28); }
+  [data-theme="space"] .btn-logout:hover { color: #ffd7de; background: rgba(255, 107, 138, .12); border-color: rgba(255, 107, 138, .4); }
+  [data-theme="space"] .panel { background: linear-gradient(180deg, rgba(14, 24, 56, .9), rgba(7, 12, 28, .94)); border-color: rgba(140, 168, 255, .2); box-shadow: 0 18px 48px rgba(0, 0, 0, .45), 0 0 34px rgba(124, 92, 255, .06), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  [data-theme="space"] .panel-meta { background: rgba(124, 92, 255, .1); border-color: rgba(140, 168, 255, .24); color: #c9d6ff; }
+  [data-theme="space"] .panel-sub,
+  [data-theme="space"] .lobby-sub,
+  [data-theme="space"] .room-meta,
+  [data-theme="space"] .room-status,
+  [data-theme="space"] .chat-empty,
+  [data-theme="space"] .lobby-footer a { color: var(--muted); }
+  [data-theme="space"] .chat-messages { background: rgba(5, 9, 24, .7); border-color: rgba(140, 168, 255, .14); scrollbar-color: rgba(140, 168, 255, .3) transparent; }
+  [data-theme="space"] .chat-messages::-webkit-scrollbar-thumb { background: rgba(140, 168, 255, .3); }
+  [data-theme="space"] .chat-time { color: #6f80b5; }
+  [data-theme="space"] .chat-text { color: #e8ecff; }
+  [data-theme="space"] .chat-msg.mine .chat-text { color: #ffe9a8; }
+  [data-theme="space"] .chat-empty b { color: #e8ecff; }
+  [data-theme="space"] .chat-invite { color: #ffe49a; border-color: rgba(255, 215, 110, .3); background: rgba(255, 215, 110, .08); }
+  [data-theme="space"] .chat-invite:hover { color: #fff7d6; border-color: rgba(255, 215, 110, .55); background: rgba(255, 215, 110, .16); }
+  [data-theme="space"] .btn-send { color: #06101f; background: linear-gradient(180deg, #8fd0ff, #6c7dff); box-shadow: 0 4px 0 #2b3299; }
+  [data-theme="space"] .btn-send:active { box-shadow: 0 2px 0 #2b3299; }
+  [data-theme="space"] .rooms-empty { border-color: rgba(140, 168, 255, .22); background: rgba(140, 168, 255, .04); }
+  [data-theme="space"] .rooms-empty b { color: #e8ecff; }
+  [data-theme="space"] .room-card { background: linear-gradient(155deg, rgba(16, 28, 62, .85), rgba(7, 12, 30, .88)); border-color: rgba(140, 168, 255, .18); }
+  [data-theme="space"] .room-card:hover { border-color: rgba(140, 168, 255, .4); }
+  [data-theme="space"] .room-card.is-joined { border-color: rgba(70, 224, 192, .65); box-shadow: 0 0 0 1px rgba(70, 224, 192, .25), 0 12px 28px rgba(0, 0, 0, .3); }
+  [data-theme="space"] .room-icon { background: rgba(124, 92, 255, .12); border-color: rgba(140, 168, 255, .25); }
+  [data-theme="space"] .room-count { border-color: rgba(255, 215, 110, .3); background: rgba(255, 215, 110, .1); color: #ffd76e; }
+  [data-theme="space"] .room-player { background: rgba(140, 168, 255, .07); border-color: rgba(140, 168, 255, .14); color: #dfe6ff; }
+  [data-theme="space"] .room-player.me { border-color: rgba(70, 224, 192, .5); background: rgba(70, 224, 192, .1); }
+  [data-theme="space"] .room-slot { border-color: rgba(140, 168, 255, .22); color: #6f80b5; }
+  [data-theme="space"] .room-card.is-joined .room-status { color: #7ff0e0; }
+  [data-theme="space"] .btn-room.leave { color: #ffb3c4; background: rgba(255, 107, 138, .1); border-color: rgba(255, 107, 138, .35); }
+  [data-theme="space"] .btn-room.leave:hover { background: rgba(255, 107, 138, .18); }
+  [data-theme="space"] .btn-plus { color: #231300; background: linear-gradient(180deg, #ffe066, #ffc93c); box-shadow: 0 5px 0 #a66a12, 0 10px 22px rgba(255, 201, 60, .2); }
+  [data-theme="space"] .modal-backdrop { background: rgba(3, 6, 16, .8); }
+  [data-theme="space"] .modal-card { background: linear-gradient(165deg, #121c3c, #070c1c); border-color: rgba(124, 92, 255, .35); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+  [data-theme="space"] .modal-icon { background: rgba(124, 92, 255, .12); border-color: rgba(140, 168, 255, .3); }
+  [data-theme="space"] .modal-card p { color: #aebee8; }
+  [data-theme="space"] .modal-x { color: #dfe6ff; background: rgba(140, 168, 255, .06); border-color: rgba(140, 168, 255, .25); }
+  [data-theme="space"] .modal-x:hover { background: rgba(140, 168, 255, .14); }
+  [data-theme="space"] .player-option-box { background: rgba(140, 168, 255, .04); border-color: rgba(140, 168, 255, .22); }
+  [data-theme="space"] .player-option-box b { color: #e8ecff; }
+  [data-theme="space"] .player-option-box small { color: #93a3d6; }
+  [data-theme="space"] .player-option:hover .player-option-box { border-color: rgba(140, 168, 255, .5); }
+  [data-theme="space"] .player-option input:checked + .player-option-box { border-color: #7c5cff; background: linear-gradient(180deg, rgba(124, 92, 255, .22), rgba(124, 92, 255, .06)); box-shadow: 0 0 0 1px #7c5cff, 0 10px 24px rgba(124, 92, 255, .16); }
+  [data-theme="space"] .player-option input:checked + .player-option-box b { color: #ffe49a; }
+  [data-theme="space"] .btn-ghost-dark { color: #dfe6ff; background: rgba(140, 168, 255, .06); border-color: rgba(140, 168, 255, .25); }
+  [data-theme="space"] .btn-ghost-dark:hover { background: rgba(124, 92, 255, .16); border-color: rgba(124, 92, 255, .5); }
+  [data-theme="space"] .invite-card p b { color: #ffd76e; }
+  [data-theme="space"] .toast { background: rgba(9, 14, 34, .97); border-color: rgba(140, 168, 255, .3); color: #e8ecff; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+
+  /* ===== Тема «Космо-ретро» ===== */
+  [data-theme="retrospace"] {
+    --bg: #0a0620;
+    --surface: rgba(24, 12, 58, .88);
+    --surface-2: rgba(34, 18, 78, .86);
+    --line: rgba(255, 92, 214, .20);
+    --line-strong: rgba(255, 92, 214, .36);
+    --text: #f4e9ff;
+    --muted: #c4a8ef;
+    --dim: #9a80cc;
+    --gold: #ffe066;
+    --gold-deep: #b08800;
+    --violet: #ff5fd0;
+    --green: #00e5ff;
+    --danger: #ff5fa2;
+  }
+  [data-theme="retrospace"] body {
+    background:
+      repeating-linear-gradient(0deg, rgba(255,47,185,.06) 0px, rgba(255,47,185,.06) 1px, transparent 1px, transparent 4px),
+      radial-gradient(ellipse at 50% 112%, rgba(0,229,255,.30), transparent 58%),
+      radial-gradient(circle at 76% 18%, rgba(255,47,185,.30), transparent 46%),
+      linear-gradient(180deg, #0a0620 0%, #150a36 55%, #060313 100%);
+    background-attachment: fixed;
+    text-shadow: 0 0 6px rgba(255,47,185,.16);
+  }
+  [data-theme="retrospace"] .bg-orbs { background: radial-gradient(900px 600px at 50% 0%, rgba(255, 47, 185, .16), transparent 64%); }
+  [data-theme="retrospace"] .bg-orbs::after { opacity: .5; background-image: repeating-linear-gradient(0deg, rgba(255, 47, 185, .06) 0 1px, transparent 1px 4px); background-size: auto; }
+  [data-theme="retrospace"] .brand-name { background: linear-gradient(135deg, #00e5ff 0%, #ff5fd0 55%, #ffe066 100%); -webkit-background-clip: text; background-clip: text; }
+  [data-theme="retrospace"] .brand-die { color: #00e5ff; filter: drop-shadow(0 0 8px rgba(0, 229, 255, .55)); }
+  [data-theme="retrospace"] .brand-mine { color: #ffe066; }
+  [data-theme="retrospace"] .back-link { color: #9ff3ff; border-color: rgba(0, 229, 255, .28); background: rgba(0, 229, 255, .05); }
+  [data-theme="retrospace"] .back-link:hover { color: #fff; border-color: rgba(0, 229, 255, .55); background: rgba(0, 229, 255, .12); }
+  [data-theme="retrospace"] .btn-theme { background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .3); color: #ffd4f4; }
+  [data-theme="retrospace"] .btn-theme:hover { background: rgba(255, 92, 214, .16); border-color: rgba(255, 92, 214, .55); }
+  [data-theme="retrospace"] .login-card { background: linear-gradient(180deg, rgba(30, 16, 70, .94), rgba(9, 5, 28, .96)); border-color: rgba(255, 92, 214, .34); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 50px rgba(255, 47, 185, .1), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  [data-theme="retrospace"] .login-card::before { background: radial-gradient(circle, rgba(255, 47, 185, .2), transparent 68%); }
+  [data-theme="retrospace"] .login-badge { color: #00e5ff; border-color: rgba(0, 229, 255, .32); background: rgba(0, 229, 255, .08); }
+  [data-theme="retrospace"] .login-card h1,
+  [data-theme="retrospace"] .lobby-heading h1,
+  [data-theme="retrospace"] .panel-head h2,
+  [data-theme="retrospace"] .room-title,
+  [data-theme="retrospace"] .modal-card h2 { color: #ffd4f4; }
+  [data-theme="retrospace"] .eyebrow { color: #00e5ff; }
+  [data-theme="retrospace"] .field label { color: #ffd4f4; }
+  [data-theme="retrospace"] .field input,
+  [data-theme="retrospace"] .chat-form input { background: rgba(8, 4, 24, .78); border-color: rgba(255, 92, 214, .28); color: #f4e9ff; }
+  [data-theme="retrospace"] .field input::placeholder,
+  [data-theme="retrospace"] .chat-form input::placeholder { color: #8f74c4; }
+  [data-theme="retrospace"] .field input:focus,
+  [data-theme="retrospace"] .chat-form input:focus { background: rgba(8, 4, 24, .92); border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, .18); }
+  [data-theme="retrospace"] .btn-code-gen { color: #ffd4f4; background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .3); }
+  [data-theme="retrospace"] .btn-code-gen:hover { background: rgba(255, 92, 214, .16); border-color: rgba(255, 92, 214, .55); }
+  [data-theme="retrospace"] .field-hint,
+  [data-theme="retrospace"] .login-note { color: #9a80cc; }
+  [data-theme="retrospace"] .btn-primary { color: #06101f; background: linear-gradient(180deg, #7ff3ff, #00c8ff); box-shadow: 0 5px 0 #007d99, 0 12px 24px rgba(0, 229, 255, .22); }
+  [data-theme="retrospace"] .btn-primary:active { box-shadow: 0 2px 0 #007d99; }
+  [data-theme="retrospace"] .conn-pill { background: rgba(255, 92, 214, .06); border-color: rgba(255, 92, 214, .25); color: #ffd4f4; }
+  [data-theme="retrospace"] .conn-pill[data-mode="local"] { color: #9ff3ff; border-color: rgba(0, 229, 255, .3); background: rgba(0, 229, 255, .07); }
+  [data-theme="retrospace"] .conn-pill[data-mode="online"] { color: #ffe066; border-color: rgba(255, 224, 102, .32); background: rgba(255, 224, 102, .08); }
+  [data-theme="retrospace"] .conn-pill[data-mode="pending"] { color: #ff8fe0; border-color: rgba(255, 92, 214, .32); background: rgba(255, 92, 214, .08); }
+  [data-theme="retrospace"] .user-chip { background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .28); }
+  [data-theme="retrospace"] .user-avatar { background: linear-gradient(145deg, #ff8fe0, #ff2fb9); color: #1a0420; }
+  [data-theme="retrospace"] .btn-logout { color: #ffd4f4; background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .3); }
+  [data-theme="retrospace"] .btn-logout:hover { color: #fff; background: rgba(255, 95, 162, .18); border-color: rgba(255, 95, 162, .5); }
+  [data-theme="retrospace"] .panel { background: linear-gradient(180deg, rgba(28, 14, 66, .9), rgba(9, 5, 26, .94)); border-color: rgba(255, 92, 214, .22); box-shadow: 0 18px 48px rgba(0, 0, 0, .45), 0 0 34px rgba(255, 47, 185, .07), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  [data-theme="retrospace"] .panel-meta { background: rgba(0, 229, 255, .07); border-color: rgba(0, 229, 255, .25); color: #9ff3ff; }
+  [data-theme="retrospace"] .panel-sub,
+  [data-theme="retrospace"] .lobby-sub,
+  [data-theme="retrospace"] .room-meta,
+  [data-theme="retrospace"] .room-status,
+  [data-theme="retrospace"] .chat-empty,
+  [data-theme="retrospace"] .lobby-footer a { color: var(--muted); }
+  [data-theme="retrospace"] .chat-messages { background: rgba(7, 4, 22, .78); border-color: rgba(255, 92, 214, .16); scrollbar-color: rgba(255, 92, 214, .35) transparent; }
+  [data-theme="retrospace"] .chat-messages::-webkit-scrollbar-thumb { background: rgba(255, 92, 214, .35); }
+  [data-theme="retrospace"] .chat-time { color: #9a80cc; }
+  [data-theme="retrospace"] .chat-text { color: #f4e9ff; }
+  [data-theme="retrospace"] .chat-msg.mine .chat-text { color: #9ff3ff; }
+  [data-theme="retrospace"] .chat-empty b { color: #ffd4f4; }
+  [data-theme="retrospace"] .chat-invite { color: #ffe066; border-color: rgba(255, 224, 102, .3); background: rgba(255, 224, 102, .08); }
+  [data-theme="retrospace"] .chat-invite:hover { color: #fff7cc; border-color: rgba(255, 224, 102, .55); background: rgba(255, 224, 102, .16); }
+  [data-theme="retrospace"] .btn-send { color: #06101f; background: linear-gradient(180deg, #7ff3ff, #00c8ff); box-shadow: 0 4px 0 #007d99; }
+  [data-theme="retrospace"] .btn-send:active { box-shadow: 0 2px 0 #007d99; }
+  [data-theme="retrospace"] .rooms-empty { border-color: rgba(255, 92, 214, .24); background: rgba(255, 92, 214, .04); }
+  [data-theme="retrospace"] .rooms-empty b { color: #ffd4f4; }
+  [data-theme="retrospace"] .room-card { background: linear-gradient(155deg, rgba(28, 14, 66, .86), rgba(10, 6, 28, .88)); border-color: rgba(255, 92, 214, .2); }
+  [data-theme="retrospace"] .room-card:hover { border-color: rgba(255, 92, 214, .45); }
+  [data-theme="retrospace"] .room-card.is-joined { border-color: rgba(0, 229, 255, .65); box-shadow: 0 0 0 1px rgba(0, 229, 255, .25), 0 12px 28px rgba(0, 0, 0, .3); }
+  [data-theme="retrospace"] .room-icon { background: rgba(255, 92, 214, .1); border-color: rgba(255, 92, 214, .28); }
+  [data-theme="retrospace"] .room-count { border-color: rgba(255, 224, 102, .3); background: rgba(255, 224, 102, .1); color: #ffe066; }
+  [data-theme="retrospace"] .room-player { background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .16); color: #ffd4f4; }
+  [data-theme="retrospace"] .room-player.me { border-color: rgba(0, 229, 255, .5); background: rgba(0, 229, 255, .1); }
+  [data-theme="retrospace"] .room-slot { border-color: rgba(255, 92, 214, .24); color: #9a80cc; }
+  [data-theme="retrospace"] .room-card.is-joined .room-status { color: #9ff3ff; }
+  [data-theme="retrospace"] .btn-room.leave { color: #ffb3d8; background: rgba(255, 95, 162, .1); border-color: rgba(255, 95, 162, .36); }
+  [data-theme="retrospace"] .btn-room.leave:hover { background: rgba(255, 95, 162, .18); }
+  [data-theme="retrospace"] .btn-plus { color: #06101f; background: linear-gradient(180deg, #7ff3ff, #00c8ff); box-shadow: 0 5px 0 #007d99, 0 10px 22px rgba(0, 229, 255, .2); }
+  [data-theme="retrospace"] .modal-backdrop { background: rgba(4, 2, 14, .82); }
+  [data-theme="retrospace"] .modal-card { background: linear-gradient(165deg, #1e1046, #0a0620); border-color: rgba(255, 92, 214, .34); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+  [data-theme="retrospace"] .modal-icon { background: rgba(0, 229, 255, .1); border-color: rgba(0, 229, 255, .3); }
+  [data-theme="retrospace"] .modal-card p { color: #d9c2ff; }
+  [data-theme="retrospace"] .modal-x { color: #ffd4f4; background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .28); }
+  [data-theme="retrospace"] .modal-x:hover { background: rgba(255, 92, 214, .16); }
+  [data-theme="retrospace"] .player-option-box { background: rgba(255, 92, 214, .05); border-color: rgba(255, 92, 214, .22); }
+  [data-theme="retrospace"] .player-option-box b { color: #f4e9ff; }
+  [data-theme="retrospace"] .player-option-box small { color: #b79ee6; }
+  [data-theme="retrospace"] .player-option:hover .player-option-box { border-color: rgba(255, 92, 214, .5); }
+  [data-theme="retrospace"] .player-option input:checked + .player-option-box { border-color: #00e5ff; background: linear-gradient(180deg, rgba(0, 229, 255, .18), rgba(255, 92, 214, .08)); box-shadow: 0 0 0 1px #00e5ff, 0 10px 24px rgba(0, 229, 255, .16); }
+  [data-theme="retrospace"] .player-option input:checked + .player-option-box b { color: #ffe066; }
+  [data-theme="retrospace"] .btn-ghost-dark { color: #ffd4f4; background: rgba(255, 92, 214, .07); border-color: rgba(255, 92, 214, .28); }
+  [data-theme="retrospace"] .btn-ghost-dark:hover { background: rgba(255, 92, 214, .16); border-color: rgba(255, 92, 214, .5); }
+  [data-theme="retrospace"] .invite-card p b { color: #ffe066; }
+  [data-theme="retrospace"] .toast { background: rgba(14, 8, 36, .97); border-color: rgba(255, 92, 214, .32); color: #f4e9ff; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
 </style>
 </head>
 <body>
@@ -967,9 +1199,9 @@
   };
 
   const THEME_KEY = "perimeter-race-theme";
-  const THEME_ORDER = ["dark", "light", "newyear", "fallout"];
-  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️" };
-  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout" };
+  const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
+  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
+  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
   const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
 
   function applyTheme(theme) {
