@@ -363,6 +363,14 @@
   .friend-name:hover { color: var(--gold); text-decoration: underline; }
   .friend-status { font-size: 11px; font-weight: 700; color: var(--dim); }
   .friend-status.online { color: var(--green); }
+  .friend-actions { flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .friend-invite {
+    flex: none; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .12);
+    color: var(--green); font-size: 11px; font-weight: 800; white-space: nowrap;
+  }
+  .friend-invite:hover { background: rgba(52, 211, 153, .22); }
+  .friend-invite:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.25); }
   .friend-remove {
     flex: none; padding: 6px 10px; border-radius: 999px; cursor: pointer;
     border: 1px solid rgba(255, 123, 136, .35); background: rgba(255, 123, 136, .1);
@@ -1143,7 +1151,7 @@
         <div class="panel-head">
           <div>
             <h2 id="friendsTitle">👥 Друзья</h2>
-            <p class="panel-sub">Добавляйте игроков через их профиль — нажмите на ник в общем чате</p>
+            <p class="panel-sub">Добавляйте игроков через их профиль — нажмите на ник в общем чате. Онлайн-друзей можно пригласить в свою комнату.</p>
           </div>
           <span class="panel-meta" id="friendsCount">Друзей: 0</span>
         </div>
@@ -2191,15 +2199,19 @@
   function invitePlayer(sid, nick) {
     if (!me) return;
     const targetNick = String(nick || "Игрок").slice(0, 20);
-    let targetSid = String(sid || "");
+    const explicitSid = String(sid || "");
+    let targetSid = explicitSid;
     if (targetSid === me.sid) return;
     if (!targetSid || !state.peers.has(targetSid)) {
       const active = Array.from(state.peers.values()).find(function (p) {
-        return p.sid !== me.sid && p.nick === targetNick;
+        return p.sid !== me.sid && accountKey(p.nick) === accountKey(targetNick);
       });
       if (active) targetSid = active.sid;
     }
-    if (!targetSid && !targetNick) return;
+    if (!targetSid) {
+      showToast(targetNick + " сейчас не в сети");
+      return;
+    }
     const room = myRooms()[0];
     if (!room) {
       showToast("Сначала создайте комнату или присоединитесь к ней");
@@ -2209,7 +2221,8 @@
       showToast("В вашей комнате нет свободных мест");
       return;
     }
-    if (room.players.some(function (p) { return p.sid === targetSid || p.nick === targetNick; })) {
+    const targetKey = accountKey(targetNick);
+    if (room.players.some(function (p) { return p.sid === targetSid || accountKey(p.nick) === targetKey; })) {
       showToast(targetNick + " уже в вашей комнате");
       return;
     }
@@ -2369,22 +2382,29 @@
     if (acc && typeof acc === "object" && acc.nick) return acc.nick;
     return String(friendKey || "").replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
   }
+  function findOnlinePeerByNick(nick) {
+    const key = accountKey(nick);
+    if (!key) return null;
+    for (const p of state.peers.values()) {
+      if ((!me || p.sid !== me.sid) && accountKey(p.nick) === key) return p;
+    }
+    return null;
+  }
   function isNickOnline(nick) {
     const key = accountKey(nick);
     if (!key) return false;
     if (me && accountKey(me.nick) === key) return true;
-    for (const p of state.peers.values()) {
-      if (accountKey(p.nick) === key) return true;
-    }
-    return false;
+    return !!findOnlinePeerByNick(nick);
   }
   function renderFriends() {
     if (!els.friendsList) return;
     els.friendsList.innerHTML = "";
     if (!me) { if (els.friendsCount) els.friendsCount.textContent = "Друзей: 0"; return; }
+    const myRoom = myRooms()[0] || null;
     const rows = getFriendKeysFor(me.nick).map(function (key) {
       const nick = friendDisplayNick(key);
-      return { key: key, nick: nick, online: isNickOnline(nick) };
+      const peer = findOnlinePeerByNick(nick);
+      return { key: key, nick: nick, peer: peer, online: !!peer };
     }).sort(function (a, b) {
       return ((b.online ? 1 : 0) - (a.online ? 1 : 0)) || a.nick.localeCompare(b.nick, "ru");
     });
@@ -2408,11 +2428,38 @@
       const status = node("span", "friend-status" + (row.online ? " online" : ""), row.online ? "В лобби" : "Не в сети");
       info.appendChild(nameLink);
       info.appendChild(status);
+      const actions = node("div", "friend-actions");
+      const inRoom = !!(myRoom && myRoom.players.some(function (p) {
+        return (row.peer && p.sid === row.peer.sid) || accountKey(p.nick) === row.key;
+      }));
+      const inviteBtn = node("button", "friend-invite", "Пригласить");
+      inviteBtn.type = "button";
+      inviteBtn.dataset.inviteFriend = row.key;
+      inviteBtn.dataset.inviteFriendNick = row.nick;
+      if (inRoom) {
+        inviteBtn.textContent = "В комнате";
+        inviteBtn.disabled = true;
+        inviteBtn.title = row.nick + " уже в вашей комнате";
+      } else if (!row.online) {
+        inviteBtn.textContent = "Не в сети";
+        inviteBtn.disabled = true;
+        inviteBtn.title = "Друг сейчас не в сети — пригласить можно, когда он войдёт в лобби";
+      } else if (myRoom && myRoom.players.length >= myRoom.maxPlayers) {
+        inviteBtn.textContent = "Мест нет";
+        inviteBtn.disabled = true;
+        inviteBtn.title = "В вашей комнате нет свободных мест";
+      } else if (!myRoom) {
+        inviteBtn.title = "Сначала создайте комнату или присоединитесь к ней";
+      } else {
+        inviteBtn.title = "Пригласить " + row.nick + " в вашу комнату";
+      }
+      actions.appendChild(inviteBtn);
       const removeBtn = node("button", "friend-remove", "Убрать");
       removeBtn.type = "button";
       removeBtn.dataset.removeFriend = row.key;
       removeBtn.title = "Убрать " + row.nick + " из друзей";
-      item.append(avatar, info, removeBtn);
+      actions.appendChild(removeBtn);
+      item.append(avatar, info, actions);
       els.friendsList.appendChild(item);
     });
   }
@@ -2458,6 +2505,7 @@
   }
 
   function renderRooms() {
+    renderFriends();
     if (!els.roomsList) return;
     els.roomsList.innerHTML = "";
     if (!state.rooms.size) {
@@ -3109,8 +3157,15 @@
 
   if (els.friendsList) {
     els.friendsList.addEventListener("click", function (e) {
+      if (!me) return;
+      const inviteBtn = e.target.closest ? e.target.closest("[data-invite-friend]") : null;
+      if (inviteBtn) {
+        if (inviteBtn.disabled) return;
+        invitePlayer("", inviteBtn.dataset.inviteFriendNick || inviteBtn.dataset.inviteFriend || "");
+        return;
+      }
       const btn = e.target.closest ? e.target.closest("[data-remove-friend]") : null;
-      if (!btn || !me) return;
+      if (!btn) return;
       removeFriendFor(me.nick, btn.dataset.removeFriend);
       renderFriends();
       showToast("Игрок убран из друзей");
