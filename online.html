@@ -184,6 +184,14 @@
     background: linear-gradient(145deg, #ffe49a, #ffb638);
   }
   .user-name { font-size: 12.5px; font-weight: 800; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .creator-badge {
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    padding: 2px 7px; border-radius: 999px;
+    border: 1px solid var(--gold); background: rgba(255, 209, 102, .12);
+    color: var(--gold); font-size: 9.5px; font-weight: 800; letter-spacing: .03em;
+    line-height: 1.2; white-space: nowrap; text-transform: uppercase;
+  }
+  .creator-badge.is-icon { padding: 2px 6px; font-size: 10.5px; }
   .btn-logout {
     padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong);
     background: rgba(255, 255, 255, .04); color: #dbe6ff; font-size: 11.5px; font-weight: 800; cursor: pointer;
@@ -236,6 +244,46 @@
   }
   .chat-invite:hover { background: rgba(96, 165, 250, .25); border-color: rgba(96, 165, 250, .55); color: #fff; }
   .chat-invite:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .chat-msg.is-reply-target { border-radius: 8px; animation: replyPulse 1.2s ease; }
+  @keyframes replyPulse { 0% { background: rgba(255, 209, 102, .22); } 100% { background: transparent; } }
+  .chat-reply {
+    flex: none; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255, 209, 102, .3); background: rgba(255, 209, 102, .1);
+    color: var(--gold); font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .chat-reply:hover { background: rgba(255, 209, 102, .22); border-color: rgba(255, 209, 102, .6); }
+  .chat-reply:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .chat-msg-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chat-msg-actions .chat-invite { margin-left: 0; }
+  .chat-reply-quote {
+    flex: 0 0 100%; display: flex; align-items: baseline; gap: 6px; min-width: 0;
+    margin: 0 0 2px; padding: 5px 9px; border-radius: 9px; cursor: pointer;
+    border: 0; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, .05);
+    color: var(--muted); font-family: inherit; font-size: 11px; font-weight: 600;
+    line-height: 1.35; text-align: left;
+  }
+  .chat-reply-quote:hover { background: rgba(255, 255, 255, .09); }
+  .chat-reply-quote:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  .chat-reply-quote b { flex: none; color: var(--gold); font-weight: 800; }
+  .chat-reply-quote span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-reply-preview {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 7px 10px;
+    border-radius: 10px; border: 1px solid rgba(255, 209, 102, .28); border-left: 3px solid var(--gold);
+    background: rgba(255, 209, 102, .08); min-width: 0;
+  }
+  .chat-reply-preview-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .chat-reply-preview-label { font-size: 10.5px; font-weight: 800; color: var(--gold); }
+  .chat-reply-preview-label b { font-weight: 800; }
+  .chat-reply-preview-text { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-reply-preview + .chat-form { margin-top: 8px; }
+  .chat-reply-cancel {
+    flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04);
+    color: var(--muted); font-size: 15px; line-height: 1;
+  }
+  .chat-reply-cancel:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+  .chat-reply-cancel:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
   .chat-empty {
     margin: auto; max-width: 360px; text-align: center; color: var(--muted);
     font-size: 12.5px; line-height: 1.55; padding: 10px;
@@ -356,6 +404,8 @@
     color: #101a30; font-size: 13px; font-weight: 900;
   }
   .friend-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .friend-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .friend-name-row .friend-name { min-width: 0; }
   .friend-name {
     color: var(--text); font-size: 13px; font-weight: 800; text-decoration: none;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1109,7 +1159,7 @@
       <div class="topbar-right">
         <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
         <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
-        <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Открыть профиль"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
+        <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Открыть профиль"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="creator-badge is-icon" id="userCreatorBadge" hidden title="Создатель игры" aria-label="Создатель игры">👑</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
         <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
       </div>
     </header>
@@ -1129,6 +1179,13 @@
           <span class="panel-meta" id="chatOnlineCount">В лобби: 1</span>
         </div>
         <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-label="Сообщения общего чата"></div>
+        <div class="chat-reply-preview" id="chatReplyPreview" hidden>
+          <div class="chat-reply-preview-body">
+            <span class="chat-reply-preview-label">Ответ на сообщение <b id="chatReplyNick"></b></span>
+            <span class="chat-reply-preview-text" id="chatReplyText"></span>
+          </div>
+          <button class="chat-reply-cancel" id="cancelReplyBtn" type="button" aria-label="Отменить ответ" title="Отменить ответ">×</button>
+        </div>
         <form class="chat-form" id="chatForm" novalidate>
           <label class="sr-only" for="chatInput">Сообщение в общий чат</label>
           <input id="chatInput" type="text" maxlength="300" placeholder="Написать сообщение в общий чат…" autocomplete="off" enterkeyhint="send">
@@ -1208,7 +1265,7 @@
   <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="inviteTitle" aria-describedby="inviteDesc inviteDetails">
     <div class="modal-icon" aria-hidden="true">✉️</div>
     <h2 id="inviteTitle">Приглашение в комнату</h2>
-    <p id="inviteDesc">Игрок <b id="inviteFromName"></b> приглашает вас присоединиться к комнате.</p>
+    <p id="inviteDesc">Игрок <b id="inviteFromName"></b> <span class="creator-badge" id="inviteFromBadge" hidden title="Создатель игры">👑 Создатель</span> приглашает вас присоединиться к комнате.</p>
     <p class="invite-details" id="inviteDetails"></p>
     <div class="modal-actions">
       <button class="btn btn-ghost-dark" id="declineInviteBtn" type="button">Отклонить</button>
@@ -1306,6 +1363,7 @@
   const PEER_TTL = 15000;
   const HEARTBEAT_MS = 4000;
   const COLORS = ["#ff7b88", "#60a5fa", "#34d399", "#ffd166", "#c084fc", "#2dd4bf", "#f472b6", "#fb923c"];
+  const CREATOR_NICK = "Егорыч";
 
   const els = {
     loginView: document.getElementById("loginView"),
@@ -1349,7 +1407,12 @@
     connStatusText: document.getElementById("connStatusText"),
     userAvatar: document.getElementById("userAvatar"),
     userName: document.getElementById("userName"),
+    userCreatorBadge: document.getElementById("userCreatorBadge"),
     chatMessages: document.getElementById("chatMessages"),
+    chatReplyPreview: document.getElementById("chatReplyPreview"),
+    chatReplyNick: document.getElementById("chatReplyNick"),
+    chatReplyText: document.getElementById("chatReplyText"),
+    cancelReplyBtn: document.getElementById("cancelReplyBtn"),
     chatOnlineCount: document.getElementById("chatOnlineCount"),
     chatForm: document.getElementById("chatForm"),
     chatInput: document.getElementById("chatInput"),
@@ -1364,6 +1427,7 @@
     roomPlayersHint: document.getElementById("roomPlayersHint"),
     inviteModal: document.getElementById("inviteModal"),
     inviteFromName: document.getElementById("inviteFromName"),
+    inviteFromBadge: document.getElementById("inviteFromBadge"),
     inviteDetails: document.getElementById("inviteDetails"),
     acceptInviteBtn: document.getElementById("acceptInviteBtn"),
     declineInviteBtn: document.getElementById("declineInviteBtn"),
@@ -1419,6 +1483,7 @@
   let toastTimer = null;
   let modalPrevFocus = null;
   let activeInvite = null;
+  let replyTarget = null;
   let inviteQueue = [];
   let invitePrevFocus = null;
   const pendingInvitees = new Map();
@@ -1479,6 +1544,17 @@
     return COLORS[hash % COLORS.length];
   }
 
+  function isGameCreator(nick) {
+    return accountKey(nick) === accountKey(CREATOR_NICK);
+  }
+
+  function makeCreatorBadge(iconOnly) {
+    const badge = node("span", "creator-badge" + (iconOnly ? " is-icon" : ""), iconOnly ? "👑" : "👑 Создатель");
+    badge.title = "Создатель игры";
+    if (iconOnly) badge.setAttribute("aria-label", "Создатель игры");
+    return badge;
+  }
+
   function formatTime(ts) {
     try {
       return new Date(ts || Date.now()).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -1530,7 +1606,15 @@
     const nick = String(raw.nick || (player && player.nick) || "").replace(/\s+/g, " ").trim().slice(0, 20);
     const text = typeof raw.text === "string" ? raw.text.replace(/\s+/g, " ").trim().slice(0, 300) : "";
     if (!id || !sid || !nick || !text) return null;
-    return { id: id, sid: sid, nick: nick, text: text, ts: Number(raw.ts) || Date.now() };
+    let replyTo = null;
+    if (raw.replyTo && typeof raw.replyTo === "object") {
+      const rid = String(raw.replyTo.id || "").slice(0, 80);
+      const rnick = String(raw.replyTo.nick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const rtextRaw = typeof raw.replyTo.text === "string" ? raw.replyTo.text.replace(/\s+/g, " ").trim() : "";
+      const rtext = rtextRaw.slice(0, 160);
+      if (rid && rnick && rtext) replyTo = { id: rid, nick: rnick, text: rtext };
+    }
+    return { id: id, sid: sid, nick: nick, text: text, ts: Number(raw.ts) || Date.now(), replyTo: replyTo };
   }
 
   function publicMe() {
@@ -1922,7 +2006,7 @@
         break;
       }
       case "chat": {
-        const msg = normalizeMessage({ id: ev.id, player: ev.player, text: ev.text, ts: ev.ts });
+        const msg = normalizeMessage({ id: ev.id, player: ev.player, text: ev.text, ts: ev.ts, replyTo: ev.replyTo });
         if (!msg) return;
         addChatMessage(msg);
         break;
@@ -2297,6 +2381,7 @@
     activeInvite = inviteQueue.shift();
     const inv = activeInvite;
     if (els.inviteFromName) els.inviteFromName.textContent = inv.from.nick;
+    if (els.inviteFromBadge) els.inviteFromBadge.hidden = !isGameCreator(inv.from.nick);
     if (els.inviteDetails) {
       const room = normalizeRoom(inv.room);
       els.inviteDetails.textContent = room
@@ -2338,6 +2423,7 @@
   function renderUser() {
     if (!me) return;
     if (els.userName) els.userName.textContent = me.nick;
+    if (els.userCreatorBadge) els.userCreatorBadge.hidden = !isGameCreator(me.nick);
     if (els.userAvatar) els.userAvatar.textContent = (me.nick.trim().charAt(0) || "И").toUpperCase();
     if (els.userName) els.userName.title = "Вы вошли как " + me.nick;
   }
@@ -2422,11 +2508,14 @@
       const avatar = node("span", "friend-avatar", (row.nick.trim().charAt(0) || "И").toUpperCase());
       avatar.style.background = colorForNick(row.nick);
       const info = node("div", "friend-info");
+      const nameRow = node("div", "friend-name-row");
       const nameLink = node("a", "friend-name", row.nick);
       nameLink.href = "profile.html?nick=" + encodeURIComponent(row.nick);
       nameLink.title = "Открыть профиль " + row.nick;
+      nameRow.appendChild(nameLink);
+      if (isGameCreator(row.nick)) nameRow.appendChild(makeCreatorBadge(true));
       const status = node("span", "friend-status" + (row.online ? " online" : ""), row.online ? "В лобби" : "Не в сети");
-      info.appendChild(nameLink);
+      info.appendChild(nameRow);
       info.appendChild(status);
       const actions = node("div", "friend-actions");
       const inRoom = !!(myRoom && myRoom.players.some(function (p) {
@@ -2464,6 +2553,45 @@
     });
   }
 
+  function updateReplyPreview() {
+    if (!els.chatReplyPreview) return;
+    if (!replyTarget) {
+      els.chatReplyPreview.hidden = true;
+      if (els.chatReplyNick) els.chatReplyNick.textContent = "";
+      if (els.chatReplyText) els.chatReplyText.textContent = "";
+      return;
+    }
+    if (els.chatReplyNick) els.chatReplyNick.textContent = replyTarget.nick;
+    if (els.chatReplyText) els.chatReplyText.textContent = replyTarget.text;
+    els.chatReplyPreview.hidden = false;
+  }
+
+  function setReplyTarget(msg) {
+    if (!msg) { clearReplyTarget(); return; }
+    replyTarget = { id: msg.id, nick: msg.nick, text: msg.text };
+    updateReplyPreview();
+  }
+
+  function clearReplyTarget() {
+    replyTarget = null;
+    updateReplyPreview();
+  }
+
+  function jumpToMessage(msgId) {
+    if (!msgId || !els.chatMessages) return;
+    const rows = Array.from(els.chatMessages.querySelectorAll(".chat-msg"));
+    const target = rows.find(function (row) { return row.dataset.msgId === msgId; });
+    if (!target) {
+      showToast("Исходное сообщение не найдено в истории");
+      return;
+    }
+    try { target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) {}
+    target.classList.remove("is-reply-target");
+    void target.offsetWidth;
+    target.classList.add("is-reply-target");
+    setTimeout(function () { target.classList.remove("is-reply-target"); }, 1300);
+  }
+
   function renderChat() {
     if (!els.chatMessages) return;
     els.chatMessages.innerHTML = "";
@@ -2478,6 +2606,15 @@
     state.messages.forEach(function (m) {
       const row = node("div", "chat-msg" + (me && m.sid === me.sid ? " mine" : ""));
       row.dataset.msgId = m.id;
+      if (m.replyTo) {
+        const quote = node("button", "chat-reply-quote");
+        quote.type = "button";
+        quote.dataset.replyJump = m.replyTo.id;
+        quote.title = "Показать сообщение " + m.replyTo.nick;
+        quote.appendChild(node("b", "", "↩ " + m.replyTo.nick));
+        quote.appendChild(node("span", "", m.replyTo.text));
+        row.appendChild(quote);
+      }
       const time = node("span", "chat-time", formatTime(m.ts));
       const isOwnMessage = !!(me && (m.sid === me.sid || m.nick === me.nick));
       let author;
@@ -2490,15 +2627,24 @@
       }
       author.style.color = colorForNick(m.nick);
       const text = node("span", "chat-text", m.text);
-      row.append(time, author, text);
+      row.append(time, author);
+      if (isGameCreator(m.nick)) row.appendChild(makeCreatorBadge(false));
+      row.appendChild(text);
+      const actions = node("div", "chat-msg-actions");
+      const replyBtn = node("button", "chat-reply", "↩ Ответить");
+      replyBtn.type = "button";
+      replyBtn.dataset.replyMsgId = m.id;
+      replyBtn.title = "Ответить на сообщение " + m.nick;
+      actions.appendChild(replyBtn);
       if (!(me && m.sid === me.sid)) {
         const inviteBtn = node("button", "chat-invite", "Пригласить");
         inviteBtn.type = "button";
         inviteBtn.dataset.inviteSid = m.sid;
         inviteBtn.dataset.inviteNick = m.nick;
         inviteBtn.title = "Пригласить " + m.nick + " в вашу комнату";
-        row.appendChild(inviteBtn);
+        actions.appendChild(inviteBtn);
       }
+      row.appendChild(actions);
       els.chatMessages.appendChild(row);
     });
     els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
@@ -2552,6 +2698,7 @@
           av.style.background = colorForNick(p.nick);
           chip.appendChild(av);
           chip.appendChild(node("span", "p-nick", p.nick + (me && p.sid === me.sid ? " (вы)" : "")));
+          if (isGameCreator(p.nick)) chip.appendChild(makeCreatorBadge(true));
           if (p.sid === room.owner.sid) chip.appendChild(node("span", "p-owner", "★"));
           players.appendChild(chip);
         } else {
@@ -2815,6 +2962,7 @@
     state = createState();
     closeCreateRoomModal(true);
     resetInviteUI();
+    clearReplyTarget();
     els.lobbyView.hidden = true;
     els.loginView.hidden = false;
     els.loginForm.reset();
@@ -3082,14 +3230,45 @@
     if (!me) return;
     const text = els.chatInput.value.replace(/\s+/g, " ").trim().slice(0, 300);
     if (!text) { els.chatInput.focus(); return; }
+    const reply = replyTarget ? { id: replyTarget.id, nick: replyTarget.nick, text: replyTarget.text } : null;
     els.chatInput.value = "";
-    dispatch(makeEvent("chat", { player: publicMe(), text: text }));
+    replyTarget = null;
+    updateReplyPreview();
+    dispatch(makeEvent("chat", { player: publicMe(), text: text, replyTo: reply }));
   });
 
   els.chatMessages.addEventListener("click", function (e) {
+    if (!me) return;
+    const replyBtn = e.target.closest ? e.target.closest("[data-reply-msg-id]") : null;
+    if (replyBtn) {
+      const msg = state.messages.find(function (item) { return item.id === replyBtn.dataset.replyMsgId; });
+      if (msg) {
+        setReplyTarget(msg);
+        if (els.chatInput) els.chatInput.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const jumpBtn = e.target.closest ? e.target.closest("[data-reply-jump]") : null;
+    if (jumpBtn) {
+      jumpToMessage(jumpBtn.dataset.replyJump);
+      return;
+    }
     const btn = e.target.closest ? e.target.closest("[data-invite-sid]") : null;
     if (!btn) return;
     invitePlayer(btn.dataset.inviteSid, btn.dataset.inviteNick);
+  });
+
+  if (els.cancelReplyBtn) {
+    els.cancelReplyBtn.addEventListener("click", function () {
+      clearReplyTarget();
+      if (els.chatInput) els.chatInput.focus({ preventScroll: true });
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && replyTarget && (!els.inviteModal || els.inviteModal.hidden) && (!els.createRoomModal || els.createRoomModal.hidden)) {
+      clearReplyTarget();
+      if (els.chatInput) els.chatInput.focus({ preventScroll: true });
+    }
   });
 
   els.acceptInviteBtn.addEventListener("click", function () { respondToActiveInvite(true); });
