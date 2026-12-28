@@ -223,6 +223,9 @@
   .chat-msg { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 13px; line-height: 1.45; word-break: break-word; }
   .chat-time { flex: none; color: #7489ae; font-size: 10px; font-variant-numeric: tabular-nums; }
   .chat-author { flex: none; font-weight: 800; }
+  .chat-author-link { text-decoration: none; cursor: pointer; border-bottom: 1px dashed transparent; transition: border-color .15s, filter .15s; }
+  .chat-author-link:hover { border-bottom-color: currentColor; filter: brightness(1.15); }
+  .chat-author-link:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; border-radius: 3px; }
   .chat-text { min-width: 0; color: #e3ecff; }
   .chat-msg.mine .chat-text { color: #fff8e1; }
   .chat-invite {
@@ -2186,7 +2189,15 @@
       const row = node("div", "chat-msg" + (me && m.sid === me.sid ? " mine" : ""));
       row.dataset.msgId = m.id;
       const time = node("span", "chat-time", formatTime(m.ts));
-      const author = node("span", "chat-author", m.nick + ":");
+      const isOwnMessage = !!(me && (m.sid === me.sid || m.nick === me.nick));
+      let author;
+      if (isOwnMessage) {
+        author = node("span", "chat-author", m.nick + ":");
+      } else {
+        author = node("a", "chat-author chat-author-link", m.nick + ":");
+        author.href = "profile.html?nick=" + encodeURIComponent(m.nick);
+        author.title = "Открыть профиль " + m.nick;
+      }
       author.style.color = colorForNick(m.nick);
       const text = node("span", "chat-text", m.text);
       row.append(time, author, text);
