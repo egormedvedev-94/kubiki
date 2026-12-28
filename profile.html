@@ -311,6 +311,14 @@
   [data-theme="retrospace"] .winrate-fill { background: linear-gradient(90deg, #00e5ff, #ff2fb9); }
   [data-theme="retrospace"] .profile-avatar { background: linear-gradient(145deg, #ff8fe0, #ff2fb9); color: #1a0420; }
 
+  .profile-actions .btn-friend {
+    color: #06101f; background: linear-gradient(135deg, #67e8f9, #38bdf8); border-color: transparent;
+    box-shadow: 0 10px 24px rgba(56, 189, 248, .22);
+  }
+  .profile-actions .btn-friend:hover { background: linear-gradient(135deg, #7df0ff, #4cc9ff); }
+  .profile-actions .btn-friend.is-friend { color: var(--green); background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .38); box-shadow: none; }
+  .profile-actions .btn-friend.is-friend:hover { background: rgba(52, 211, 153, .18); }
+
   @media (max-width: 560px) {
     .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
     .profile-card { padding: 26px 20px 22px; border-radius: 20px; }
@@ -370,6 +378,8 @@
       </div>
       <p class="profile-note" id="profileLastGame">Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.</p>
       <div class="profile-actions">
+        <button class="btn btn-friend btn-wide" id="friendBtn" type="button" hidden aria-pressed="false" aria-label="Добавить в друзья">Добавить в друзья</button>
+        <a class="btn btn-wide" id="friendLoginLink" href="online.html" hidden>Войдите, чтобы добавить в друзья</a>
         <a class="btn btn-primary btn-wide" href="online.html">В онлайн-лобби <span aria-hidden="true">→</span></a>
         <button class="btn btn-danger btn-wide" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти из профиля</button>
       </div>
@@ -394,6 +404,7 @@
   const SESSION_KEY = "kubiki_online_v2_session";
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
   const STATS_KEY = "kubiki_online_v2_stats";
+  const FRIENDS_KEY = "kubiki_online_v2_friends";
 
   const THEME_KEY = "perimeter-race-theme";
   const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
@@ -413,6 +424,8 @@
     winrateBar: document.getElementById("winrateBar"),
     winrateFill: document.getElementById("winrateFill"),
     profileLastGame: document.getElementById("profileLastGame"),
+    friendBtn: document.getElementById("friendBtn"),
+    friendLoginLink: document.getElementById("friendLoginLink"),
     logoutBtn: document.getElementById("logoutBtn")
   };
 
@@ -487,6 +500,34 @@
     return many;
   }
 
+  let profileContext = null;
+
+  function loadFriendsDb() {
+    try {
+      const raw = localStorage.getItem(FRIENDS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveFriendsDb(db) {
+    try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function getFriendKeys(ownerKey) {
+    const db = loadFriendsDb();
+    const list = db[ownerKey];
+    return Array.isArray(list) ? list.slice() : [];
+  }
+  function toggleFriendPair(ownerKey, friendKey) {
+    const db = loadFriendsDb();
+    const list = Array.isArray(db[ownerKey]) ? db[ownerKey].slice() : [];
+    const idx = list.indexOf(friendKey);
+    let added;
+    if (idx >= 0) { list.splice(idx, 1); added = false; } else { list.push(friendKey); added = true; }
+    if (list.length) db[ownerKey] = list; else delete db[ownerKey];
+    saveFriendsDb(db);
+    return added;
+  }
+
   function getRequestedNick() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -506,6 +547,8 @@
     }
     const key = accountKey(nick);
     const isOwnProfile = !!sessionNick && accountKey(sessionNick) === key;
+    const viewingOther = !!requestedNick && !isOwnProfile;
+    profileContext = { requestedNick: requestedNick, nick: nick, key: key, sessionNick: sessionNick, isOwnProfile: isOwnProfile, viewingOther: viewingOther };
     const accounts = readJson(ACCOUNTS_KEY);
     const account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
     const statsDb = readJson(STATS_KEY);
@@ -523,7 +566,24 @@
     const since = account && account.createdAt ? formatDate(account.createdAt) : "";
     els.profileSince.textContent = since ? "В онлайн-режиме с " + since : (isOwnProfile ? "Аккаунт онлайн-режима" : "Игрок онлайн-режима");
     document.title = "Профиль " + nick + " — Кубики и коварство";
-    if (els.logoutBtn) els.logoutBtn.hidden = !isOwnProfile && !!requestedNick && !isOwnProfile;
+    if (els.logoutBtn) els.logoutBtn.hidden = !isOwnProfile;
+    if (els.friendBtn && els.friendLoginLink) {
+      if (!viewingOther) {
+        els.friendBtn.hidden = true;
+        els.friendLoginLink.hidden = true;
+      } else if (!sessionNick) {
+        els.friendBtn.hidden = true;
+        els.friendLoginLink.hidden = false;
+      } else {
+        const already = getFriendKeys(accountKey(sessionNick)).indexOf(key) >= 0;
+        els.friendLoginLink.hidden = true;
+        els.friendBtn.hidden = false;
+        els.friendBtn.classList.toggle("is-friend", already);
+        els.friendBtn.setAttribute("aria-pressed", already ? "true" : "false");
+        els.friendBtn.textContent = already ? "✓ В друзьях · убрать" : "➕ Добавить в друзья";
+        els.friendBtn.title = already ? "Убрать " + nick + " из друзей" : "Добавить " + nick + " в друзья";
+      }
+    }
 
     els.statGames.textContent = games.toLocaleString("ru-RU");
     els.statWins.textContent = wins.toLocaleString("ru-RU");
@@ -544,6 +604,14 @@
     }
   }
 
+  if (els.friendBtn) {
+    els.friendBtn.addEventListener("click", function () {
+      if (!profileContext || !profileContext.sessionNick || !profileContext.viewingOther) return;
+      toggleFriendPair(accountKey(profileContext.sessionNick), profileContext.key);
+      render();
+    });
+  }
+
   els.logoutBtn.addEventListener("click", function () {
     try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
     try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
@@ -551,7 +619,7 @@
   });
 
   window.addEventListener("storage", function (e) {
-    if (e.key === null || e.key === SESSION_KEY || e.key === STATS_KEY || e.key === ACCOUNTS_KEY) render();
+    if (e.key === null || e.key === SESSION_KEY || e.key === STATS_KEY || e.key === ACCOUNTS_KEY || e.key === FRIENDS_KEY) render();
   });
 
   render();
