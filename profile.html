@@ -96,6 +96,17 @@
     box-shadow: 0 10px 26px rgba(255, 182, 56, .28);
   }
   .profile-head h1 { margin: 0 0 4px; font-size: clamp(22px, 3.4vw, 28px); line-height: 1.15; letter-spacing: -.02em; word-break: break-word; }
+  .profile-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .profile-name-row h1 { margin: 0; }
+  .creator-badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+    border-radius: 999px; border: 1px solid var(--gold);
+    background: rgba(255, 209, 102, .14); color: var(--gold);
+    font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    line-height: 1.2; white-space: nowrap;
+  }
+  [data-theme="light"] .creator-badge { background: rgba(255, 193, 7, .18); }
+  [data-theme="fallout"] .creator-badge { color: #bfff00; border-color: rgba(191, 255, 0, .55); background: rgba(191, 255, 0, .08); }
   .profile-since { margin: 0; color: var(--muted); font-size: 12.5px; }
   .profile-lead { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
 
@@ -378,8 +389,11 @@
       <div class="profile-badge">👤 Профиль игрока</div>
       <div class="profile-head">
         <div class="profile-avatar" id="profileAvatar" aria-hidden="true">И</div>
-        <div>
-          <h1 id="profileTitle">Игрок</h1>
+        <div class="profile-head-text">
+          <div class="profile-name-row">
+            <h1 id="profileTitle">Игрок</h1>
+            <span class="creator-badge" id="creatorBadge" hidden title="Создатель игры">👑 Создатель игры</span>
+          </div>
           <p class="profile-since" id="profileSince"></p>
         </div>
       </div>
@@ -463,6 +477,7 @@
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
   const STATS_KEY = "kubiki_online_v2_stats";
   const FRIENDS_KEY = "kubiki_online_v2_friends";
+  const CREATOR_NICK = "Егорыч";
 
   const THEME_KEY = "perimeter-race-theme";
   const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
@@ -474,6 +489,7 @@
     guestView: document.getElementById("guestView"),
     profileAvatar: document.getElementById("profileAvatar"),
     profileTitle: document.getElementById("profileTitle"),
+    creatorBadge: document.getElementById("creatorBadge"),
     profileSince: document.getElementById("profileSince"),
     statGames: document.getElementById("statGames"),
     statWins: document.getElementById("statWins"),
@@ -528,6 +544,9 @@
   /* ==================== Данные ==================== */
   function accountKey(nick) {
     return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function isGameCreator(nick) {
+    return accountKey(nick) === accountKey(CREATOR_NICK);
   }
   function readJson(key) {
     try {
@@ -692,6 +711,7 @@
     els.profileView.hidden = false;
 
     els.profileTitle.textContent = nick;
+    if (els.creatorBadge) els.creatorBadge.hidden = !isGameCreator(nick);
     els.profileAvatar.textContent = (nick.charAt(0) || "И").toUpperCase();
     const since = account && account.createdAt ? formatDate(account.createdAt) : "";
     els.profileSince.textContent = since ? "В онлайн-режиме с " + since : (isOwnProfile ? "Аккаунт онлайн-режима" : "Игрок онлайн-режима");
