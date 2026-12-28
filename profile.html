@@ -487,15 +487,25 @@
     return many;
   }
 
+  function getRequestedNick() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return String(params.get("nick") || "").replace(/\s+/g, " ").trim().slice(0, 20);
+    } catch (err) { return ""; }
+  }
+
   function render() {
     const session = loadSession();
-    if (!session) {
+    const sessionNick = session && session.nick ? session.nick.trim() : "";
+    const requestedNick = getRequestedNick();
+    const nick = requestedNick || sessionNick;
+    if (!nick) {
       els.profileView.hidden = true;
       els.guestView.hidden = false;
       return;
     }
-    const nick = session.nick.trim();
     const key = accountKey(nick);
+    const isOwnProfile = !!sessionNick && accountKey(sessionNick) === key;
     const accounts = readJson(ACCOUNTS_KEY);
     const account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
     const statsDb = readJson(STATS_KEY);
@@ -511,7 +521,9 @@
     els.profileTitle.textContent = nick;
     els.profileAvatar.textContent = (nick.charAt(0) || "И").toUpperCase();
     const since = account && account.createdAt ? formatDate(account.createdAt) : "";
-    els.profileSince.textContent = since ? "В онлайн-режиме с " + since : "Аккаунт онлайн-режима";
+    els.profileSince.textContent = since ? "В онлайн-режиме с " + since : (isOwnProfile ? "Аккаунт онлайн-режима" : "Игрок онлайн-режима");
+    document.title = "Профиль " + nick + " — Кубики и коварство";
+    if (els.logoutBtn) els.logoutBtn.hidden = !isOwnProfile && !!requestedNick && !isOwnProfile;
 
     els.statGames.textContent = games.toLocaleString("ru-RU");
     els.statWins.textContent = wins.toLocaleString("ru-RU");
@@ -526,7 +538,9 @@
       els.profileLastGame.textContent = "Сыграно " + games + " " + plural(games, "партия", "партии", "партий") +
         ", побед — " + wins + " " + plural(wins, "победа", "победы", "побед") + "." + tail;
     } else {
-      els.profileLastGame.textContent = "Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.";
+      els.profileLastGame.textContent = isOwnProfile || !requestedNick
+        ? "Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь."
+        : "Партий пока не было — статистика появится после первой завершённой онлайн-партии.";
     }
   }
 
