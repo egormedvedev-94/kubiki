@@ -337,6 +337,39 @@
   .btn-room.leave:hover { background: rgba(255, 123, 136, .22); }
   .btn-room:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.35); box-shadow: none; }
 
+  /* ===== Друзья ===== */
+  .friends-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .friends-empty {
+    grid-column: 1 / -1; padding: 18px 16px; text-align: center; border-radius: 14px;
+    border: 1.5px dashed var(--line); background: var(--surface-2);
+    color: var(--muted); font-size: 12.5px; line-height: 1.5;
+  }
+  .friends-empty b { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 4px; }
+  .friends-empty p { margin: 0; }
+  .friend-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--surface-2); min-width: 0;
+  }
+  .friend-row.is-online { border-color: rgba(52, 211, 153, .45); }
+  .friend-avatar {
+    flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    color: #101a30; font-size: 13px; font-weight: 900;
+  }
+  .friend-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .friend-name {
+    color: var(--text); font-size: 13px; font-weight: 800; text-decoration: none;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .friend-name:hover { color: var(--gold); text-decoration: underline; }
+  .friend-status { font-size: 11px; font-weight: 700; color: var(--dim); }
+  .friend-status.online { color: var(--green); }
+  .friend-remove {
+    flex: none; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255, 123, 136, .35); background: rgba(255, 123, 136, .1);
+    color: var(--danger); font-size: 11px; font-weight: 800;
+  }
+  .friend-remove:hover { background: rgba(255, 123, 136, .2); }
+
   .lobby-footer { width: min(100% - 32px, 1080px); margin: 0 auto; padding: 0 0 26px; font-size: 12px; }
   .lobby-footer a { color: var(--muted); text-decoration: none; font-weight: 600; }
   .lobby-footer a:hover { color: var(--gold); }
@@ -1083,6 +1116,17 @@
         </div>
         <div class="rooms-list" id="roomsList"></div>
       </section>
+
+      <section class="panel friends-panel" aria-labelledby="friendsTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="friendsTitle">👥 Друзья</h2>
+            <p class="panel-sub">Добавляйте игроков через их профиль — нажмите на ник в общем чате</p>
+          </div>
+          <span class="panel-meta" id="friendsCount">Друзей: 0</span>
+        </div>
+        <div class="friends-list" id="friendsList"></div>
+      </section>
     </main>
 
     <footer class="lobby-footer"><a href="index.html">← Вернуться на главную</a></footer>
@@ -1153,6 +1197,7 @@
   const EVENT_KEY = "kubiki_online_v2_event";
   const SESSION_KEY = "kubiki_online_v2_session";
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const FRIENDS_KEY = "kubiki_online_v2_friends";
   const CODE_HINT_DEFAULT = "6 цифр. Для нового никнейма нажмите «Сгенерировать» — код закрепится за никнеймом.";
   const CHANNEL_NAME = "kubiki-online-lobby-v2";
   const MQTT_TOPIC = "kubiki/v2/lobby/global/events";
@@ -1188,6 +1233,8 @@
     chatInput: document.getElementById("chatInput"),
     createRoomBtn: document.getElementById("createRoomBtn"),
     roomsList: document.getElementById("roomsList"),
+    friendsList: document.getElementById("friendsList"),
+    friendsCount: document.getElementById("friendsCount"),
     createRoomModal: document.getElementById("createRoomModal"),
     closeRoomModal: document.getElementById("closeRoomModal"),
     cancelCreateRoom: document.getElementById("cancelCreateRoom"),
@@ -1239,6 +1286,7 @@
   });
   window.addEventListener("storage", function (e) {
     if (e.key === THEME_KEY && THEME_ORDER.indexOf(e.newValue) >= 0) applyTheme(e.newValue);
+    if ((e.key === FRIENDS_KEY || e.key === ACCOUNTS_KEY || e.key === null) && me) renderFriends();
   });
   applyTheme(loadTheme());
 
@@ -2168,10 +2216,91 @@
   }
 
   function renderOnlineCount() {
-    if (!els.chatOnlineCount) return;
     if (me) state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
-    const count = Math.max(1, state.peers.size);
-    els.chatOnlineCount.textContent = "В лобби: " + count;
+    if (els.chatOnlineCount) {
+      const count = Math.max(1, state.peers.size);
+      els.chatOnlineCount.textContent = "В лобби: " + count;
+    }
+    renderFriends();
+  }
+
+  /* ==================== Друзья ==================== */
+  function loadFriendsDb() {
+    try {
+      const raw = localStorage.getItem(FRIENDS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveFriendsDb(db) {
+    try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function getFriendKeysFor(nick) {
+    const key = accountKey(nick);
+    if (!key) return [];
+    const db = loadFriendsDb();
+    const list = db[key];
+    return Array.isArray(list) ? list.slice() : [];
+  }
+  function removeFriendFor(nick, friendKey) {
+    const key = accountKey(nick);
+    const db = loadFriendsDb();
+    const list = Array.isArray(db[key]) ? db[key].filter(function (k) { return k !== friendKey; }) : [];
+    if (list.length) db[key] = list; else delete db[key];
+    saveFriendsDb(db);
+  }
+  function friendDisplayNick(friendKey) {
+    const accounts = loadAccounts();
+    const acc = accounts[friendKey];
+    if (acc && typeof acc === "object" && acc.nick) return acc.nick;
+    return String(friendKey || "").replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
+  }
+  function isNickOnline(nick) {
+    const key = accountKey(nick);
+    if (!key) return false;
+    if (me && accountKey(me.nick) === key) return true;
+    for (const p of state.peers.values()) {
+      if (accountKey(p.nick) === key) return true;
+    }
+    return false;
+  }
+  function renderFriends() {
+    if (!els.friendsList) return;
+    els.friendsList.innerHTML = "";
+    if (!me) { if (els.friendsCount) els.friendsCount.textContent = "Друзей: 0"; return; }
+    const rows = getFriendKeysFor(me.nick).map(function (key) {
+      const nick = friendDisplayNick(key);
+      return { key: key, nick: nick, online: isNickOnline(nick) };
+    }).sort(function (a, b) {
+      return ((b.online ? 1 : 0) - (a.online ? 1 : 0)) || a.nick.localeCompare(b.nick, "ru");
+    });
+    if (els.friendsCount) els.friendsCount.textContent = "Друзей: " + rows.length;
+    if (!rows.length) {
+      const empty = node("div", "friends-empty");
+      empty.appendChild(node("b", "", "Друзей пока нет"));
+      empty.appendChild(node("p", "", "Откройте профиль игрока (нажмите на его ник в общем чате) и нажмите «Добавить в друзья»."));
+      els.friendsList.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (row) {
+      const item = node("div", "friend-row" + (row.online ? " is-online" : ""));
+      item.dataset.friendKey = row.key;
+      const avatar = node("span", "friend-avatar", (row.nick.trim().charAt(0) || "И").toUpperCase());
+      avatar.style.background = colorForNick(row.nick);
+      const info = node("div", "friend-info");
+      const nameLink = node("a", "friend-name", row.nick);
+      nameLink.href = "profile.html?nick=" + encodeURIComponent(row.nick);
+      nameLink.title = "Открыть профиль " + row.nick;
+      const status = node("span", "friend-status" + (row.online ? " online" : ""), row.online ? "В лобби" : "Не в сети");
+      info.appendChild(nameLink);
+      info.appendChild(status);
+      const removeBtn = node("button", "friend-remove", "Убрать");
+      removeBtn.type = "button";
+      removeBtn.dataset.removeFriend = row.key;
+      removeBtn.title = "Убрать " + row.nick + " из друзей";
+      item.append(avatar, info, removeBtn);
+      els.friendsList.appendChild(item);
+    });
   }
 
   function renderChat() {
@@ -2497,6 +2626,7 @@
     els.chatMessages.innerHTML = "";
     els.roomsList.innerHTML = "";
     els.chatOnlineCount.textContent = "В лобби: 1";
+    renderFriends();
     window.scrollTo(0, 0);
     els.nickInput.focus();
   }
@@ -2654,6 +2784,16 @@
     else if (btn.dataset.roomAction === "leave") leaveRoom(roomId);
     else if (btn.dataset.roomAction === "start") startRoomGame(roomId);
   });
+
+  if (els.friendsList) {
+    els.friendsList.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest("[data-remove-friend]") : null;
+      if (!btn || !me) return;
+      removeFriendFor(me.nick, btn.dataset.removeFriend);
+      renderFriends();
+      showToast("Игрок убран из друзей");
+    });
+  }
 
   /* ==================== Старт ==================== */
   const savedSession = readSession();
