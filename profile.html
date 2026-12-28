@@ -319,6 +319,35 @@
   .profile-actions .btn-friend.is-friend { color: var(--green); background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .38); box-shadow: none; }
   .profile-actions .btn-friend.is-friend:hover { background: rgba(52, 211, 153, .18); }
 
+  .security-box {
+    margin: 0 0 18px; padding: 14px; border-radius: 16px;
+    border: 1px solid var(--line); background: var(--surface-2);
+  }
+  .security-title { margin: 0 0 6px; font-size: 14px; font-weight: 900; letter-spacing: -.01em; }
+  .security-status { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .security-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .security-actions .btn { flex: 1 1 160px; }
+  .recovery-code-result { margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px dashed var(--line-strong); background: rgba(4, 10, 24, .25); }
+  .recovery-code-result p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .recovery-code-box {
+    padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+    background: rgba(4, 10, 24, .45); color: var(--gold);
+    font-family: Consolas, "Courier New", monospace; font-size: 20px; font-weight: 900;
+    letter-spacing: .08em; text-align: center; user-select: all; word-break: break-all;
+  }
+  .change-code-details { margin-top: 12px; }
+  .change-code-details summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--gold); }
+  .security-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .security-form label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .security-form input {
+    width: 100%; height: 42px; padding: 0 12px; border-radius: 10px; outline: none;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+    font-size: 14px; font-weight: 600;
+  }
+  .security-form input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .16); }
+  .field-error { margin: 0; min-height: 16px; font-size: 11.5px; font-weight: 600; color: var(--danger); }
+  .field-error.ok { color: var(--green); }
+
   @media (max-width: 560px) {
     .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
     .profile-card { padding: 26px 20px 22px; border-radius: 20px; }
@@ -377,6 +406,35 @@
         <div class="winrate-bar" role="progressbar" aria-label="Доля побед" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="winrateBar"><div class="winrate-fill" id="winrateFill"></div></div>
       </div>
       <p class="profile-note" id="profileLastGame">Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.</p>
+      <section class="security-box" id="securityBox" hidden aria-labelledby="securityTitle">
+        <h2 class="security-title" id="securityTitle">🔐 Доступ и безопасность</h2>
+        <p class="security-status" id="recoveryStatus">Код восстановления не создан.</p>
+        <div class="security-actions">
+          <button class="btn btn-wide" id="createRecoveryBtn" type="button">Создать код восстановления</button>
+        </div>
+        <div class="recovery-code-result" id="recoveryCodeResult" hidden>
+          <p>Ваш код восстановления — сохраните его в надёжном месте:</p>
+          <div class="recovery-code-box" id="profileRecoveryCodeBox"></div>
+          <div class="security-actions">
+            <button class="btn btn-wide" id="copyProfileRecoveryBtn" type="button">Скопировать код</button>
+          </div>
+        </div>
+        <details class="change-code-details" id="changeCodeDetails">
+          <summary>Сменить личный код</summary>
+          <div class="security-form">
+            <label for="currentCodeInput">Текущий личный код</label>
+            <input id="currentCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="off">
+            <label for="newCodeInput">Новый личный код</label>
+            <input id="newCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="new-password">
+            <label for="newCodeInput2">Повторите новый код</label>
+            <input id="newCodeInput2" type="text" inputmode="numeric" maxlength="6" placeholder="Ещё раз 6 цифр" autocomplete="new-password">
+            <p class="field-error" id="changeCodeError" role="alert"></p>
+            <div class="security-actions">
+              <button class="btn btn-primary btn-wide" id="changeCodeBtn" type="button">Сменить личный код</button>
+            </div>
+          </div>
+        </details>
+      </section>
       <div class="profile-actions">
         <button class="btn btn-friend btn-wide" id="friendBtn" type="button" hidden aria-pressed="false" aria-label="Добавить в друзья">Добавить в друзья</button>
         <a class="btn btn-wide" id="friendLoginLink" href="online.html" hidden>Войдите, чтобы добавить в друзья</a>
@@ -426,6 +484,18 @@
     profileLastGame: document.getElementById("profileLastGame"),
     friendBtn: document.getElementById("friendBtn"),
     friendLoginLink: document.getElementById("friendLoginLink"),
+    securityBox: document.getElementById("securityBox"),
+    recoveryStatus: document.getElementById("recoveryStatus"),
+    createRecoveryBtn: document.getElementById("createRecoveryBtn"),
+    recoveryCodeResult: document.getElementById("recoveryCodeResult"),
+    profileRecoveryCodeBox: document.getElementById("profileRecoveryCodeBox"),
+    copyProfileRecoveryBtn: document.getElementById("copyProfileRecoveryBtn"),
+    changeCodeDetails: document.getElementById("changeCodeDetails"),
+    currentCodeInput: document.getElementById("currentCodeInput"),
+    newCodeInput: document.getElementById("newCodeInput"),
+    newCodeInput2: document.getElementById("newCodeInput2"),
+    changeCodeError: document.getElementById("changeCodeError"),
+    changeCodeBtn: document.getElementById("changeCodeBtn"),
     logoutBtn: document.getElementById("logoutBtn")
   };
 
@@ -501,6 +571,66 @@
   }
 
   let profileContext = null;
+  let recoveryShownForNick = "";
+
+  function hashPersonalCode(nick, code) {
+    const source = accountKey(nick) + "|" + String(code) + "|kubiki-online-v2";
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  function generateRecoveryCode() {
+    const DIGITS = 10;
+    let digits = "";
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const buf = new Uint32Array(DIGITS);
+        window.crypto.getRandomValues(buf);
+        for (let i = 0; i < DIGITS; i++) digits += String(buf[i] % 10);
+      }
+    } catch (err) {}
+    while (digits.length < DIGITS) digits += String(Math.floor(Math.random() * 10));
+    return digits.slice(0, 5) + "-" + digits.slice(5);
+  }
+  function normalizeRecoveryCode(raw) {
+    return String(raw || "").replace(/\D/g, "").slice(0, 10);
+  }
+  function hashRecoveryCode(nick, code) {
+    const source = accountKey(nick) + "|" + normalizeRecoveryCode(code) + "|kubiki-online-recovery-v1";
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  function loadAccounts() { return readJson(ACCOUNTS_KEY); }
+  function saveAccounts(accounts) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (err) {} }
+  function updateSessionCode(nick, newCode) {
+    [localStorage, sessionStorage].forEach(function (store) {
+      try {
+        const raw = store.getItem(SESSION_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s && typeof s === "object" && accountKey(s.nick) === accountKey(nick)) {
+          s.code = newCode;
+          store.setItem(SESSION_KEY, JSON.stringify(s));
+        }
+      } catch (err) {}
+    });
+  }
+  function digitsOnly(value, max) {
+    return String(value || "").replace(/\D/g, "").slice(0, max);
+  }
 
   function loadFriendsDb() {
     try {
@@ -584,6 +714,23 @@
         els.friendBtn.title = already ? "Убрать " + nick + " из друзей" : "Добавить " + nick + " в друзья";
       }
     }
+    if (els.securityBox) {
+      if (!isOwnProfile) {
+        els.securityBox.hidden = true;
+      } else {
+        els.securityBox.hidden = false;
+        const hasRecovery = !!(account && account.recoveryHash);
+        if (els.recoveryStatus) {
+          els.recoveryStatus.textContent = hasRecovery
+            ? "Код восстановления создан. Он понадобится, если вы забудете личный код после выхода из профиля."
+            : "Код восстановления не создан. Создайте его, чтобы восстановить доступ, если забудете личный код.";
+        }
+        if (els.createRecoveryBtn) {
+          els.createRecoveryBtn.textContent = hasRecovery ? "Сгенерировать новый код восстановления" : "Создать код восстановления";
+        }
+        if (els.recoveryCodeResult && recoveryShownForNick !== nick) els.recoveryCodeResult.hidden = true;
+      }
+    }
 
     els.statGames.textContent = games.toLocaleString("ru-RU");
     els.statWins.textContent = wins.toLocaleString("ru-RU");
@@ -611,6 +758,84 @@
       render();
     });
   }
+
+  if (els.createRecoveryBtn) {
+    els.createRecoveryBtn.addEventListener("click", function () {
+      if (!profileContext || !profileContext.isOwnProfile || !profileContext.sessionNick) return;
+      const key = profileContext.key;
+      const nick = profileContext.nick;
+      const accounts = loadAccounts();
+      const account = accounts[key];
+      if (!account || typeof account !== "object") return;
+      const code = generateRecoveryCode();
+      account.recoveryHash = hashRecoveryCode(nick, code);
+      account.recoveryCreatedAt = Date.now();
+      accounts[key] = account;
+      saveAccounts(accounts);
+      recoveryShownForNick = nick;
+      if (els.recoveryCodeResult) els.recoveryCodeResult.hidden = false;
+      if (els.profileRecoveryCodeBox) els.profileRecoveryCodeBox.textContent = code;
+      if (els.copyProfileRecoveryBtn) els.copyProfileRecoveryBtn.textContent = "Скопировать код";
+      render();
+    });
+  }
+  if (els.copyProfileRecoveryBtn) {
+    els.copyProfileRecoveryBtn.addEventListener("click", function () {
+      const code = els.profileRecoveryCodeBox ? els.profileRecoveryCodeBox.textContent.trim() : "";
+      if (!code) return;
+      const done = function () {
+        if (!els.copyProfileRecoveryBtn) return;
+        els.copyProfileRecoveryBtn.textContent = "Скопировано ✓";
+        setTimeout(function () { if (els.copyProfileRecoveryBtn) els.copyProfileRecoveryBtn.textContent = "Скопировать код"; }, 1600);
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+        else done();
+      } catch (err) { done(); }
+    });
+  }
+  function setChangeCodeMessage(text, ok) {
+    if (!els.changeCodeError) return;
+    els.changeCodeError.textContent = text || "";
+    els.changeCodeError.classList.toggle("ok", !!ok && !!text);
+  }
+  if (els.changeCodeBtn) {
+    els.changeCodeBtn.addEventListener("click", function () {
+      if (!profileContext || !profileContext.isOwnProfile || !profileContext.sessionNick) return;
+      const current = digitsOnly(els.currentCodeInput ? els.currentCodeInput.value : "", 6);
+      const next = digitsOnly(els.newCodeInput ? els.newCodeInput.value : "", 6);
+      const next2 = digitsOnly(els.newCodeInput2 ? els.newCodeInput2.value : "", 6);
+      setChangeCodeMessage("", false);
+      if (current.length !== 6) { setChangeCodeMessage("Введите текущий личный код (6 цифр)"); if (els.currentCodeInput) els.currentCodeInput.focus(); return; }
+      if (next.length !== 6) { setChangeCodeMessage("Новый код должен состоять из 6 цифр"); if (els.newCodeInput) els.newCodeInput.focus(); return; }
+      if (next !== next2) { setChangeCodeMessage("Новые коды не совпадают"); if (els.newCodeInput2) els.newCodeInput2.focus(); return; }
+      if (next === current) { setChangeCodeMessage("Новый код совпадает с текущим"); if (els.newCodeInput) els.newCodeInput.focus(); return; }
+      const key = profileContext.key;
+      const accounts = loadAccounts();
+      const account = accounts[key];
+      if (!account || typeof account !== "object") { setChangeCodeMessage("Аккаунт не найден"); return; }
+      if (account.codeHash !== hashPersonalCode(profileContext.nick, current)) {
+        setChangeCodeMessage("Неверный текущий личный код");
+        if (els.currentCodeInput) { els.currentCodeInput.focus(); els.currentCodeInput.select(); }
+        return;
+      }
+      account.codeHash = hashPersonalCode(profileContext.nick, next);
+      accounts[key] = account;
+      saveAccounts(accounts);
+      updateSessionCode(profileContext.nick, next);
+      if (els.currentCodeInput) els.currentCodeInput.value = "";
+      if (els.newCodeInput) els.newCodeInput.value = "";
+      if (els.newCodeInput2) els.newCodeInput2.value = "";
+      setChangeCodeMessage("Личный код изменён ✓", true);
+    });
+  }
+  [els.currentCodeInput, els.newCodeInput, els.newCodeInput2].forEach(function (inp) {
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      inp.value = inp.value.replace(/\D/g, "").slice(0, 6);
+      if (els.changeCodeError && els.changeCodeError.classList.contains("ok")) setChangeCodeMessage("", false);
+    });
+  });
 
   els.logoutBtn.addEventListener("click", function () {
     try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
