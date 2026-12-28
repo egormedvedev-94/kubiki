@@ -1275,6 +1275,35 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .modal-btn:hover:not(:disabled) { filter: brightness(1.1); }
   .modal-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.4) !important; }
   .modal-btn:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(.6); }
+  .modal-overlay.results-overlay { z-index: 1150; }
+  .results-card { max-width: min(94vw, 520px); text-align: left; }
+  .results-head { text-align: center; margin-bottom: 14px; }
+  .results-trophy { font-size: 42px; line-height: 1; margin-bottom: 6px; }
+  .results-title { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: var(--text); }
+  .results-subtitle { margin: 0; font-size: 13px; color: var(--modal-text); line-height: 1.5; }
+  .results-list { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+  .results-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+    border-radius: 12px; border: 1px solid var(--modal-ring);
+    background: rgba(128, 150, 190, .12);
+  }
+  .results-row.is-winner { border-color: var(--gold); background: rgba(255, 209, 102, .16); }
+  .results-row.is-me { box-shadow: 0 0 0 1px rgba(96, 165, 250, .55); }
+  .results-place { flex: none; width: 28px; text-align: center; font-size: 15px; font-weight: 800; color: var(--modal-text); }
+  .results-row.is-winner .results-place { color: var(--gold); }
+  .results-avatar {
+    flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    color: #101a30; font-size: 13px; font-weight: 900;
+  }
+  .results-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .results-name { font-size: 13px; font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .results-status { font-size: 10.5px; font-weight: 700; color: var(--modal-text); }
+  .results-row.is-winner .results-status { color: var(--gold); }
+  .results-score { flex: none; text-align: right; font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.3; }
+  .results-score small { display: block; font-size: 10px; font-weight: 700; color: var(--modal-text); }
+  .results-note { margin: 0 0 12px; font-size: 11.5px; color: var(--modal-text); text-align: center; line-height: 1.45; }
+  .modal-btn.results-btn-new { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
+  .modal-btn.results-btn-close { background: linear-gradient(180deg,#8b9bc0,#6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
   .modal-btn.leave { background: linear-gradient(180deg,#8b9bc0,#6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
   .modal-btn.defuse { background: linear-gradient(180deg,#6bffb2,#3ddc97); color: #0b3d28; box-shadow: 0 4px 0 #1e7d52; }
   .modal-btn.reconfigure { background: linear-gradient(180deg,#ffb24d,#ff8a3d); color: #2a1000; box-shadow: 0 4px 0 #b85a1e; }
@@ -2629,6 +2658,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   let current        = 0;
   let busy           = false;
   let gameOver       = false;
+  let gameResultsShown = false;
+  let gameResultsOverlayEl = null;
   let generation     = 0;
   let ticketPrice    = 4000;
   let targetingMine  = false;
@@ -2718,6 +2749,149 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     stats[key] = { nick: nick, games: games, wins: wins, lastGameAt: Date.now() };
     saveOnlineStats(stats);
     logEvent(`📊 Онлайн-статистика обновлена: партий — ${games}, побед — ${wins}${won ? ' (+1 победа)' : ''}`, 'system');
+  }
+
+  function maybeShowGameResultsModal() {
+    if (!gameOver || gameResultsShown) return;
+    if (gameResultsOverlayEl && document.body.contains(gameResultsOverlayEl)) return;
+    gameResultsShown = true;
+    showGameResultsModal();
+  }
+
+  function closeGameResultsModal() {
+    if (gameResultsOverlayEl && gameResultsOverlayEl.parentNode) gameResultsOverlayEl.remove();
+    gameResultsOverlayEl = null;
+  }
+
+  function showGameResultsModal() {
+    if (gameResultsOverlayEl && document.body.contains(gameResultsOverlayEl)) return;
+    const winnerSet = new Set(gameWinnerIdxs);
+    const winnerPlayers = players.filter(function (p, i) { return winnerSet.has(i); });
+    const ordered = players.map(function (p, i) {
+      return { p: p, i: i, won: winnerSet.has(i) };
+    }).sort(function (a, b) {
+      return (Number(b.won) - Number(a.won)) || ((Number(b.p.score) || 0) - (Number(a.p.score) || 0)) || (a.i - b.i);
+    });
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay results-overlay";
+    overlay.id = "gameResultsOverlay";
+
+    const card = document.createElement("div");
+    card.className = "modal-card results-card";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "resultsTitle");
+
+    const head = document.createElement("div");
+    head.className = "results-head";
+    const trophy = document.createElement("div");
+    trophy.className = "results-trophy";
+    trophy.textContent = winnerPlayers.length ? "🏆" : "🏁";
+    const title = document.createElement("h2");
+    title.className = "results-title";
+    title.id = "resultsTitle";
+    title.textContent = "Партия завершена!";
+    const subtitle = document.createElement("p");
+    subtitle.className = "results-subtitle";
+    if (winnerPlayers.length) {
+      const names = winnerPlayers.map(function (p) { return (p.isBot ? "🤖 " : "") + p.name; }).join(", ");
+      if (teamMode && winnerPlayers.length > 1 && winnerPlayers.every(function (p) { return p.team === winnerPlayers[0].team; })) {
+        subtitle.textContent = "Победила команда " + (winnerPlayers[0].team + 1) + ": " + names + ".";
+      } else if (winnerPlayers.length === 1) {
+        subtitle.textContent = "Победитель: " + names + ".";
+      } else {
+        subtitle.textContent = "Победители: " + names + ".";
+      }
+    } else {
+      subtitle.textContent = "Победитель не определён — никто не остался в игре.";
+    }
+    head.appendChild(trophy);
+    head.appendChild(title);
+    head.appendChild(subtitle);
+    card.appendChild(head);
+
+    const list = document.createElement("div");
+    list.className = "results-list";
+    ordered.forEach(function (entry, placeIdx) {
+      const p = entry.p;
+      const isMe = (netMode === "guest" && entry.i === netMyIndex) || (netMode === "host" && entry.i === 0);
+      const row = document.createElement("div");
+      row.className = "results-row" + (entry.won ? " is-winner" : "") + (isMe ? " is-me" : "");
+      const place = document.createElement("span");
+      place.className = "results-place";
+      place.textContent = entry.won ? "🏆" : String(placeIdx + 1);
+      const avatar = document.createElement("span");
+      avatar.className = "results-avatar";
+      avatar.style.background = p.color || "#a78bfa";
+      avatar.textContent = p.isBot ? "🤖" : (String(p.name || "?").trim().charAt(0) || "?").toUpperCase();
+      const info = document.createElement("div");
+      info.className = "results-info";
+      const name = document.createElement("span");
+      name.className = "results-name";
+      name.textContent = (p.isBot ? "🤖 " : "") + p.name + (p === bossPlayer && bossMode ? " 👑" : "");
+      const status = document.createElement("span");
+      status.className = "results-status";
+      let statusText = entry.won ? "Победитель" : (p.eliminated ? "Выбыл" : "Участник");
+      if (teamMode && p.team != null) statusText += " · команда " + (p.team + 1);
+      if (isMe) statusText += " · это вы";
+      status.textContent = statusText;
+      info.appendChild(name);
+      info.appendChild(status);
+      const score = document.createElement("div");
+      score.className = "results-score";
+      const scoreMain = document.createElement("span");
+      scoreMain.textContent = "★ " + fmt(p.score);
+      const scoreSub = document.createElement("small");
+      scoreSub.textContent = "HP " + p.hp + "/" + (p.maxHp || MAX_HP);
+      score.appendChild(scoreMain);
+      score.appendChild(scoreSub);
+      row.appendChild(place);
+      row.appendChild(avatar);
+      row.appendChild(info);
+      row.appendChild(score);
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+
+    const note = document.createElement("p");
+    note.className = "results-note";
+    note.textContent = netMode === "guest"
+      ? "Новую партию запускает создатель комнаты."
+      : "Нажмите «Новая партия», чтобы сыграть ещё раз.";
+    card.appendChild(note);
+
+    const buttons = document.createElement("div");
+    buttons.className = "modal-buttons";
+    if (netMode !== "guest") {
+      const newBtn = document.createElement("button");
+      newBtn.type = "button";
+      newBtn.className = "modal-btn results-btn-new";
+      newBtn.id = "resultsNewGameBtn";
+      newBtn.textContent = "🔄 Новая партия";
+      newBtn.addEventListener("click", function () {
+        if (resetBtn) resetBtn.click();
+      });
+      buttons.appendChild(newBtn);
+    }
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "modal-btn results-btn-close";
+    closeBtn.id = "resultsCloseBtn";
+    closeBtn.textContent = "👁 Посмотреть поле";
+    closeBtn.addEventListener("click", closeGameResultsModal);
+    buttons.appendChild(closeBtn);
+    card.appendChild(buttons);
+
+    overlay.appendChild(card);
+    overlay.addEventListener("mousedown", function (e) {
+      if (e.target === overlay) closeGameResultsModal();
+    });
+    document.body.appendChild(overlay);
+    gameResultsOverlayEl = overlay;
+    if (buttons.firstChild && typeof buttons.firstChild.focus === "function") {
+      try { buttons.firstChild.focus(); } catch (e) {}
+    }
   }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -5622,6 +5796,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       rollBtn.textContent = (bossMode && curP && curP === bossPlayer && !curP.eliminated) ? "⏭ Завершить ход" : "Бросить кубики";
     }
     updateNoviceHint();
+    if (gameOver) maybeShowGameResultsModal();
     scheduleBroadcast();
   }
 
@@ -8840,6 +9015,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     showcaseCountdown = SHOWCASE_INTERVAL_ROUNDS;
     gameWinnerIdxs = [];
     onlineStatsRecorded = false;
+    gameResultsShown = false;
+    gameResultsOverlayEl = null;
     teamMode = !!teamModeFlag;
     playerTeams = customTeams || null;
 
