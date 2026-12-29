@@ -332,7 +332,7 @@
     font-size: 12.5px; line-height: 1.55; padding: 10px;
   }
   .chat-empty b { display: block; color: #dbe6ff; font-size: 13.5px; margin-bottom: 4px; }
-  .chat-form { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-form { display: flex; gap: 8px; margin-top: 10px; position: relative; }
   .chat-form input {
     flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; outline: none;
     border: 1px solid var(--line-strong); background: rgba(4, 10, 24, .68); color: var(--text);
@@ -340,6 +340,39 @@
   }
   .chat-form input::placeholder { color: #6f84a8; }
   .chat-form input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139, 92, 246, .2); }
+  .chat-mention-menu {
+    position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 45;
+    width: min(300px, 100%); max-height: 210px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px; padding: 6px;
+    border-radius: 12px; border: 1px solid var(--line-strong);
+    background: linear-gradient(165deg, #172b52, #0c1830);
+    box-shadow: 0 16px 42px rgba(0, 0, 0, .52); scrollbar-width: thin;
+  }
+  .chat-mention-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px;
+    border: 0; border-radius: 9px; background: transparent; color: var(--text);
+    font-family: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: 0;
+    text-transform: none; box-shadow: none; text-align: left; cursor: pointer;
+  }
+  .chat-mention-item:hover, .chat-mention-item.is-active { background: rgba(255, 209, 102, .16); color: #fff; filter: none; }
+  .chat-mention-item:active:not(:disabled) { transform: none; box-shadow: none; }
+  .chat-mention-item:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .chat-mention-avatar {
+    flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+    color: #101a30; font-size: 10px; font-weight: 900;
+  }
+  .chat-mention-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-mention {
+    color: var(--gold); font-weight: 800; text-decoration: none;
+    background: rgba(255, 209, 102, .12); border-radius: 5px; padding: 0 3px;
+  }
+  .chat-mention:hover { text-decoration: underline; background: rgba(255, 209, 102, .22); }
+  .chat-mention:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; border-radius: 5px; }
+  .chat-mention.mentions-me { background: rgba(255, 209, 102, .3); color: #fff; box-shadow: 0 0 0 1px rgba(255, 209, 102, .5); }
+  .chat-msg.mentions-me { background: rgba(255, 209, 102, .08); border-radius: 8px; }
+  [data-theme="light"] .chat-mention-menu { background: linear-gradient(165deg,#ffffff,#f3f7ff); }
+  [data-theme="light"] .chat-mention-item { color: #10203a; }
+  [data-theme="light"] .chat-mention-item:hover, [data-theme="light"] .chat-mention-item.is-active { background: rgba(255, 193, 7, .18); color: #10203a; }
   .btn-send {
     flex: none; height: 44px; padding: 0 18px; border: none; border-radius: 12px; cursor: pointer;
     color: #fff; background: linear-gradient(180deg, #a78bfa, #7c3aed);
@@ -1233,6 +1266,7 @@
           <button class="chat-reply-cancel" id="cancelReplyBtn" type="button" aria-label="Отменить ответ" title="Отменить ответ">×</button>
         </div>
         <form class="chat-form" id="chatForm" novalidate>
+          <div class="chat-mention-menu" id="chatMentionMenu" role="listbox" aria-label="Участники чата" hidden></div>
           <label class="sr-only" for="chatInput">Сообщение в общий чат</label>
           <input id="chatInput" type="text" maxlength="300" placeholder="Написать сообщение в общий чат…" autocomplete="off" enterkeyhint="send">
           <button class="btn-send" type="submit">Отправить</button>
@@ -1476,6 +1510,7 @@
     chatOnlineCount: document.getElementById("chatOnlineCount"),
     chatForm: document.getElementById("chatForm"),
     chatInput: document.getElementById("chatInput"),
+    chatMentionMenu: document.getElementById("chatMentionMenu"),
     createRoomBtn: document.getElementById("createRoomBtn"),
     roomsList: document.getElementById("roomsList"),
     friendsList: document.getElementById("friendsList"),
@@ -1547,6 +1582,8 @@
   let modalPrevFocus = null;
   let activeInvite = null;
   let replyTarget = null;
+  let mentionItems = [];
+  let mentionActive = -1;
   let inviteQueue = [];
   let invitePrevFocus = null;
   const pendingInvitees = new Map();
@@ -2864,6 +2901,143 @@
     setTimeout(function () { target.classList.remove("is-reply-target"); }, 1300);
   }
 
+  function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function getKnownChatNicks() {
+    const map = new Map();
+    function add(nick) {
+      const clean = String(nick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const key = accountKey(clean);
+      if (key && !map.has(key)) map.set(key, clean);
+    }
+    if (me) add(me.nick);
+    for (const p of state.peers.values()) add(p.nick);
+    state.messages.forEach(function (m) { add(m.nick); });
+    const accounts = loadAccounts();
+    Object.keys(accounts).forEach(function (k) {
+      const acc = accounts[k];
+      if (acc && typeof acc === "object" && acc.nick) add(acc.nick);
+    });
+    return Array.from(map.values()).sort(function (a, b) { return b.length - a.length; });
+  }
+
+  function appendFormattedChatText(container, text) {
+    const nicks = getKnownChatNicks();
+    if (!nicks.length) { container.textContent = text; return false; }
+    const canonical = {};
+    nicks.forEach(function (nick) { canonical[accountKey(nick)] = nick; });
+    const pattern = new RegExp("@(" + nicks.map(escapeRegExp).join("|") + ")(?![A-Za-zА-Яа-яЁё0-9_])", "gi");
+    let last = 0;
+    let match;
+    let mentionsMe = false;
+    while ((match = pattern.exec(text))) {
+      if (match.index > last) container.appendChild(document.createTextNode(text.slice(last, match.index)));
+      const typedNick = match[1];
+      const canonNick = canonical[accountKey(typedNick)] || typedNick;
+      const mention = document.createElement("a");
+      mention.className = "chat-mention";
+      mention.href = "profile.html?nick=" + encodeURIComponent(canonNick);
+      mention.title = "Открыть профиль " + canonNick;
+      mention.textContent = "@" + typedNick;
+      if (me && accountKey(canonNick) === accountKey(me.nick)) {
+        mention.classList.add("mentions-me");
+        mentionsMe = true;
+      }
+      container.appendChild(mention);
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+    return mentionsMe;
+  }
+
+  function getMentionQuery() {
+    if (!els.chatInput) return null;
+    const value = els.chatInput.value;
+    const pos = els.chatInput.selectionStart == null ? value.length : els.chatInput.selectionStart;
+    const before = value.slice(0, pos);
+    const match = before.match(/(^|\s)@([^\s@]*)$/);
+    if (!match) return null;
+    return { start: match.index + match[1].length, end: pos, query: match[2] };
+  }
+
+  function getMentionCandidates(query) {
+    const qKey = accountKey(query || "");
+    const map = new Map();
+    function add(nick) {
+      const clean = String(nick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const key = accountKey(clean);
+      if (!key || (me && key === accountKey(me.nick))) return;
+      if (qKey && key.indexOf(qKey) !== 0) return;
+      if (!map.has(key)) map.set(key, clean);
+    }
+    for (const p of state.peers.values()) add(p.nick);
+    state.messages.forEach(function (m) { add(m.nick); });
+    return Array.from(map.values()).sort(function (a, b) { return a.localeCompare(b, "ru"); }).slice(0, 8);
+  }
+
+  function closeMentionMenu() {
+    mentionItems = [];
+    mentionActive = -1;
+    if (els.chatMentionMenu) {
+      els.chatMentionMenu.hidden = true;
+      els.chatMentionMenu.innerHTML = "";
+    }
+  }
+
+  function renderMentionMenu() {
+    if (!els.chatMentionMenu) return;
+    const q = getMentionQuery();
+    if (!q) { closeMentionMenu(); return; }
+    mentionItems = getMentionCandidates(q.query);
+    if (!mentionItems.length) { closeMentionMenu(); return; }
+    if (mentionActive < 0 || mentionActive >= mentionItems.length) mentionActive = 0;
+    els.chatMentionMenu.innerHTML = "";
+    mentionItems.forEach(function (nick, idx) {
+      const btn = node("button", "chat-mention-item" + (idx === mentionActive ? " is-active" : ""), "");
+      btn.type = "button";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", idx === mentionActive ? "true" : "false");
+      btn.dataset.mentionNick = nick;
+      const av = node("span", "chat-mention-avatar", (nick.trim().charAt(0) || "И").toUpperCase());
+      av.style.background = colorForNick(nick);
+      btn.appendChild(av);
+      btn.appendChild(node("span", "chat-mention-name", "@" + nick));
+      if (isGameCreator(nick)) {
+        const crown = node("span", "creator-badge is-icon", "👑");
+        crown.title = "Создатель игры";
+        crown.setAttribute("aria-label", "Создатель игры");
+        btn.appendChild(crown);
+      }
+      els.chatMentionMenu.appendChild(btn);
+    });
+    els.chatMentionMenu.hidden = false;
+  }
+
+  function updateMentionMenu() {
+    if (!els.chatInput) return;
+    const q = getMentionQuery();
+    if (!q) { closeMentionMenu(); return; }
+    mentionActive = -1;
+    renderMentionMenu();
+  }
+
+  function selectMention(nick) {
+    if (!els.chatInput) return;
+    const info = getMentionQuery();
+    if (!info) { closeMentionMenu(); return; }
+    const value = els.chatInput.value;
+    const before = value.slice(0, info.start);
+    const after = value.slice(info.end);
+    const insert = "@" + nick + " ";
+    els.chatInput.value = before + insert + after;
+    const caret = before.length + insert.length;
+    try { els.chatInput.setSelectionRange(caret, caret); } catch (err) {}
+    closeMentionMenu();
+    els.chatInput.focus({ preventScroll: true });
+  }
+
   function renderChat() {
     if (!els.chatMessages) return;
     els.chatMessages.innerHTML = "";
@@ -2898,7 +3072,9 @@
         author.title = "Открыть профиль " + m.nick;
       }
       author.style.color = colorForNick(m.nick);
-      const text = node("span", "chat-text", m.text);
+      const text = node("span", "chat-text");
+      const mentionsMe = appendFormattedChatText(text, m.text);
+      if (mentionsMe) row.classList.add("mentions-me");
       row.append(time, author);
       if (isGameCreator(m.nick)) row.appendChild(makeCreatorBadge(false));
       row.appendChild(text);
@@ -3236,6 +3412,7 @@
     closeCreateRoomModal(true);
     resetInviteUI();
     clearReplyTarget();
+    closeMentionMenu();
     els.lobbyView.hidden = true;
     els.loginView.hidden = false;
     els.loginForm.reset();
@@ -3541,10 +3718,51 @@
     const text = els.chatInput.value.replace(/\s+/g, " ").trim().slice(0, 300);
     if (!text) { els.chatInput.focus(); return; }
     const reply = replyTarget ? { id: replyTarget.id, nick: replyTarget.nick, text: replyTarget.text } : null;
+    closeMentionMenu();
     els.chatInput.value = "";
     replyTarget = null;
     updateReplyPreview();
     dispatch(makeEvent("chat", { player: publicMe(), text: text, replyTo: reply }));
+  });
+
+  if (els.chatInput) {
+    els.chatInput.addEventListener("input", updateMentionMenu);
+    els.chatInput.addEventListener("click", updateMentionMenu);
+    els.chatInput.addEventListener("keydown", function (e) {
+      if (!els.chatMentionMenu || els.chatMentionMenu.hidden) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        mentionActive = (mentionActive + 1) % mentionItems.length;
+        renderMentionMenu();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        mentionActive = (mentionActive - 1 + mentionItems.length) % mentionItems.length;
+        renderMentionMenu();
+      } else if (e.key === "Enter" || e.key === "Tab") {
+        if (mentionItems.length) {
+          e.preventDefault();
+          const pick = mentionItems[mentionActive >= 0 ? mentionActive : 0];
+          if (pick) selectMention(pick);
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMentionMenu();
+      }
+    });
+  }
+  if (els.chatMentionMenu) {
+    els.chatMentionMenu.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    els.chatMentionMenu.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest("[data-mention-nick]") : null;
+      if (!btn) return;
+      selectMention(btn.dataset.mentionNick);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (!els.chatMentionMenu || els.chatMentionMenu.hidden) return;
+    if (els.chatMentionMenu.contains(e.target) || e.target === els.chatInput) return;
+    closeMentionMenu();
   });
 
   els.chatMessages.addEventListener("click", function (e) {
