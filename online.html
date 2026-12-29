@@ -198,6 +198,49 @@
     transition: background .2s, border-color .2s, color .2s;
   }
   .btn-logout:hover { background: rgba(255, 123, 136, .12); border-color: rgba(255, 123, 136, .4); color: #ffe4e6; }
+  .notif-wrap { display: inline-flex; align-items: center; }
+  .btn-notif { position: relative; }
+  .notif-badge {
+    position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 5px;
+    border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+    background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; line-height: 1;
+    box-shadow: 0 0 0 2px rgba(12, 24, 48, .85); font-variant-numeric: tabular-nums;
+  }
+  .notif-panel {
+    position: fixed; z-index: 350; width: min(360px, calc(100vw - 24px));
+    max-height: min(70vh, 460px); display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 18px; border: 1px solid var(--line-strong);
+    background: linear-gradient(165deg, #172b52, #0c1830); color: var(--text);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .58), 0 0 0 1px rgba(255, 209, 102, .08);
+    animation: fadeIn .15s ease;
+  }
+  .notif-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .notif-title { font-size: 14px; font-weight: 800; }
+  .notif-close { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+  .notif-close:hover { color: #fff; background: rgba(255,255,255,.1); }
+  .notif-close:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .notif-list { overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 72px; scrollbar-width: thin; }
+  .notif-empty { padding: 18px 10px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .notif-item { display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.05); }
+  .notif-item-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .notif-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,209,102,.14); border: 1px solid rgba(255,209,102,.28); font-size: 14px; }
+  .notif-body { flex: 1; min-width: 0; }
+  .notif-item-title { font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.3; }
+  .notif-item-text { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+  .notif-item-text a { color: var(--gold); font-weight: 800; text-decoration: none; }
+  .notif-item-text a:hover { text-decoration: underline; }
+  .notif-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .notif-btn { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-strong); cursor: pointer; font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+  .notif-btn.accept { color: #052e16; background: linear-gradient(180deg,#86efac,#22c55e); border-color: transparent; }
+  .notif-btn.accept:hover { filter: brightness(1.06); }
+  .notif-btn.decline { color: var(--danger); background: rgba(255,123,136,.1); border-color: rgba(255,123,136,.35); }
+  .notif-btn.decline:hover { background: rgba(255,123,136,.2); }
+  .notif-btn:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  [data-theme="light"] .notif-panel { background: linear-gradient(165deg,#ffffff,#f3f7ff); border-color: rgba(190,130,0,.28); box-shadow: 0 24px 60px rgba(16,32,58,.22), 0 0 0 1px rgba(190,130,0,.08); }
+  [data-theme="light"] .notif-close { background: rgba(23,50,90,.04); }
+  [data-theme="light"] .notif-item { background: rgba(23,50,90,.04); }
+  [data-theme="light"] .notif-item-title { color: #10203a; }
+  [data-theme="light"] .notif-icon { background: rgba(255,193,7,.16); border-color: rgba(190,130,0,.28); }
 
   .lobby-main { flex: 1; width: min(100% - 32px, 1080px); margin: 0 auto; padding: 8px 0 44px; }
   .lobby-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 6px 0 20px; }
@@ -1158,6 +1201,9 @@
       </a>
       <div class="topbar-right">
         <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+        <span class="notif-wrap">
+          <button class="btn-theme btn-notif" id="notificationsBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-haspopup="true" aria-expanded="false">🔔<span class="notif-badge" id="notificationsBadge" hidden>0</span></button>
+        </span>
         <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
         <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Открыть профиль"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="creator-badge is-icon" id="userCreatorBadge" hidden title="Создатель игры" aria-label="Создатель игры">👑</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
         <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
@@ -1208,7 +1254,7 @@
         <div class="panel-head">
           <div>
             <h2 id="friendsTitle">👥 Друзья</h2>
-            <p class="panel-sub">Добавляйте игроков через их профиль — нажмите на ник в общем чате. Онлайн-друзей можно пригласить в свою комнату.</p>
+            <p class="panel-sub">Отправьте заявку в друзья из профиля игрока (клик по нику в чате) — принять её можно в уведомлениях 🔔.</p>
           </div>
           <span class="panel-meta" id="friendsCount">Друзей: 0</span>
         </div>
@@ -1218,6 +1264,14 @@
 
     <footer class="lobby-footer"><a href="index.html">← Вернуться на главную</a></footer>
   </section>
+</div>
+
+<div class="notif-panel" id="notificationsPanel" role="dialog" aria-modal="false" aria-labelledby="notificationsTitle" hidden>
+  <div class="notif-head">
+    <div class="notif-title" id="notificationsTitle">🔔 Уведомления</div>
+    <button class="notif-close" id="notificationsCloseBtn" type="button" aria-label="Закрыть уведомления" title="Закрыть">×</button>
+  </div>
+  <div class="notif-list" id="notificationsList"></div>
 </div>
 
 <div class="modal-backdrop" id="createRoomModal" hidden>
@@ -1350,6 +1404,7 @@
   const SESSION_KEY = "kubiki_online_v2_session";
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
   const FRIENDS_KEY = "kubiki_online_v2_friends";
+  const NOTIFICATIONS_KEY = "kubiki_online_v2_notifications";
   const CODE_HINT_DEFAULT = "6 цифр. Для нового никнейма нажмите «Сгенерировать» — код закрепится за никнеймом.";
   const CHANNEL_NAME = "kubiki-online-lobby-v2";
   const MQTT_TOPIC = "kubiki/v2/lobby/global/events";
@@ -1402,6 +1457,11 @@
     recoveryCodeNick: document.getElementById("recoveryCodeNick"),
     copyRecoveryCodeBtn: document.getElementById("copyRecoveryCodeBtn"),
     closeRecoveryCodeBtn: document.getElementById("closeRecoveryCodeBtn"),
+    notificationsBtn: document.getElementById("notificationsBtn"),
+    notificationsBadge: document.getElementById("notificationsBadge"),
+    notificationsPanel: document.getElementById("notificationsPanel"),
+    notificationsCloseBtn: document.getElementById("notificationsCloseBtn"),
+    notificationsList: document.getElementById("notificationsList"),
     logoutBtn: document.getElementById("logoutBtn"),
     connStatus: document.getElementById("connStatus"),
     connStatusText: document.getElementById("connStatusText"),
@@ -1472,7 +1532,10 @@
   });
   window.addEventListener("storage", function (e) {
     if (e.key === THEME_KEY && THEME_ORDER.indexOf(e.newValue) >= 0) applyTheme(e.newValue);
-    if ((e.key === FRIENDS_KEY || e.key === ACCOUNTS_KEY || e.key === null) && me) renderFriends();
+    if ((e.key === FRIENDS_KEY || e.key === ACCOUNTS_KEY || e.key === NOTIFICATIONS_KEY || e.key === null) && me) {
+      renderFriends();
+      renderNotifications();
+    }
   });
   applyTheme(loadTheme());
 
@@ -2012,12 +2075,12 @@
         break;
       }
       case "invite": {
-        if (!me || (ev.to !== me.sid && !(ev.toNick && ev.toNick === me.nick))) return;
+        if (!me || (ev.to !== me.sid && !(ev.toNick && accountKey(ev.toNick) === accountKey(me.nick)))) return;
         enqueueInvite(ev);
         break;
       }
       case "invite_response": {
-        if (!me || (ev.to !== me.sid && !(ev.toNick && ev.toNick === me.nick))) return;
+        if (!me || (ev.to !== me.sid && !(ev.toNick && accountKey(ev.toNick) === accountKey(me.nick)))) return;
         const fromPlayer = normalizePlayer(ev.from);
         const who = fromPlayer ? fromPlayer.nick : "Игрок";
         if (fromPlayer) pendingInvitees.delete(fromPlayer.sid);
@@ -2364,16 +2427,22 @@
     const fromPlayer = normalizePlayer(ev.from);
     const room = normalizeRoom(ev.room);
     if (!fromPlayer || !room || fromPlayer.sid === me.sid) return;
-    if (activeInvite && activeInvite.id === ev.id) return;
-    if (inviteQueue.some(function (x) { return x.id === ev.id; })) return;
     const inv = { id: ev.id, from: fromPlayer, roomId: room.id, room: snapshotRoom(room), ts: ev.ts };
     const existingRoom = state.rooms.get(room.id);
     if (existingRoom && existingRoom.players.some(function (p) { return p.sid === me.sid; })) {
       sendInviteResponse(inv, true, "");
       return;
     }
-    inviteQueue.push(inv);
-    showNextInvite();
+    const added = addNotification({
+      id: ev.id,
+      type: "invite",
+      fromNick: fromPlayer.nick,
+      fromSid: fromPlayer.sid,
+      roomId: room.id,
+      room: snapshotRoom(room),
+      ts: Number(ev.ts) || Date.now()
+    });
+    if (added) showToast("Новое приглашение в комнату от " + fromPlayer.nick);
   }
 
   function showNextInvite() {
@@ -2461,6 +2530,209 @@
     const list = Array.isArray(db[key]) ? db[key].filter(function (k) { return k !== friendKey; }) : [];
     if (list.length) db[key] = list; else delete db[key];
     saveFriendsDb(db);
+  }
+
+  /* ==================== Уведомления ==================== */
+  function loadNotificationsDb() {
+    try {
+      const raw = localStorage.getItem(NOTIFICATIONS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveNotificationsDb(db) {
+    try { localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function normalizeNotification(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = String(raw.id || "").slice(0, 100);
+    const type = raw.type === "friend_request" || raw.type === "invite" ? raw.type : "";
+    const fromNick = String(raw.fromNick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!id || !type || !fromNick) return null;
+    const ts = Number(raw.ts) || Date.now();
+    if (type === "friend_request") {
+      return { id: id, type: type, fromNick: fromNick, fromKey: accountKey(raw.fromKey || fromNick), ts: ts };
+    }
+    const room = normalizeRoom(raw.room);
+    return {
+      id: id, type: type, fromNick: fromNick,
+      fromSid: String(raw.fromSid || "").slice(0, 64),
+      roomId: String(raw.roomId || (room && room.id) || "").slice(0, 48),
+      room: room ? snapshotRoom(room) : null, ts: ts
+    };
+  }
+  function loadMyNotifications() {
+    if (!me) return [];
+    const key = accountKey(me.nick);
+    if (!key) return [];
+    const db = loadNotificationsDb();
+    const list = Array.isArray(db[key]) ? db[key] : [];
+    return list.map(normalizeNotification).filter(Boolean).sort(function (a, b) { return b.ts - a.ts; });
+  }
+  function saveMyNotifications(list) {
+    if (!me) return;
+    const key = accountKey(me.nick);
+    if (!key) return;
+    const db = loadNotificationsDb();
+    if (list.length) db[key] = list; else delete db[key];
+    saveNotificationsDb(db);
+  }
+  function addNotification(raw) {
+    if (!me) return null;
+    const n = normalizeNotification(raw);
+    if (!n) return null;
+    const list = loadMyNotifications();
+    if (list.some(function (x) { return x.id === n.id; })) return null;
+    list.unshift(n);
+    saveMyNotifications(list.slice(0, 50));
+    renderNotifications();
+    return n;
+  }
+  function removeMyNotification(id) {
+    const list = loadMyNotifications().filter(function (x) { return x.id !== id; });
+    saveMyNotifications(list);
+    renderNotifications();
+  }
+  function renderNotifications() {
+    const badge = els.notificationsBadge;
+    const listEl = els.notificationsList;
+    const items = me ? loadMyNotifications() : [];
+    if (badge) {
+      if (items.length) {
+        badge.textContent = items.length > 99 ? "99+" : String(items.length);
+        badge.hidden = false;
+      } else {
+        badge.textContent = "";
+        badge.hidden = true;
+      }
+    }
+    if (els.notificationsBtn) {
+      const label = items.length ? "Уведомления: " + items.length : "Уведомления";
+      els.notificationsBtn.title = label;
+      els.notificationsBtn.setAttribute("aria-label", label);
+    }
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    if (!items.length) {
+      listEl.appendChild(node("div", "notif-empty", "Новых уведомлений нет"));
+      return;
+    }
+    items.forEach(function (n) {
+      const item = node("div", "notif-item");
+      item.dataset.notifId = n.id;
+      const head = node("div", "notif-item-head");
+      const icon = node("span", "notif-icon", n.type === "friend_request" ? "👥" : "🎮");
+      const body = node("div", "notif-body");
+      const title = node("div", "notif-item-title", n.type === "friend_request" ? "Заявка в друзья" : "Приглашение в игру");
+      const text = node("p", "notif-item-text");
+      if (n.type === "friend_request") {
+        text.appendChild(document.createTextNode("Игрок "));
+        const link = node("a", "", n.fromNick);
+        link.href = "profile.html?nick=" + encodeURIComponent(n.fromNick);
+        text.appendChild(link);
+        text.appendChild(document.createTextNode(" хочет добавить вас в друзья."));
+      } else {
+        const room = normalizeRoom(n.room);
+        let msg = "Игрок " + n.fromNick + " приглашает вас в комнату";
+        if (room) msg += " " + room.owner.nick + " · занято " + room.players.length + " из " + room.maxPlayers + " мест";
+        msg += ".";
+        text.appendChild(document.createTextNode(msg));
+      }
+      body.appendChild(title);
+      body.appendChild(text);
+      head.appendChild(icon);
+      head.appendChild(body);
+      const actions = node("div", "notif-actions");
+      const accept = node("button", "notif-btn accept", "Принять");
+      accept.type = "button";
+      accept.dataset.notifAction = "accept";
+      accept.dataset.notifId = n.id;
+      const decline = node("button", "notif-btn decline", "Отклонить");
+      decline.type = "button";
+      decline.dataset.notifAction = "decline";
+      decline.dataset.notifId = n.id;
+      actions.appendChild(accept);
+      actions.appendChild(decline);
+      item.appendChild(head);
+      item.appendChild(actions);
+      listEl.appendChild(item);
+    });
+  }
+  function acceptFriendRequestNotification(notif) {
+    if (!me || !notif || notif.type !== "friend_request") return;
+    const myKey = accountKey(me.nick);
+    const otherKey = accountKey(notif.fromKey || notif.fromNick);
+    if (!myKey || !otherKey) return;
+    const db = loadFriendsDb();
+    const myList = Array.isArray(db[myKey]) ? db[myKey].slice() : [];
+    if (myList.indexOf(otherKey) === -1) myList.push(otherKey);
+    db[myKey] = myList;
+    const otherList = Array.isArray(db[otherKey]) ? db[otherKey].slice() : [];
+    if (otherList.indexOf(myKey) === -1) otherList.push(myKey);
+    db[otherKey] = otherList;
+    saveFriendsDb(db);
+    removeMyNotification(notif.id);
+    renderFriends();
+    showToast("Теперь вы друзья с " + notif.fromNick);
+  }
+  function handleNotificationAction(id, action) {
+    const notif = loadMyNotifications().find(function (n) { return n.id === id; });
+    if (!notif) { renderNotifications(); return; }
+    if (notif.type === "friend_request") {
+      if (action === "accept") {
+        acceptFriendRequestNotification(notif);
+      } else {
+        removeMyNotification(notif.id);
+        showToast("Заявка от " + notif.fromNick + " отклонена");
+      }
+      return;
+    }
+    if (notif.type === "invite") {
+      const inv = {
+        id: notif.id,
+        from: { sid: notif.fromSid, nick: notif.fromNick },
+        roomId: notif.roomId || (notif.room && notif.room.id) || "",
+        room: notif.room,
+        ts: notif.ts
+      };
+      removeMyNotification(notif.id);
+      if (action === "accept") acceptInvitation(inv);
+      else {
+        sendInviteResponse(inv, false, "declined");
+        showToast("Приглашение отклонено");
+      }
+    }
+  }
+  function positionNotificationsPanel() {
+    const panel = els.notificationsPanel;
+    const btn = els.notificationsBtn;
+    if (!panel || !btn || panel.hidden) return;
+    const rect = btn.getBoundingClientRect();
+    const width = Math.min(360, window.innerWidth - 24);
+    panel.style.width = width + "px";
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const maxH = Math.min(window.innerHeight * 0.7, 460);
+    const panelH = Math.min(panel.scrollHeight || maxH, maxH);
+    let top = rect.bottom + 8;
+    if (top + panelH > window.innerHeight - 12) top = Math.max(12, window.innerHeight - panelH - 12);
+    panel.style.left = Math.round(left) + "px";
+    panel.style.top = Math.round(top) + "px";
+  }
+  function openNotificationsPanel() {
+    if (!els.notificationsPanel) return;
+    renderNotifications();
+    els.notificationsPanel.hidden = false;
+    if (els.notificationsBtn) els.notificationsBtn.setAttribute("aria-expanded", "true");
+    positionNotificationsPanel();
+  }
+  function closeNotificationsPanel() {
+    if (!els.notificationsPanel || els.notificationsPanel.hidden) return;
+    els.notificationsPanel.hidden = true;
+    if (els.notificationsBtn) els.notificationsBtn.setAttribute("aria-expanded", "false");
+  }
+  function toggleNotificationsPanel() {
+    if (els.notificationsPanel && !els.notificationsPanel.hidden) closeNotificationsPanel();
+    else openNotificationsPanel();
   }
   function friendDisplayNick(friendKey) {
     const accounts = loadAccounts();
@@ -2936,6 +3208,7 @@
     loadState();
     renderChat();
     renderRooms();
+    renderNotifications();
     state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
     renderOnlineCount();
     setConnStatus(LobbyTransport.allowMqtt ? "Подключение к серверу…" : "Локальный режим", LobbyTransport.allowMqtt ? "pending" : "local");
@@ -2973,6 +3246,8 @@
     els.roomsList.innerHTML = "";
     els.chatOnlineCount.textContent = "В лобби: 1";
     renderFriends();
+    closeNotificationsPanel();
+    renderNotifications();
     window.scrollTo(0, 0);
     els.nickInput.focus();
   }
@@ -3224,6 +3499,41 @@
   });
 
   els.logoutBtn.addEventListener("click", logout);
+
+  if (els.notificationsBtn) {
+    els.notificationsBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      toggleNotificationsPanel();
+    });
+  }
+  if (els.notificationsCloseBtn) {
+    els.notificationsCloseBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      closeNotificationsPanel();
+    });
+  }
+  if (els.notificationsList) {
+    els.notificationsList.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const btn = e.target.closest ? e.target.closest("[data-notif-action]") : null;
+      if (!btn) return;
+      handleNotificationAction(btn.dataset.notifId, btn.dataset.notifAction);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (!els.notificationsPanel || els.notificationsPanel.hidden) return;
+    if (els.notificationsPanel.contains(e.target) || (els.notificationsBtn && els.notificationsBtn.contains(e.target))) return;
+    closeNotificationsPanel();
+  });
+  window.addEventListener("resize", function () {
+    if (els.notificationsPanel && !els.notificationsPanel.hidden) positionNotificationsPanel();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && els.notificationsPanel && !els.notificationsPanel.hidden) {
+      e.preventDefault();
+      closeNotificationsPanel();
+    }
+  });
 
   els.chatForm.addEventListener("submit", function (e) {
     e.preventDefault();
