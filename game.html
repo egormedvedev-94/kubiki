@@ -984,8 +984,23 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .board.targeting-virus .cell.valid:hover { background: rgba(168,85,247,.4); color: #2a0040; box-shadow: inset 0 0 0 2px #a855f7,0 0 18px rgba(168,85,247,.8); animation: none; }
   .board.targeting .cell.invalid { opacity: .28; cursor: not-allowed; }
   .board.targeting .cell.own { outline: 2px solid var(--score); outline-offset: -1px; }
-  .center { grid-area: 2 / 2 / 13 / 13; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; border-radius: 12px; background: var(--center-bg); box-shadow: inset 0 0 0 1px var(--center-ring); transition: background .35s ease, box-shadow .35s ease; }
-  .dice-row { display: flex; gap: 14px; }
+  .center { position: relative; grid-area: 2 / 2 / 13 / 13; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; border-radius: 12px; background: var(--center-bg); box-shadow: inset 0 0 0 1px var(--center-ring); transition: background .35s ease, box-shadow .35s ease; }
+  .dice-row {
+    display: none; position: absolute; left: 50%; top: 50%; z-index: 30;
+    transform: translate(-50%, -50%);
+    gap: 14px; align-items: center; justify-content: center; pointer-events: none;
+  }
+  .dice-row.is-visible { display: flex; animation: dicePop .18s ease-out; }
+  .dice-row.is-rolling .die { animation: diceTumble .52s ease-in-out infinite; }
+  .dice-row.is-rolling .die:nth-child(2) { animation-delay: -.17s; }
+  @keyframes dicePop { from { opacity: 0; transform: translate(-50%, -50%) scale(.75); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @keyframes diceTumble {
+    0% { transform: translateY(-18px) rotate(-16deg) scale(.86); }
+    25% { transform: translateY(5px) rotate(12deg) scale(1.04); }
+    50% { transform: translateY(-9px) rotate(-9deg) scale(.98); }
+    75% { transform: translateY(4px) rotate(7deg) scale(1.03); }
+    100% { transform: translateY(0) rotate(0) scale(1); }
+  }
   .die { width: clamp(34px,7vmin,52px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); padding: clamp(4px,1.6vmin,7px); border-radius: 14px; background: var(--die-bg); box-shadow: var(--die-shadow); transition: background .35s ease, box-shadow .35s ease; }
   .pip { width: 72%; aspect-ratio: 1; align-self: center; justify-self: center; border-radius: 50%; background: var(--pip-bg); box-shadow: var(--pip-inset); transition: background .35s ease; }
   .action-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -2489,7 +2504,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const center = document.createElement("div");
   center.className = "center";
   center.innerHTML = `
-    <div class="dice-row">
+    <div class="dice-row" id="diceRow">
       <div class="die" id="die1"></div>
       <div class="die" id="die2"></div>
     </div>
@@ -2507,6 +2522,8 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   const die1El       = center.querySelector("#die1");
   const die2El       = center.querySelector("#die2");
+  const diceRowEl    = center.querySelector("#diceRow");
+  let diceHideTimer  = null;
   const rollBtn      = center.querySelector("#rollBtn");
   const buyBtn       = center.querySelector("#buyBtn");
   const statusEl     = center.querySelector("#status");
@@ -5197,6 +5214,44 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
   }
 
+  function showDiceStage() {
+    if (!diceRowEl) return;
+    if (diceHideTimer) { clearTimeout(diceHideTimer); diceHideTimer = null; }
+    diceRowEl.classList.add("is-visible");
+  }
+
+  function setDiceRolling(rolling) {
+    if (diceRowEl) diceRowEl.classList.toggle("is-rolling", !!rolling);
+  }
+
+  function hideDiceStage(delay) {
+    const doHide = function () {
+      diceHideTimer = null;
+      if (!diceRowEl) return;
+      diceRowEl.classList.remove("is-rolling", "is-visible");
+    };
+    if (diceHideTimer) { clearTimeout(diceHideTimer); diceHideTimer = null; }
+    if (delay > 0) diceHideTimer = setTimeout(doHide, delay);
+    else doHide();
+  }
+
+  async function animateDiceRoll(duration) {
+    showDiceStage();
+    setDiceRolling(true);
+    renderDie(die1El, rnd6());
+    renderDie(die2El, rnd6());
+    const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
+    await sleep(duration || 650);
+    clearInterval(animId);
+    setDiceRolling(false);
+    const d1 = rnd6();
+    const d2 = rnd6();
+    renderDie(die1El, d1);
+    renderDie(die2El, d2);
+    const total = d1 + d2;
+    return { d1: d1, d2: d2, total: total };
+  }
+
   function hpColor(hp, maxHp) {
     const pct = Math.max(0, Math.min(1, hp / (maxHp || MAX_HP)));
     return `hsl(${pct * 120}, 72%, 55%)`;
@@ -6565,15 +6620,12 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
     if (defResult === "broken") await sleep(600);
     if (choice.action === "roll") {
-      const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
-      await sleep(650);
-      clearInterval(animId);
-      const d1 = rnd6(); const d2 = rnd6();
-      renderDie(die1El, d1); renderDie(die2El, d2);
-      const total = d1 + d2;
+      const roll = await animateDiceRoll(650);
+      const d1 = roll.d1, d2 = roll.d2, total = roll.total;
       logEvent(`🎭 ${pName(attacker)} управляет ${pName(victim)}: бросок <b>${d1}+${d2}=${total}</b> НАЗАД`, 'ability');
       setStatus(`🎭 Бросок назад: ${d1}+${d2}=${total}`);
-      await sleep(500);
+      await sleep(550);
+      hideDiceStage();
       for (let i = 0; i < total; i++) {
         victim.pos = (victim.pos - 1 + PERIM) % PERIM;
         updatePieces(); updateHud();
@@ -7781,18 +7833,13 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
 
   async function rollDuelDice(player) {
-    const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 55);
-    await sleep(420);
-    clearInterval(animId);
-    const d1 = rnd6();
-    const d2 = rnd6();
-    renderDie(die1El, d1);
-    renderDie(die2El, d2);
-    const sum = d1 + d2;
+    const roll = await animateDiceRoll(420);
+    const d1 = roll.d1, d2 = roll.d2, sum = roll.total;
     setStatus(`⚔️ ${player.isBot ? "🤖 " : ""}<b style="color:${player.color}">${player.name}</b>: ${d1} + ${d2} = <b>${sum}</b>`);
     logEvent(`⚔️🎲 ${pName(player)} в дуэли: ${d1} + ${d2} = <b>${sum}</b>`, 'info');
     await sleep(480);
-    return { d1, d2, sum };
+    hideDiceStage();
+    return { d1: d1, d2: d2, sum: sum };
   }
 
   async function startDuel(p, target, stake) {
@@ -8678,12 +8725,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       await sleep(1000);
       return "paid";
     }
-    const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
-    await sleep(650);
-    clearInterval(animId);
-    const d1 = rnd6(); const d2 = rnd6();
-    renderDie(die1El, d1); renderDie(die2El, d2);
-        if (d1 === d2) {
+    const roll = await animateDiceRoll(650);
+    const d1 = roll.d1, d2 = roll.d2;
+    if (d1 === d2) {
       p.inPolice = false;
       const bonus = 100;
       p.score += bonus;
@@ -8692,10 +8736,12 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       logEvent(`🚔 ${pName(p)}: дубль! Выходит, <b>+${bonus} ★</b>`, 'success');
       updateHud(); updatePieces();
       await sleep(1000);
-      return { d1, d2 };
+      hideDiceStage();
+      return { d1: d1, d2: d2 };
     } else {
       logEvent(`🚔 ${pName(p)}: не дубль`, 'warning');
       await sleep(1500);
+      hideDiceStage();
       return "stuck";
     }
   }
@@ -9082,6 +9128,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     updatePieces();
     requestAnimationFrame(() => { players.forEach(p => { p.el.style.transition = ""; }); });
     renderDie(die1El, 1); renderDie(die2El, 1);
+    hideDiceStage(0);
     rollBtn.disabled = false;
     updateHud();
     setStatus();
@@ -9624,15 +9671,12 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     }
 
     if (!skipRollAnimation) {
-      const animId = setInterval(() => { renderDie(die1El, rnd6()); renderDie(die2El, rnd6()); }, 60);
-      await sleep(650);
-      clearInterval(animId);
-      d1 = rnd6(); d2 = rnd6();
-      renderDie(die1El, d1); renderDie(die2El, d2);
-      total = d1 + d2;
+      const roll = await animateDiceRoll(650);
+      d1 = roll.d1; d2 = roll.d2; total = roll.total;
       setStatus(`${pre}${p.name}: ${d1} + ${d2} = <b>${total}</b>`);
       logEvent(`🎲 ${pName(p)}: ${d1} + ${d2} = <b>${total}</b>`, 'info');
-      await sleep(280);
+      await sleep(p.isBot ? 450 : 650);
+      hideDiceStage();
     }
 
     const moveResult = await movePlayer(p, total);
