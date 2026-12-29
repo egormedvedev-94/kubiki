@@ -329,6 +329,8 @@
   .profile-actions .btn-friend:hover { background: linear-gradient(135deg, #7df0ff, #4cc9ff); }
   .profile-actions .btn-friend.is-friend { color: var(--green); background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .38); box-shadow: none; }
   .profile-actions .btn-friend.is-friend:hover { background: rgba(52, 211, 153, .18); }
+  .profile-actions .btn-friend.is-pending { color: var(--gold); background: rgba(255, 209, 102, .1); border-color: rgba(255, 209, 102, .42); box-shadow: none; }
+  .profile-actions .btn-friend.is-pending:hover { background: rgba(255, 209, 102, .18); }
 
   .security-box {
     margin: 0 0 18px; padding: 14px; border-radius: 16px;
@@ -477,6 +479,7 @@
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
   const STATS_KEY = "kubiki_online_v2_stats";
   const FRIENDS_KEY = "kubiki_online_v2_friends";
+  const NOTIFICATIONS_KEY = "kubiki_online_v2_notifications";
   const CREATOR_NICK = "Егорыч";
 
   const THEME_KEY = "perimeter-race-theme";
@@ -676,6 +679,44 @@
     saveFriendsDb(db);
     return added;
   }
+  function loadNotificationsDb() {
+    try {
+      const raw = localStorage.getItem(NOTIFICATIONS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveNotificationsDb(db) {
+    try { localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function friendRequestId(ownerKey, targetKey) {
+    return "fr-" + ownerKey + "-" + targetKey;
+  }
+  function hasPendingFriendRequest(ownerKey, targetKey) {
+    if (!ownerKey || !targetKey) return false;
+    const db = loadNotificationsDb();
+    const list = Array.isArray(db[targetKey]) ? db[targetKey] : [];
+    const id = friendRequestId(ownerKey, targetKey);
+    return list.some(function (n) { return n && n.id === id && n.type === "friend_request"; });
+  }
+  function sendFriendRequest(ownerNick, ownerKey, targetKey, targetNick) {
+    if (!ownerKey || !targetKey || ownerKey === targetKey) return false;
+    const db = loadNotificationsDb();
+    const list = Array.isArray(db[targetKey]) ? db[targetKey].slice() : [];
+    const id = friendRequestId(ownerKey, targetKey);
+    if (list.some(function (n) { return n && n.id === id; })) return false;
+    list.push({ id: id, type: "friend_request", fromNick: ownerNick, fromKey: ownerKey, toNick: targetNick, ts: Date.now() });
+    db[targetKey] = list;
+    saveNotificationsDb(db);
+    return true;
+  }
+  function cancelFriendRequest(ownerKey, targetKey) {
+    if (!ownerKey || !targetKey) return;
+    const db = loadNotificationsDb();
+    const list = Array.isArray(db[targetKey]) ? db[targetKey].filter(function (n) { return !(n && n.id === friendRequestId(ownerKey, targetKey)); }) : [];
+    if (list.length) db[targetKey] = list; else delete db[targetKey];
+    saveNotificationsDb(db);
+  }
 
   function getRequestedNick() {
     try {
@@ -725,13 +766,16 @@
         els.friendBtn.hidden = true;
         els.friendLoginLink.hidden = false;
       } else {
-        const already = getFriendKeys(accountKey(sessionNick)).indexOf(key) >= 0;
+        const ownerKey = accountKey(sessionNick);
+        const already = getFriendKeys(ownerKey).indexOf(key) >= 0;
+        const pending = !already && hasPendingFriendRequest(ownerKey, key);
         els.friendLoginLink.hidden = true;
         els.friendBtn.hidden = false;
         els.friendBtn.classList.toggle("is-friend", already);
+        els.friendBtn.classList.toggle("is-pending", pending);
         els.friendBtn.setAttribute("aria-pressed", already ? "true" : "false");
-        els.friendBtn.textContent = already ? "✓ В друзьях · убрать" : "➕ Добавить в друзья";
-        els.friendBtn.title = already ? "Убрать " + nick + " из друзей" : "Добавить " + nick + " в друзья";
+        els.friendBtn.textContent = already ? "✓ В друзьях · убрать" : pending ? "⏳ Заявка отправлена · отменить" : "➕ Добавить в друзья";
+        els.friendBtn.title = already ? "Убрать " + nick + " из друзей" : pending ? "Отменить заявку в друзья" : "Отправить заявку в друзья";
       }
     }
     if (els.securityBox) {
@@ -774,7 +818,15 @@
   if (els.friendBtn) {
     els.friendBtn.addEventListener("click", function () {
       if (!profileContext || !profileContext.sessionNick || !profileContext.viewingOther) return;
-      toggleFriendPair(accountKey(profileContext.sessionNick), profileContext.key);
+      const ownerKey = accountKey(profileContext.sessionNick);
+      const targetKey = profileContext.key;
+      if (getFriendKeys(ownerKey).indexOf(targetKey) >= 0) {
+        toggleFriendPair(ownerKey, targetKey);
+      } else if (hasPendingFriendRequest(ownerKey, targetKey)) {
+        cancelFriendRequest(ownerKey, targetKey);
+      } else {
+        sendFriendRequest(profileContext.sessionNick, ownerKey, targetKey, profileContext.nick);
+      }
       render();
     });
   }
@@ -864,7 +916,7 @@
   });
 
   window.addEventListener("storage", function (e) {
-    if (e.key === null || e.key === SESSION_KEY || e.key === STATS_KEY || e.key === ACCOUNTS_KEY || e.key === FRIENDS_KEY) render();
+    if (e.key === null || e.key === SESSION_KEY || e.key === STATS_KEY || e.key === ACCOUNTS_KEY || e.key === FRIENDS_KEY || e.key === NOTIFICATIONS_KEY) render();
   });
 
   render();
