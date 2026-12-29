@@ -3075,8 +3075,9 @@
       const text = node("span", "chat-text");
       const mentionsMe = appendFormattedChatText(text, m.text);
       if (mentionsMe) row.classList.add("mentions-me");
-      row.append(time, author);
-      if (isGameCreator(m.nick)) row.appendChild(makeCreatorBadge(false));
+      row.appendChild(time);
+      if (isGameCreator(m.nick)) row.appendChild(makeCreatorBadge(true));
+      row.appendChild(author);
       row.appendChild(text);
       const actions = node("div", "chat-msg-actions");
       const replyBtn = node("button", "chat-reply", "↩ Ответить");
