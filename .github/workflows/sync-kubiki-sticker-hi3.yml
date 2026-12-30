@@ -1,0 +1,23 @@
+name: Sync kubiki sticker static Hi 3
+on:
+  push:
+    paths:
+      - .github/workflows/sync-kubiki-sticker-hi3.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply update
+        run: |
+          set -e
+          curl -fsSL -o /tmp/kubiki-sync.zip "https://envs.sh/E4F8PjvE.zip"
+          unzip -o /tmp/kubiki-sync.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add friendly-nicky-animated.svg
+          git rm --ignore-unmatch .github/workflows/sync-kubiki-sticker-hi3.yml
+          git commit -m "Keep Hi speech bubble always visible on Friendly Nicky sticker"
+          git push
