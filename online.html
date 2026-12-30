@@ -575,6 +575,27 @@
   .invite-details { margin-top: 8px !important; color: var(--muted); font-size: 12.5px !important; }
   .invite-card .modal-actions { margin-top: 18px; }
 
+  .user-menu {
+    position: fixed; z-index: 360; min-width: 190px; padding: 6px;
+    display: flex; flex-direction: column; gap: 2px;
+    border-radius: 14px; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--text);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+    animation: fadeIn .15s ease;
+  }
+  .user-action-menu { z-index: 370; min-width: 220px; }
+  .user-menu-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 700; text-align: left;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .user-menu-item:hover, .user-menu-item:focus-visible { background: rgba(255, 255, 255, .09); outline: none; }
+  .user-menu-item.danger { color: var(--danger); }
+  .user-menu-item:disabled { opacity: .5; cursor: not-allowed; }
+  [data-theme="light"] .user-menu-item:hover, [data-theme="light"] .user-menu-item:focus-visible { background: rgba(16, 32, 58, .07); }
+
   .toast {
     position: fixed; left: 50%; bottom: 22px; z-index: 120; max-width: calc(100% - 28px);
     padding: 10px 16px; border-radius: 999px; pointer-events: none; text-align: center;
@@ -1238,10 +1259,20 @@
           <button class="btn-theme btn-notif" id="notificationsBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-haspopup="true" aria-expanded="false">🔔<span class="notif-badge" id="notificationsBadge" hidden>0</span></button>
         </span>
         <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
-        <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Открыть профиль"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="creator-badge is-icon" id="userCreatorBadge" hidden title="Создатель игры" aria-label="Создатель игры">👑</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
+        <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Меню профиля" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="creator-badge is-icon" id="userCreatorBadge" hidden title="Создатель игры" aria-label="Создатель игры">👑</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
         <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
       </div>
     </header>
+
+    <div class="user-menu" id="userMenu" role="menu" aria-label="Меню профиля" hidden>
+      <a class="user-menu-item" id="userMenuProfile" role="menuitem" href="profile.html">👤 Профиль</a>
+      <a class="user-menu-item" id="userMenuSettings" role="menuitem" href="settings.html">⚙️ Настройки</a>
+    </div>
+    <div class="user-menu user-action-menu" id="userActionMenu" role="menu" aria-label="Действия с игроком" hidden>
+      <button class="user-menu-item" id="userActionFriend" type="button" role="menuitem" data-user-action="friend">👥 Добавить в друзья</button>
+      <button class="user-menu-item" id="userActionInvite" type="button" role="menuitem" data-user-action="invite">🎮 Пригласить в игру</button>
+      <button class="user-menu-item danger" id="userActionBlock" type="button" role="menuitem" data-user-action="block">🚫 Заблокировать</button>
+    </div>
 
     <main class="lobby-main">
       <div class="lobby-heading">
@@ -1503,6 +1534,14 @@
     userAvatar: document.getElementById("userAvatar"),
     userName: document.getElementById("userName"),
     userCreatorBadge: document.getElementById("userCreatorBadge"),
+    userProfileLink: document.getElementById("userProfileLink"),
+    userMenu: document.getElementById("userMenu"),
+    userMenuProfile: document.getElementById("userMenuProfile"),
+    userMenuSettings: document.getElementById("userMenuSettings"),
+    userActionMenu: document.getElementById("userActionMenu"),
+    userActionFriend: document.getElementById("userActionFriend"),
+    userActionInvite: document.getElementById("userActionInvite"),
+    userActionBlock: document.getElementById("userActionBlock"),
     chatMessages: document.getElementById("chatMessages"),
     chatReplyPreview: document.getElementById("chatReplyPreview"),
     chatReplyNick: document.getElementById("chatReplyNick"),
@@ -1703,6 +1742,162 @@
   function getActiveBanUntil(nick) {
     const until = Number(getModerationFor(nick).bannedUntil);
     return until > Date.now() ? until : 0;
+  }
+  function getBlockedKeysFor(nick) {
+    const key = accountKey(nick);
+    if (!key) return [];
+    const accounts = loadAccounts();
+    const acc = accounts[key];
+    if (!acc || typeof acc !== "object" || !Array.isArray(acc.blocked)) return [];
+    return acc.blocked.map(accountKey).filter(Boolean);
+  }
+  function isBlockedBy(ownerNick, targetNick) {
+    const targetKey = accountKey(targetNick);
+    return !!targetKey && getBlockedKeysFor(ownerNick).indexOf(targetKey) !== -1;
+  }
+  function getPrivacySettingsFor(nick) {
+    const accounts = loadAccounts();
+    const acc = accounts[accountKey(nick)];
+    return {
+      profileVisibility: acc && acc.profileVisibility === "friends" ? "friends" : "all",
+      invitePermission: acc && acc.invitePermission === "friends" ? "friends" : "all"
+    };
+  }
+  function isFriendPair(a, b) {
+    const aKey = accountKey(a), bKey = accountKey(b);
+    if (!aKey || !bKey) return false;
+    return getFriendKeysFor(a).indexOf(bKey) !== -1 || getFriendKeysFor(b).indexOf(aKey) !== -1;
+  }
+  function friendRequestId(ownerKey, targetKey) {
+    return "fr-" + ownerKey + "-" + targetKey;
+  }
+  function hasPendingFriendRequest(ownerKey, targetKey) {
+    if (!ownerKey || !targetKey) return false;
+    const list = loadNotificationsDb()[targetKey];
+    if (!Array.isArray(list)) return false;
+    const id = friendRequestId(ownerKey, targetKey);
+    return list.some(function (n) { return n && n.type === "friend_request" && n.id === id; });
+  }
+  function sendFriendRequest(ownerNick, ownerKey, targetKey, targetNick) {
+    if (!ownerKey || !targetKey || ownerKey === targetKey) return false;
+    const db = loadNotificationsDb();
+    const list = Array.isArray(db[targetKey]) ? db[targetKey].slice() : [];
+    const id = friendRequestId(ownerKey, targetKey);
+    if (list.some(function (n) { return n && n.id === id; })) return false;
+    list.push({ id: id, type: "friend_request", fromNick: ownerNick, fromKey: ownerKey, toNick: targetNick, ts: Date.now() });
+    db[targetKey] = list;
+    saveNotificationsDb(db);
+    return true;
+  }
+  function removeFriendPair(aKey, bKey) {
+    const db = loadFriendsDb();
+    [[aKey, bKey], [bKey, aKey]].forEach(function (pair) {
+      const list = Array.isArray(db[pair[0]]) ? db[pair[0]].filter(function (k) { return k !== pair[1]; }) : [];
+      if (list.length) db[pair[0]] = list; else delete db[pair[0]];
+    });
+    saveFriendsDb(db);
+  }
+  function clearFriendRequestsBetween(aKey, bKey) {
+    const db = loadNotificationsDb();
+    [aKey, bKey].forEach(function (ownerKey) {
+      const otherKey = ownerKey === aKey ? bKey : aKey;
+      if (!Array.isArray(db[ownerKey])) return;
+      db[ownerKey] = db[ownerKey].filter(function (n) {
+        return !(n && n.type === "friend_request" && (accountKey(n.fromKey || n.fromNick) === otherKey || accountKey(n.toKey || n.toNick) === otherKey));
+      });
+      if (!db[ownerKey].length) delete db[ownerKey];
+    });
+    saveNotificationsDb(db);
+  }
+  function blockPlayer(nick) {
+    if (!me || !nick) return;
+    const myKey = accountKey(me.nick), targetKey = accountKey(nick);
+    if (!myKey || !targetKey || myKey === targetKey) return;
+    const accounts = loadAccounts();
+    const myAcc = accounts[myKey] && typeof accounts[myKey] === "object" ? accounts[myKey] : { nick: me.nick, createdAt: Date.now() };
+    const blocked = Array.isArray(myAcc.blocked) ? myAcc.blocked.map(accountKey).filter(Boolean) : [];
+    if (blocked.indexOf(targetKey) === -1) blocked.push(targetKey);
+    myAcc.blocked = blocked;
+    accounts[myKey] = myAcc;
+    saveAccounts(accounts);
+    removeFriendPair(myKey, targetKey);
+    clearFriendRequestsBetween(myKey, targetKey);
+    renderFriends();
+    renderChat();
+    renderNotifications();
+    showToast(nick + " добавлен в чёрный список");
+  }
+  function unblockPlayer(nick) {
+    if (!me || !nick) return;
+    const myKey = accountKey(me.nick), targetKey = accountKey(nick);
+    if (!myKey || !targetKey) return;
+    const accounts = loadAccounts();
+    const myAcc = accounts[myKey];
+    if (myAcc && typeof myAcc === "object" && Array.isArray(myAcc.blocked)) {
+      const blocked = myAcc.blocked.map(accountKey).filter(function (k) { return k && k !== targetKey; });
+      if (blocked.length) myAcc.blocked = blocked; else delete myAcc.blocked;
+      accounts[myKey] = myAcc;
+      saveAccounts(accounts);
+    }
+    renderFriends();
+    renderChat();
+    showToast(nick + " разблокирован");
+  }
+  function closeUserMenu() {
+    if (els.userMenu) els.userMenu.hidden = true;
+    if (els.userProfileLink) els.userProfileLink.setAttribute("aria-expanded", "false");
+  }
+  function openUserMenu() {
+    if (!els.userMenu || !els.userProfileLink) return;
+    closeUserActionMenu();
+    els.userMenu.hidden = false;
+    els.userProfileLink.setAttribute("aria-expanded", "true");
+    const rect = els.userProfileLink.getBoundingClientRect();
+    const width = els.userMenu.offsetWidth || 190;
+    const height = els.userMenu.offsetHeight || 100;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    let top = rect.bottom + 8;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 8);
+    els.userMenu.style.left = Math.round(left) + "px";
+    els.userMenu.style.top = Math.round(top) + "px";
+  }
+  function toggleUserMenu() {
+    if (!els.userMenu || els.userMenu.hidden) openUserMenu();
+    else closeUserMenu();
+  }
+  let actionMenuNick = "";
+  function closeUserActionMenu() {
+    actionMenuNick = "";
+    if (els.userActionMenu) els.userActionMenu.hidden = true;
+  }
+  function openUserActionMenu(nick, x, y) {
+    if (!me || !nick || !els.userActionMenu) return;
+    const targetKey = accountKey(nick);
+    if (!targetKey || targetKey === accountKey(me.nick)) return;
+    closeUserMenu();
+    actionMenuNick = nick;
+    if (els.userActionFriend) {
+      const already = getFriendKeysFor(me.nick).indexOf(targetKey) !== -1;
+      const pending = !already && hasPendingFriendRequest(accountKey(me.nick), targetKey);
+      els.userActionFriend.disabled = already || pending;
+      els.userActionFriend.textContent = already ? "✓ Уже в друзьях" : pending ? "⏳ Заявка отправлена" : "👥 Добавить в друзья";
+      els.userActionFriend.title = already ? "Пользователь уже в друзьях" : pending ? "Заявка уже отправлена" : "Добавить " + nick + " в друзья";
+    }
+    if (els.userActionBlock) {
+      const blocked = isBlockedBy(me.nick, nick);
+      els.userActionBlock.textContent = blocked ? "✅ Разблокировать" : "🚫 Заблокировать";
+      els.userActionBlock.dataset.blocked = blocked ? "1" : "0";
+    }
+    if (els.userActionInvite) {
+      els.userActionInvite.disabled = false;
+      els.userActionInvite.title = "Пригласить " + nick + " в вашу комнату";
+    }
+    els.userActionMenu.hidden = false;
+    const rect = els.userActionMenu.getBoundingClientRect();
+    const width = els.userActionMenu.offsetWidth || 220;
+    const height = els.userActionMenu.offsetHeight || 120;
+    els.userActionMenu.style.left = Math.max(8, Math.min(Number(x) || 8, window.innerWidth - width - 8)) + "px";
+    els.userActionMenu.style.top = Math.max(8, Math.min(Number(y) || 8, window.innerHeight - height - 8)) + "px";
   }
   function moderationTimeLeft(until) {
     const ms = Number(until) - Date.now();
@@ -2498,6 +2693,19 @@
     const explicitSid = String(sid || "");
     let targetSid = explicitSid;
     if (targetSid === me.sid) return;
+    if (!targetNick || accountKey(targetNick) === accountKey(me.nick)) return;
+    if (isBlockedBy(me.nick, targetNick)) {
+      showToast("Сначала разблокируйте игрока " + targetNick);
+      return;
+    }
+    if (isBlockedBy(targetNick, me.nick)) {
+      showToast(targetNick + " ограничил приглашения");
+      return;
+    }
+    if (getPrivacySettingsFor(targetNick).invitePermission === "friends" && !isFriendPair(me.nick, targetNick)) {
+      showToast(targetNick + " принимает приглашения только от друзей");
+      return;
+    }
     if (!targetSid || !state.peers.has(targetSid)) {
       const active = Array.from(state.peers.values()).find(function (p) {
         return p.sid !== me.sid && accountKey(p.nick) === accountKey(targetNick);
@@ -2576,6 +2784,7 @@
     const fromPlayer = normalizePlayer(ev.from);
     const room = normalizeRoom(ev.room);
     if (!fromPlayer || !room || fromPlayer.sid === me.sid) return;
+    if (isBlockedBy(me.nick, fromPlayer.nick) || isBlockedBy(fromPlayer.nick, me.nick)) return;
     const inv = { id: ev.id, from: fromPlayer, roomId: room.id, room: snapshotRoom(room), ts: ev.ts };
     const existingRoom = state.rooms.get(room.id);
     if (existingRoom && existingRoom.players.some(function (p) { return p.sid === me.sid; })) {
@@ -2928,11 +3137,13 @@
       item.dataset.friendKey = row.key;
       const avatar = node("span", "friend-avatar", (row.nick.trim().charAt(0) || "И").toUpperCase());
       avatar.style.background = colorForNick(row.nick);
+      avatar.dataset.userMenu = row.nick;
       const info = node("div", "friend-info");
       const nameRow = node("div", "friend-name-row");
       const nameLink = node("a", "friend-name", row.nick);
       nameLink.href = "profile.html?nick=" + encodeURIComponent(row.nick);
       nameLink.title = "Открыть профиль " + row.nick;
+      nameLink.dataset.userMenu = row.nick;
       nameRow.appendChild(nameLink);
       if (isGameCreator(row.nick)) nameRow.appendChild(makeCreatorBadge(true));
       const status = node("span", "friend-status" + (row.online ? " online" : ""), row.online ? "В лобби" : "Не в сети");
@@ -3053,6 +3264,7 @@
       mention.href = "profile.html?nick=" + encodeURIComponent(canonNick);
       mention.title = "Открыть профиль " + canonNick;
       mention.textContent = "@" + typedNick;
+      mention.dataset.userMenu = canonNick;
       if (me && accountKey(canonNick) === accountKey(me.nick)) {
         mention.classList.add("mentions-me");
         mentionsMe = true;
@@ -3161,7 +3373,9 @@
       els.chatMessages.appendChild(empty);
       return;
     }
+    const blockedKeysForChat = me ? getBlockedKeysFor(me.nick) : [];
     state.messages.forEach(function (m) {
+      if (me && blockedKeysForChat.indexOf(accountKey(m.nick)) !== -1 && !(m.sid === me.sid || m.nick === me.nick)) return;
       const row = node("div", "chat-msg" + (me && m.sid === me.sid ? " mine" : ""));
       row.dataset.msgId = m.id;
       if (m.replyTo) {
@@ -3184,6 +3398,7 @@
         author.title = "Открыть профиль " + m.nick;
       }
       author.style.color = colorForNick(m.nick);
+      author.dataset.userMenu = m.nick;
       const text = node("span", "chat-text");
       const mentionsMe = appendFormattedChatText(text, m.text);
       if (mentionsMe) row.classList.add("mentions-me");
@@ -3255,6 +3470,7 @@
         const p = room.players[i];
         if (p) {
           const chip = node("span", "room-player" + (me && p.sid === me.sid ? " me" : ""));
+          chip.dataset.userMenu = p.nick;
           const av = node("span", "mini-avatar", (p.nick.trim().charAt(0) || "И").toUpperCase());
           av.style.background = colorForNick(p.nick);
           chip.appendChild(av);
@@ -3545,6 +3761,8 @@
     resetInviteUI();
     clearReplyTarget();
     closeMentionMenu();
+    closeUserMenu();
+    closeUserActionMenu();
     els.lobbyView.hidden = true;
     els.loginView.hidden = false;
     els.loginForm.reset();
@@ -3843,6 +4061,66 @@
       closeNotificationsPanel();
     }
   });
+
+  if (els.userProfileLink) {
+    els.userProfileLink.addEventListener("click", function (e) {
+      e.preventDefault();
+      toggleUserMenu();
+    });
+  }
+  [els.userMenuProfile, els.userMenuSettings].forEach(function (link) {
+    if (link) link.addEventListener("click", closeUserMenu);
+  });
+  document.addEventListener("click", function (e) {
+    if (els.userMenu && !els.userMenu.hidden) {
+      if (!els.userMenu.contains(e.target) && !(els.userProfileLink && els.userProfileLink.contains(e.target))) closeUserMenu();
+    }
+    if (els.userActionMenu && !els.userActionMenu.hidden && !els.userActionMenu.contains(e.target)) closeUserActionMenu();
+  });
+  document.addEventListener("contextmenu", function (e) {
+    if (!me) return;
+    const target = e.target.closest ? e.target.closest("[data-user-menu]") : null;
+    if (!target) return;
+    const nick = target.dataset.userMenu;
+    if (!nick || accountKey(nick) === accountKey(me.nick)) return;
+    e.preventDefault();
+    closeUserMenu();
+    openUserActionMenu(nick, e.clientX, e.clientY);
+  });
+  window.addEventListener("resize", function () { closeUserMenu(); closeUserActionMenu(); });
+  window.addEventListener("scroll", function () { closeUserMenu(); closeUserActionMenu(); }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeUserMenu(); closeUserActionMenu(); }
+  });
+  if (els.userActionMenu) {
+    els.userActionMenu.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest("[data-user-action]") : null;
+      if (!btn || btn.disabled || !me) return;
+      const action = btn.dataset.userAction;
+      const nick = actionMenuNick;
+      if (!nick) return;
+      const targetKey = accountKey(nick);
+      if (action === "friend") {
+        const myKey = accountKey(me.nick);
+        if (getFriendKeysFor(me.nick).indexOf(targetKey) !== -1) showToast("Пользователь уже в друзьях");
+        else if (hasPendingFriendRequest(myKey, targetKey)) showToast("Заявка уже отправлена");
+        else {
+          sendFriendRequest(me.nick, myKey, targetKey, nick);
+          showToast("Заявка в друзья отправлена игроку " + nick);
+        }
+        closeUserActionMenu();
+      } else if (action === "invite") {
+        closeUserActionMenu();
+        const peer = findOnlinePeerByNick(nick);
+        invitePlayer(peer ? peer.sid : "", nick);
+      } else if (action === "block") {
+        const blocked = isBlockedBy(me.nick, nick);
+        closeUserActionMenu();
+        if (blocked) unblockPlayer(nick);
+        else blockPlayer(nick);
+      }
+    });
+  }
 
   els.chatForm.addEventListener("submit", function (e) {
     e.preventDefault();
