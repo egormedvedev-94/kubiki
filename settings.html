@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Настройки — Кубики и коварство</title>
+<meta name="description" content="Настройки игрока «Кубики и коварство»: доступ и безопасность, приватность, чёрный список.">
+<style>
+  :root {
+    --bg: #070d1a;
+    --surface: rgba(16, 29, 55, .86);
+    --surface-2: rgba(24, 41, 74, .8);
+    --line: rgba(132, 168, 255, .16);
+    --line-strong: rgba(132, 168, 255, .28);
+    --text: #eef3ff;
+    --muted: #95a8cc;
+    --dim: #758aae;
+    --gold: #ffd166;
+    --gold-deep: #a65a12;
+    --violet: #8b5cf6;
+    --green: #34d399;
+    --danger: #ff7b88;
+    --font: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  .bg-orbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg-orbs::before {
+    content: ""; position: absolute; inset: -20%;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(139, 92, 246, .22), transparent 46%),
+      radial-gradient(circle at 84% 18%, rgba(255, 209, 102, .14), transparent 44%),
+      radial-gradient(circle at 50% 100%, rgba(52, 211, 153, .10), transparent 52%);
+  }
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .brand-die { font-size: 20px; line-height: 1; color: #ffd166; filter: drop-shadow(0 3px 8px rgba(255, 209, 102, .35)); }
+  .brand-name { display: inline-flex; align-items: center; gap: .2em; color: #c4b5fd; background: linear-gradient(135deg, #ffe49a 0%, #ffb638 42%, #a78bfa 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .brand-mine { -webkit-text-fill-color: initial; color: #ff7b88; font-size: .92em; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); transition: color .2s, border-color .2s, background .2s; }
+  .back-link:hover { color: #fff; border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+  .btn-theme { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font-size: 15px; display: grid; place-items: center; transition: background .2s, border-color .2s; }
+  .btn-theme:hover { background: rgba(255,255,255,.1); border-color: var(--line-strong); }
+  .btn-theme:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  [data-theme="light"] { --bg: #f4f8ff; --surface: #ffffff; --surface-2: #eef3fb; --line: rgba(16, 32, 58, .14); --line-strong: rgba(16, 32, 58, .24); --text: #10203a; --muted: #526581; --dim: #6b7d96; --gold: #b87400; --gold-deep: #8a5600; --green: #0f8f82; --danger: #c2283a; }
+  [data-theme="space"] { --bg: #05070f; --surface: rgba(10, 16, 34, .92); --surface-2: rgba(14, 24, 48, .86); --line: rgba(124, 158, 255, .18); --line-strong: rgba(124, 158, 255, .34); --text: #e8ecff; --muted: #9aa8d0; --dim: #7f8db8; --gold: #ffd76e; --green: #46e0c0; --danger: #ff6b8a; }
+  [data-theme="retrospace"] { --bg: #0a0620; --surface: rgba(24, 12, 58, .88); --surface-2: rgba(38, 20, 86, .8); --line: rgba(160, 120, 255, .2); --line-strong: rgba(160, 120, 255, .38); --text: #f4e9ff; --muted: #b9a4de; --dim: #9a86c4; --gold: #ffe066; --green: #00e5ff; --danger: #ff5fa2; }
+  [data-theme="newyear"] { --bg: #071712; --surface: rgba(11, 36, 27, .9); --surface-2: rgba(15, 48, 36, .82); --line: rgba(255, 215, 110, .18); --line-strong: rgba(255, 215, 110, .32); --text: #f5f0e6; --muted: #9ab3a5; --dim: #7b9587; --gold: #ffd76e; --green: #56e39f; --danger: #ff8a8a; }
+  [data-theme="fallout"] { --bg: #060a06; --surface: rgba(10, 26, 12, .94); --surface-2: rgba(15, 36, 17, .86); --line: rgba(126, 255, 126, .16); --line-strong: rgba(126, 255, 126, .3); --text: #d8ffd0; --muted: #8fc98a; --dim: #6faa6b; --gold: #bfff00; --green: #7dff7d; --danger: #ff7b88; }
+
+  .settings-main { flex: 1; display: flex; justify-content: center; padding: 26px 18px 64px; }
+  .settings-card { width: min(100%, 820px); padding: 26px; border-radius: 24px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 30px 80px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .settings-badge { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(255, 209, 102, .28); background: rgba(255, 209, 102, .1); color: #ffe49a; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+  .settings-title { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
+  .settings-sub { margin: 0 0 22px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .settings-section { padding: 18px; margin-bottom: 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); }
+  .settings-section:last-child { margin-bottom: 0; }
+  .settings-section h2 { margin: 0 0 8px; font-size: 16px; line-height: 1.25; }
+  .settings-section h2:focus { outline: none; }
+  .settings-hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .settings-status { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .setting-group { border: 0; padding: 0; margin: 0 0 14px; }
+  .setting-group:last-child { margin-bottom: 0; }
+  .setting-group legend { padding: 0; margin-bottom: 8px; font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .setting-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .setting-option { position: relative; cursor: pointer; }
+  .setting-option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .setting-option-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); font-size: 12.5px; font-weight: 700; }
+  .setting-option input:checked + .setting-option-box { border-color: var(--gold); background: rgba(255,209,102,.12); color: var(--gold); }
+  .setting-option input:focus-visible + .setting-option-box { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .privacy-saved { margin: 10px 0 0; min-height: 16px; font-size: 12px; font-weight: 700; color: var(--green); }
+  .security-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .security-actions .btn { flex: 1 1 160px; }
+  .recovery-code-result { margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px dashed var(--line-strong); background: rgba(4, 10, 24, .25); }
+  .recovery-code-result p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .recovery-code-box { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(4, 10, 24, .45); color: var(--gold); font-family: Consolas, "Courier New", monospace; font-size: 20px; font-weight: 900; letter-spacing: .08em; text-align: center; user-select: all; word-break: break-all; }
+  .change-code-details { margin-top: 12px; }
+  .change-code-details summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--gold); }
+  .security-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .security-form label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .security-form input { width: 100%; height: 42px; padding: 0 12px; border-radius: 10px; outline: none; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
+  .security-form input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .16); }
+  .field-error { margin: 0; min-height: 16px; font-size: 11.5px; font-weight: 600; color: var(--danger); }
+  .field-error.ok { color: var(--green); }
+  .blocked-list { display: flex; flex-direction: column; gap: 8px; }
+  .blocked-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .blocked-name { font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+  .blocked-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1.5px dashed var(--line); border-radius: 12px; }
+  .blocked-status { margin: 10px 0 0; min-height: 16px; font-size: 12px; font-weight: 700; color: var(--green); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 12px; cursor: pointer; text-decoration: none; font-family: inherit; font-size: 12.5px; font-weight: 800; border: 1px solid var(--line-strong); background: rgba(255,255,255,.05); color: var(--text); transition: background .2s, border-color .2s, transform .12s; }
+  .btn:hover { background: rgba(255,255,255,.1); }
+  .btn:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .btn-primary { background: linear-gradient(135deg, #ffe49a, #ffb638); border-color: transparent; color: #231300; }
+  .btn-primary:hover { background: linear-gradient(135deg, #fff0b8, #ffc45c); }
+  .btn-danger { color: var(--danger); border-color: rgba(255, 123, 136, .35); background: rgba(255, 123, 136, .08); }
+  .btn-danger:hover { background: rgba(255, 123, 136, .16); }
+  [data-theme="light"] .btn, [data-theme="light"] .setting-option-box { background: rgba(16, 32, 58, .04); }
+  [data-theme="light"] .btn:hover { background: rgba(16, 32, 58, .09); }
+  .guest-title { margin: 0 0 10px; font-size: clamp(24px, 3.6vw, 30px); line-height: 1.12; letter-spacing: -.02em; }
+  .guest-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 560px) {
+    .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
+    .settings-card { padding: 20px 14px; border-radius: 20px; }
+    .settings-section { padding: 14px; border-radius: 16px; }
+    .setting-options { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"></div>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Кубики и коварство — на главную">
+      <span class="brand-die" aria-hidden="true">🎲</span>
+      <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+      <a class="back-link" href="profile.html">← В профиль</a>
+      <a class="back-link" href="online.html">В лобби</a>
+      <a class="back-link" href="index.html">На главную</a>
+    </div>
+  </header>
+
+  <main class="settings-main">
+    <section class="settings-card" id="guestView" hidden aria-labelledby="guestTitle">
+      <div class="settings-badge">⚙️ Настройки</div>
+      <h1 class="guest-title" id="guestTitle">Вы пока не вошли в онлайн-режим</h1>
+      <p class="settings-sub">Чтобы открыть настройки, войдите в онлайн-лобби под своим никнеймом.</p>
+      <div class="guest-actions">
+        <a class="btn btn-primary" href="online.html">Войти в онлайн <span aria-hidden="true">→</span></a>
+        <a class="btn" href="index.html">На главную</a>
+      </div>
+    </section>
+
+    <section class="settings-card" id="settingsView" hidden aria-labelledby="settingsTitle">
+      <div class="settings-badge">⚙️ Настройки</div>
+      <h1 class="settings-title" id="settingsTitle">Настройки</h1>
+      <p class="settings-sub">Вы вошли как <b id="settingsNick">Игрок</b>.</p>
+
+      <section class="settings-section" id="securitySection" aria-labelledby="securityTitle">
+        <h2 id="securityTitle">🔐 Доступ и безопасность</h2>
+        <p class="settings-status" id="recoveryStatus">Код восстановления не создан.</p>
+        <div class="security-actions">
+          <button class="btn" id="createRecoveryBtn" type="button">Создать код восстановления</button>
+        </div>
+        <div class="recovery-code-result" id="recoveryCodeResult" hidden>
+          <p>Ваш код восстановления — сохраните его в надёжном месте:</p>
+          <div class="recovery-code-box" id="recoveryCodeBox"></div>
+          <div class="security-actions">
+            <button class="btn" id="copyRecoveryBtn" type="button">Скопировать код</button>
+          </div>
+        </div>
+        <details class="change-code-details" id="changeCodeDetails">
+          <summary>Сменить личный код</summary>
+          <div class="security-form">
+            <label for="currentCodeInput">Текущий личный код</label>
+            <input id="currentCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="off">
+            <label for="newCodeInput">Новый личный код</label>
+            <input id="newCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="new-password">
+            <label for="newCodeInput2">Повторите новый код</label>
+            <input id="newCodeInput2" type="text" inputmode="numeric" maxlength="6" placeholder="Ещё раз 6 цифр" autocomplete="new-password">
+            <p class="field-error" id="changeCodeError" role="alert"></p>
+            <div class="security-actions">
+              <button class="btn btn-primary" id="changeCodeBtn" type="button">Сменить личный код</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="settings-section" id="privacySection" aria-labelledby="privacyTitle">
+        <h2 id="privacyTitle">🕵️ Приватность</h2>
+        <p class="settings-hint">Настройте, кто может видеть ваш профиль и приглашать вас в игру.</p>
+        <fieldset class="setting-group">
+          <legend>Кто может видеть мой профиль</legend>
+          <div class="setting-options">
+            <label class="setting-option"><input type="radio" name="profileVisibility" value="all"><span class="setting-option-box">👥 Все игроки</span></label>
+            <label class="setting-option"><input type="radio" name="profileVisibility" value="friends"><span class="setting-option-box">🤝 Только друзья</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="setting-group">
+          <legend>Кто может приглашать меня в игру</legend>
+          <div class="setting-options">
+            <label class="setting-option"><input type="radio" name="invitePermission" value="all"><span class="setting-option-box">👥 Все игроки</span></label>
+            <label class="setting-option"><input type="radio" name="invitePermission" value="friends"><span class="setting-option-box">🤝 Только друзья</span></label>
+          </div>
+        </fieldset>
+        <p class="privacy-saved" id="privacyStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="settings-section" id="blockedSection" aria-labelledby="blockedTitle">
+        <h2 id="blockedTitle">🚫 Чёрный список</h2>
+        <p class="settings-hint">Заблокированные пользователи не могут приглашать вас в игру и видеть ваш профиль. Чтобы заблокировать игрока, откройте его профиль и нажмите «Заблокировать» или нажмите правой кнопкой мыши по его нику в чате.</p>
+        <div class="blocked-list" id="blockedList"></div>
+        <p class="blocked-status" id="blockedStatus" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  "use strict";
+  const SESSION_KEY = "kubiki_online_v2_session";
+  const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const THEME_KEY = "perimeter-race-theme";
+  const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
+  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
+  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
+  const els = {
+    guestView: document.getElementById("guestView"),
+    settingsView: document.getElementById("settingsView"),
+    settingsNick: document.getElementById("settingsNick"),
+    recoveryStatus: document.getElementById("recoveryStatus"),
+    createRecoveryBtn: document.getElementById("createRecoveryBtn"),
+    recoveryCodeResult: document.getElementById("recoveryCodeResult"),
+    recoveryCodeBox: document.getElementById("recoveryCodeBox"),
+    copyRecoveryBtn: document.getElementById("copyRecoveryBtn"),
+    changeCodeDetails: document.getElementById("changeCodeDetails"),
+    currentCodeInput: document.getElementById("currentCodeInput"),
+    newCodeInput: document.getElementById("newCodeInput"),
+    newCodeInput2: document.getElementById("newCodeInput2"),
+    changeCodeError: document.getElementById("changeCodeError"),
+    changeCodeBtn: document.getElementById("changeCodeBtn"),
+    privacyStatus: document.getElementById("privacyStatus"),
+    blockedList: document.getElementById("blockedList"),
+    blockedStatus: document.getElementById("blockedStatus")
+  };
+  function accountKey(nick) { return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function loadSession() {
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (err) {}
+    if (!raw) { try { raw = sessionStorage.getItem(SESSION_KEY); } catch (err) {} }
+    if (!raw) return null;
+    try { const data = JSON.parse(raw); return data && typeof data.nick === "string" && data.nick.trim() ? data : null; } catch (err) { return null; }
+  }
+  function loadAccounts() {
+    try { const raw = localStorage.getItem(ACCOUNTS_KEY); const data = raw ? JSON.parse(raw) : {}; return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch (err) { return {}; }
+  }
+  function saveAccounts(accounts) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (err) {} }
+  function ensureAccount() {
+    const session = loadSession();
+    if (!session) return null;
+    const nick = session.nick.trim();
+    const key = accountKey(nick);
+    const accounts = loadAccounts();
+    let account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : { nick: nick, createdAt: Date.now(), codeHash: "" };
+    if (!account.nick) account.nick = nick;
+    accounts[key] = account;
+    saveAccounts(accounts);
+    return { session: session, nick: nick, key: key, account: account, accounts: accounts };
+  }
+  /* Theme */
+  function paintTheme() {
+    const cur = document.documentElement.dataset.theme || "dark";
+    Array.from(document.querySelectorAll("[data-theme-toggle]")).forEach(function (btn) {
+      btn.textContent = THEME_ICONS[cur] || "☀️";
+      btn.title = THEME_TITLES[cur] || "Тема";
+    });
+  }
+  function applyStoredTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+    document.documentElement.dataset.theme = THEME_ORDER.indexOf(saved) >= 0 ? saved : "dark";
+    paintTheme();
+  }
+  (function initTheme() {
+    applyStoredTheme();
+    Array.from(document.querySelectorAll("[data-theme-toggle]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const cur = document.documentElement.dataset.theme || "dark";
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+        paintTheme();
+      });
+    });
+  })();
+
+  /* Security helpers */
+  function hashPersonalCode(nick, code) {
+    const source = accountKey(nick) + "|" + String(code) + "|kubiki-online-v2";
+    let h1 = 0x811c9dc5 >>> 0, h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  function generateRecoveryCode() {
+    const DIGITS = 10; let digits = "";
+    try { if (window.crypto && window.crypto.getRandomValues) { const buf = new Uint32Array(DIGITS); window.crypto.getRandomValues(buf); for (let i = 0; i < DIGITS; i++) digits += String(buf[i] % 10); } } catch (err) {}
+    while (digits.length < DIGITS) digits += String(Math.floor(Math.random() * 10));
+    return digits.slice(0, 5) + "-" + digits.slice(5);
+  }
+  function normalizeRecoveryCode(raw) { return String(raw || "").replace(/\D/g, "").slice(0, 10); }
+  function hashRecoveryCode(nick, code) {
+    const source = accountKey(nick) + "|" + normalizeRecoveryCode(code) + "|kubiki-online-recovery-v1";
+    let h1 = 0x811c9dc5 >>> 0, h2 = 0x9e3779b9 >>> 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 2246822519) + 3266489917) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  function updateSessionCode(nick, newCode) {
+    [localStorage, sessionStorage].forEach(function (store) {
+      try { const raw = store.getItem(SESSION_KEY); if (!raw) return; const s = JSON.parse(raw); if (s && typeof s === "object" && accountKey(s.nick) === accountKey(nick)) { s.code = newCode; store.setItem(SESSION_KEY, JSON.stringify(s)); } } catch (err) {}
+    });
+  }
+  function digitsOnly(value, max) { return String(value || "").replace(/\D/g, "").slice(0, max); }
+  let recoveryShownForNick = "";
+  function setChangeMessage(text, ok) { if (!els.changeCodeError) return; els.changeCodeError.textContent = text || ""; els.changeCodeError.classList.toggle("ok", !!ok && !!text); }
+
+  function renderSecurity(ctx) {
+    const hasRecovery = !!ctx.account.recoveryHash;
+    if (els.recoveryStatus) els.recoveryStatus.textContent = hasRecovery
+      ? "Код восстановления создан. Он понадобится, если вы забудете личный код после выхода из профиля."
+      : "Код восстановления не создан. Создайте его, чтобы восстановить доступ, если забудете личный код.";
+    if (els.createRecoveryBtn) els.createRecoveryBtn.textContent = hasRecovery ? "Сгенерировать новый код восстановления" : "Создать код восстановления";
+    if (els.recoveryCodeResult && recoveryShownForNick !== ctx.nick) els.recoveryCodeResult.hidden = true;
+  }
+  function fillPrivacyRadios(account) {
+    const profileVal = account.profileVisibility === "friends" ? "friends" : "all";
+    const inviteVal = account.invitePermission === "friends" ? "friends" : "all";
+    Array.from(document.querySelectorAll('input[name="profileVisibility"]')).forEach(function (r) { r.checked = r.value === profileVal; });
+    Array.from(document.querySelectorAll('input[name="invitePermission"]')).forEach(function (r) { r.checked = r.value === inviteVal; });
+  }
+  function savePrivacyField(name, value) {
+    const ctx = ensureAccount();
+    if (!ctx) return;
+    const accounts = loadAccounts();
+    const account = accounts[ctx.key] && typeof accounts[ctx.key] === "object" ? accounts[ctx.key] : ctx.account;
+    account[name] = value === "friends" ? "friends" : "all";
+    accounts[ctx.key] = account;
+    saveAccounts(accounts);
+    if (els.privacyStatus) {
+      els.privacyStatus.textContent = "Сохранено ✓";
+      setTimeout(function () { if (els.privacyStatus && els.privacyStatus.textContent === "Сохранено ✓") els.privacyStatus.textContent = ""; }, 1600);
+    }
+  }
+  function getBlockedKeysForAccount(account) {
+    return Array.isArray(account && account.blocked) ? account.blocked.map(accountKey).filter(Boolean) : [];
+  }
+  function renderBlocked(ctx) {
+    if (!els.blockedList) return;
+    els.blockedList.innerHTML = "";
+    const keys = getBlockedKeysForAccount(ctx.account);
+    if (!keys.length) {
+      const empty = document.createElement("div");
+      empty.className = "blocked-empty";
+      empty.textContent = "Чёрный список пуст.";
+      els.blockedList.appendChild(empty);
+      return;
+    }
+    const accounts = loadAccounts();
+    keys.slice().sort().forEach(function (key) {
+      const acc = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : {};
+      const nick = acc.nick || key;
+      const row = document.createElement("div");
+      row.className = "blocked-row";
+      const name = document.createElement("span");
+      name.className = "blocked-name";
+      name.textContent = nick;
+      const btn = document.createElement("button");
+      btn.className = "btn btn-danger";
+      btn.type = "button";
+      btn.textContent = "Разблокировать";
+      btn.dataset.unblockKey = key;
+      btn.dataset.unblockNick = nick;
+      btn.setAttribute("aria-label", "Разблокировать " + nick);
+      row.appendChild(name);
+      row.appendChild(btn);
+      els.blockedList.appendChild(row);
+    });
+  }
+  function renderAll() {
+    const ctx = ensureAccount();
+    if (!ctx) {
+      els.settingsView.hidden = true;
+      els.guestView.hidden = false;
+      return;
+    }
+    els.guestView.hidden = true;
+    els.settingsView.hidden = false;
+    if (els.settingsNick) els.settingsNick.textContent = ctx.nick;
+    renderSecurity(ctx);
+    fillPrivacyRadios(ctx.account);
+    renderBlocked(ctx);
+  }
+  function handleUnblock(key, nick) {
+    const ctx = ensureAccount();
+    if (!ctx || !key) return;
+    const accounts = loadAccounts();
+    const account = accounts[ctx.key] && typeof accounts[ctx.key] === "object" ? accounts[ctx.key] : ctx.account;
+    const blocked = getBlockedKeysForAccount(account).filter(function (k) { return k !== key; });
+    if (blocked.length) account.blocked = blocked; else delete account.blocked;
+    accounts[ctx.key] = account;
+    saveAccounts(accounts);
+    if (els.blockedStatus) els.blockedStatus.textContent = (nick || "Пользователь") + " разблокирован ✓";
+    renderAll();
+  }
+  /* Events */
+  if (els.createRecoveryBtn) {
+    els.createRecoveryBtn.addEventListener("click", function () {
+      const ctx = ensureAccount();
+      if (!ctx) return;
+      const accounts = loadAccounts();
+      const account = accounts[ctx.key] && typeof accounts[ctx.key] === "object" ? accounts[ctx.key] : ctx.account;
+      const code = generateRecoveryCode();
+      account.recoveryHash = hashRecoveryCode(ctx.nick, code);
+      account.recoveryCreatedAt = Date.now();
+      accounts[ctx.key] = account;
+      saveAccounts(accounts);
+      recoveryShownForNick = ctx.nick;
+      if (els.recoveryCodeResult) els.recoveryCodeResult.hidden = false;
+      if (els.recoveryCodeBox) els.recoveryCodeBox.textContent = code;
+      if (els.copyRecoveryBtn) els.copyRecoveryBtn.textContent = "Скопировать код";
+      renderAll();
+    });
+  }
+  if (els.copyRecoveryBtn) {
+    els.copyRecoveryBtn.addEventListener("click", function () {
+      const code = els.recoveryCodeBox ? els.recoveryCodeBox.textContent.trim() : "";
+      if (!code) return;
+      const done = function () {
+        if (!els.copyRecoveryBtn) return;
+        els.copyRecoveryBtn.textContent = "Скопировано ✓";
+        setTimeout(function () { if (els.copyRecoveryBtn) els.copyRecoveryBtn.textContent = "Скопировать код"; }, 1600);
+      };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done); else done(); } catch (err) { done(); }
+    });
+  }
+  if (els.changeCodeBtn) {
+    els.changeCodeBtn.addEventListener("click", function () {
+      const ctx = ensureAccount();
+      if (!ctx) return;
+      const current = digitsOnly(els.currentCodeInput ? els.currentCodeInput.value : "", 6);
+      const next = digitsOnly(els.newCodeInput ? els.newCodeInput.value : "", 6);
+      const next2 = digitsOnly(els.newCodeInput2 ? els.newCodeInput2.value : "", 6);
+      setChangeMessage("", false);
+      if (current.length !== 6) { setChangeMessage("Введите текущий личный код (6 цифр)"); if (els.currentCodeInput) els.currentCodeInput.focus(); return; }
+      if (next.length !== 6) { setChangeMessage("Новый код должен состоять из 6 цифр"); if (els.newCodeInput) els.newCodeInput.focus(); return; }
+      if (next !== next2) { setChangeMessage("Новые коды не совпадают"); if (els.newCodeInput2) els.newCodeInput2.focus(); return; }
+      if (next === current) { setChangeMessage("Новый код совпадает с текущим"); if (els.newCodeInput) els.newCodeInput.focus(); return; }
+      const accounts = loadAccounts();
+      const account = accounts[ctx.key] && typeof accounts[ctx.key] === "object" ? accounts[ctx.key] : null;
+      if (!account) { setChangeMessage("Аккаунт не найден"); return; }
+      if (!account.codeHash || account.codeHash !== hashPersonalCode(ctx.nick, current)) {
+        setChangeMessage("Неверный текущий личный код");
+        if (els.currentCodeInput) { els.currentCodeInput.focus(); els.currentCodeInput.select(); }
+        return;
+      }
+      account.codeHash = hashPersonalCode(ctx.nick, next);
+      accounts[ctx.key] = account;
+      saveAccounts(accounts);
+      updateSessionCode(ctx.nick, next);
+      if (els.currentCodeInput) els.currentCodeInput.value = "";
+      if (els.newCodeInput) els.newCodeInput.value = "";
+      if (els.newCodeInput2) els.newCodeInput2.value = "";
+      setChangeMessage("Личный код изменён ✓", true);
+    });
+  }
+  [els.currentCodeInput, els.newCodeInput, els.newCodeInput2].forEach(function (inp) {
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      inp.value = inp.value.replace(/\D/g, "").slice(0, 6);
+      if (els.changeCodeError && els.changeCodeError.classList.contains("ok")) setChangeMessage("", false);
+    });
+  });
+  Array.from(document.querySelectorAll('input[name="profileVisibility"]')).forEach(function (radio) {
+    radio.addEventListener("change", function () { if (radio.checked) savePrivacyField("profileVisibility", radio.value); });
+  });
+  Array.from(document.querySelectorAll('input[name="invitePermission"]')).forEach(function (radio) {
+    radio.addEventListener("change", function () { if (radio.checked) savePrivacyField("invitePermission", radio.value); });
+  });
+  if (els.blockedList) {
+    els.blockedList.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest("[data-unblock-key]") : null;
+      if (!btn) return;
+      handleUnblock(btn.dataset.unblockKey, btn.dataset.unblockNick);
+    });
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key === null || e.key === SESSION_KEY || e.key === ACCOUNTS_KEY || e.key === THEME_KEY) {
+      if (e.key === null || e.key === THEME_KEY) applyStoredTheme();
+      if (e.key !== THEME_KEY) renderAll();
+    }
+  });
+  renderAll();
+})();
+</script>
+</body>
+</html>
