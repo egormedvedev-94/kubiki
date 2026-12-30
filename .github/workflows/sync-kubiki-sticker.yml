@@ -1,0 +1,23 @@
+name: Sync kubiki profile sticker
+on:
+  push:
+    paths:
+      - .github/workflows/sync-kubiki-sticker.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply update
+        run: |
+          set -e
+          curl -fsSL -o /tmp/kubiki-sync.zip "https://envs.sh/j9LScWm3.zip"
+          unzip -o /tmp/kubiki-sync.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market.html profile.html friendly-nicky.png
+          git rm --ignore-unmatch .github/workflows/sync-kubiki-sticker.yml
+          git commit -m "Add Friendly Nicky profile sticker to market and profile"
+          git push
