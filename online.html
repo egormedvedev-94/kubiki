@@ -259,6 +259,80 @@
   .lobby-heading h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -.02em; }
   .lobby-sub { margin: 0; max-width: 400px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 
+  .lobby-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 18px; padding: 6px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); }
+  .lobby-tab { flex: 1 1 130px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 14px; border-radius: 11px; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+  .lobby-tab:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+  .lobby-tab.is-active { color: #231300; background: linear-gradient(135deg, #ffe49a, #ffb638); border-color: transparent; box-shadow: 0 5px 14px rgba(255, 182, 56, .25); }
+  .lobby-tab:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  [data-theme="light"] .lobby-tab:hover { background: rgba(16, 32, 58, .06); }
+  .online-tab-panel[hidden] { display: none !important; }
+
+  .online-shop-panel, .online-inventory-panel { margin-top: 0; }
+  .online-shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .online-shop-title { margin: 0 0 5px; font-size: clamp(20px, 2.5vw, 26px); line-height: 1.2; }
+  .online-shop-sub { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .online-shop-wallet { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 209, 102, .4); background: rgba(255, 209, 102, .1); color: var(--gold); font-size: 13px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .online-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
+  .online-shop-item { display: flex; flex-direction: column; gap: 11px; padding: 16px; border-radius: 18px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .035); }
+  [data-theme="light"] .online-shop-item { background: #fff; }
+  .online-shop-item.is-equipped { border-color: rgba(255, 209, 102, .6); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .18); }
+  .online-shop-top { display: flex; align-items: center; gap: 12px; }
+  .online-shop-preview { width: 76px; height: 76px; flex: none; border-radius: 50%; border: 2px solid rgba(255, 209, 102, .55); background: #fff7e6; display: grid; place-items: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 0, 0, .22); }
+  .online-shop-preview.is-sticker { border-radius: 18px; }
+  .online-shop-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .online-shop-preview.is-sticker img { object-fit: contain; padding: 4px; }
+  .online-shop-meta { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .online-shop-type { color: var(--gold); font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .online-shop-name { margin: 0; font-size: 18px; line-height: 1.2; }
+  .online-shop-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(52, 211, 153, .35); background: rgba(52, 211, 153, .14); color: #6ee7b7; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  [data-theme="light"] .online-shop-tag { color: #0f766e; }
+  .online-shop-desc { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .online-shop-note { margin: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid rgba(255, 209, 102, .24); background: rgba(255, 209, 102, .08); color: #ffe49a; font-size: 11.5px; line-height: 1.45; }
+  [data-theme="light"] .online-shop-note { color: #8a5600; }
+  .online-shop-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+  .online-shop-price { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-size: 14px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .online-shop-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .online-shop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: 11px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .05); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .2s, border-color .2s, transform .12s; }
+  .online-shop-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .1); }
+  .online-shop-btn:active:not(:disabled) { transform: translateY(1px); }
+  .online-shop-btn:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .online-shop-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .online-shop-btn.buy { background: linear-gradient(135deg, #ffe49a, #ffb638); border-color: transparent; color: #231300; }
+  .online-shop-btn.equip { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .12); color: #a7f3d0; }
+  [data-theme="light"] .online-shop-btn.equip { color: #0f766e; }
+  .online-shop-btn.ghost { background: transparent; }
+  .online-shop-status { min-height: 20px; margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .online-shop-status.ok { color: var(--green); }
+  .online-shop-status.err { color: var(--danger); }
+  .online-shop-rules { margin-top: 16px; padding: 13px 15px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
+  .online-shop-rules h3 { margin: 0 0 7px; font-size: 13px; }
+  .online-shop-rules ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .online-shop-rules b { color: var(--gold); }
+  .online-inventory-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .online-inventory-title { margin: 0 0 4px; font-size: clamp(20px, 2.5vw, 26px); line-height: 1.2; }
+  .online-inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .online-inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
+  .online-inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); transition: border-color .2s, box-shadow .2s; }
+  [data-theme="light"] .online-inventory-item { background: #fff; }
+  .online-inventory-item.is-equipped { border-color: rgba(255, 209, 102, .58); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .18); }
+  .online-inventory-item.is-highlighted { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 209, 102, .55), 0 8px 22px rgba(0, 0, 0, .22); }
+  .online-inventory-preview { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 2px solid rgba(255, 209, 102, .55); background: #fff7e6; display: grid; place-items: center; overflow: hidden; }
+  .online-inventory-preview.is-sticker { border-radius: 13px; }
+  .online-inventory-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .online-inventory-preview.is-sticker img { object-fit: contain; padding: 3px; }
+  .online-inventory-info { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .online-inventory-type { color: var(--gold); font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; }
+  .online-inventory-name { font-size: 13px; font-weight: 900; line-height: 1.25; }
+  .online-inventory-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
+  .online-inventory-actions .online-shop-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
+  .online-inventory-empty { margin: 0; padding: 20px 14px; border-radius: 14px; border: 1.5px dashed var(--line-strong); color: var(--muted); text-align: center; font-size: 12.5px; line-height: 1.5; }
+  .online-inventory-empty b { display: block; color: var(--text); margin-bottom: 4px; font-size: 13.5px; }
+  @media (max-width: 560px) {
+    .lobby-tab { flex-basis: auto; padding: 9px 10px; font-size: 12px; }
+    .online-shop-grid { grid-template-columns: 1fr; }
+    .online-shop-head { flex-direction: column; }
+  }
+
   .panel {
     padding: 18px; border-radius: 20px; border: 1px solid var(--line);
     background: linear-gradient(180deg, rgba(17, 31, 58, .88), rgba(9, 18, 36, .9));
@@ -1267,7 +1341,7 @@
           <button class="btn-theme btn-notif" id="notificationsBtn" type="button" aria-label="Уведомления" title="Уведомления" aria-haspopup="true" aria-expanded="false">🔔<span class="notif-badge" id="notificationsBadge" hidden>0</span></button>
         </span>
         <span class="conn-pill" id="connStatus" data-mode="local" title="Общий чат и комнаты синхронизируются между вкладками браузера; для игры по сети нужен онлайн-сервер."><i aria-hidden="true"></i><span id="connStatusText">Локальный режим</span></span>
-        <a class="wallet-chip" id="walletChip" href="market.html" title="Маркет косметики"><span aria-hidden="true">🪙</span><span id="walletBalance">0</span></a>
+        <a class="wallet-chip" id="walletChip" href="#market" data-online-tab="market" title="Маркет и инвентарь"><span aria-hidden="true">🪙</span><span id="walletBalance">0</span></a>
         <a class="user-chip user-chip-link" id="userProfileLink" href="profile.html" title="Меню профиля" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu"><span class="user-avatar" id="userAvatar" aria-hidden="true">И</span><span class="user-name" id="userName">Игрок</span><span class="creator-badge is-icon" id="userCreatorBadge" hidden title="Создатель игры" aria-label="Создатель игры">👑</span><span class="user-chip-arrow" aria-hidden="true">›</span></a>
         <button class="btn-logout" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти</button>
       </div>
@@ -1276,7 +1350,8 @@
     <div class="user-menu" id="userMenu" role="menu" aria-label="Меню профиля" hidden>
       <a class="user-menu-item" id="userMenuProfile" role="menuitem" href="profile.html">👤 Профиль</a>
       <a class="user-menu-item" id="userMenuSettings" role="menuitem" href="settings.html">⚙️ Настройки</a>
-      <a class="user-menu-item" id="userMenuMarket" role="menuitem" href="market.html">🛍 Маркет</a>
+      <a class="user-menu-item" id="userMenuMarket" role="menuitem" href="#market" data-online-tab="market">🛍 Маркет</a>
+      <button class="user-menu-item" id="userMenuInventory" role="menuitem" type="button" data-online-tab="inventory">🎒 Инвентарь</button>
     </div>
     <div class="user-menu user-action-menu" id="userActionMenu" role="menu" aria-label="Действия с игроком" hidden>
       <button class="user-menu-item" id="userActionFriend" type="button" role="menuitem" data-user-action="friend">👥 Добавить в друзья</button>
@@ -1285,6 +1360,12 @@
     </div>
 
     <main class="lobby-main">
+      <div class="lobby-tabs" role="tablist" aria-label="Разделы онлайн-режима">
+        <button class="lobby-tab is-active" id="onlineTabLobby" type="button" role="tab" aria-selected="true" aria-controls="onlineTabPanelLobby" data-online-tab="lobby">🏠 Лобби</button>
+        <button class="lobby-tab" id="onlineTabMarket" type="button" role="tab" aria-selected="false" aria-controls="onlineTabPanelMarket" data-online-tab="market">🛍 Маркет</button>
+        <button class="lobby-tab" id="onlineTabInventory" type="button" role="tab" aria-selected="false" aria-controls="onlineTabPanelInventory" data-online-tab="inventory">🎒 Инвентарь</button>
+      </div>
+      <div class="online-tab-panel" id="onlineTabPanelLobby" role="tabpanel" aria-labelledby="onlineTabLobby">
       <div class="lobby-heading">
         <div>
           <p class="eyebrow">Онлайн-режим</p>
@@ -1335,6 +1416,41 @@
         </div>
         <div class="friends-list" id="friendsList"></div>
       </section>
+      </div>
+      <div class="online-tab-panel" id="onlineTabPanelMarket" role="tabpanel" aria-labelledby="onlineTabMarket" hidden>
+        <section class="panel online-shop-panel" aria-labelledby="onlineMarketTitle">
+          <div class="online-shop-head">
+            <div>
+              <h2 class="online-shop-title" id="onlineMarketTitle">🛍 Маркет косметики</h2>
+              <p class="online-shop-sub">Покупайте скины и стикеры для своего профиля. Вы вошли как <b id="onlineMarketNick">Игрок</b>.</p>
+            </div>
+            <div class="online-shop-wallet" aria-label="Баланс монет">🪙 <span id="onlineMarketBalance">0</span> монет</div>
+          </div>
+          <div class="online-shop-grid" id="onlineMarketGrid" aria-live="polite"></div>
+          <p class="online-shop-status" id="onlineMarketStatus" role="status" aria-live="polite"></p>
+          <div class="online-shop-rules">
+            <h3>Как получить монеты</h3>
+            <ul>
+              <li><b>Победа в онлайн-партии</b> — +25 🪙.</li>
+              <li><b>Вывод соперника из игры</b> — +10 🪙 за каждого соперника.</li>
+              <li><b>Открытие достижения</b> — монеты начисляются автоматически за каждое новое достижение.</li>
+              <li><b>Создатель игры</b> может использовать любые предметы маркета бесплатно для теста или купить их за монеты.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+      <div class="online-tab-panel" id="onlineTabPanelInventory" role="tabpanel" aria-labelledby="onlineTabInventory" hidden>
+        <section class="panel online-inventory-panel" aria-labelledby="onlineInventoryTitle">
+          <div class="online-inventory-head">
+            <div>
+              <h2 class="online-inventory-title" id="onlineInventoryTitle">🎒 Инвентарь игрока</h2>
+              <p class="online-inventory-sub" id="onlineInventorySummary">Купленные предметы будут появляться здесь.</p>
+            </div>
+          </div>
+          <div class="online-inventory-grid" id="onlineInventoryGrid" aria-live="polite" hidden></div>
+          <p class="online-inventory-empty" id="onlineInventoryEmpty"><b>Пока ничего не куплено</b>Выберите предмет в маркете выше — он появится здесь.</p>
+        </section>
+      </div>
     </main>
 
     <footer class="lobby-footer"><a href="index.html">← Вернуться на главную</a></footer>
@@ -1690,6 +1806,28 @@
   const HEARTBEAT_MS = 4000;
   const COLORS = ["#ff7b88", "#60a5fa", "#34d399", "#ffd166", "#c084fc", "#2dd4bf", "#f472b6", "#fb923c"];
   const CREATOR_NICK = "Егорыч";
+  const ONLINE_MARKET_ITEMS = [
+    {
+      id: "nepromokashka",
+      name: "Непромокашка",
+      type: "Скин игровой фишки",
+      desc: "Жёлтый непромокаемый герой в капюшоне. Надевается на вашу фишку в партии.",
+      price: 150,
+      image: "nepromokashka.png",
+      slot: "skin",
+      equippedKey: "equippedSkin"
+    },
+    {
+      id: "friendly_nicky",
+      name: "Дружелюбный Ники",
+      type: "Стикер профиля",
+      desc: "Дружелюбный оранжевый робот машет рукой, моргает и говорит «Hi». Закрепляется справа в вашем профиле.",
+      price: 120,
+      image: "friendly-nicky-animated.svg",
+      slot: "sticker",
+      equippedKey: "equippedSticker"
+    }
+  ];
 
   const els = {
     loginView: document.getElementById("loginView"),
@@ -1746,6 +1884,17 @@
     userMenuProfile: document.getElementById("userMenuProfile"),
     userMenuSettings: document.getElementById("userMenuSettings"),
     userMenuMarket: document.getElementById("userMenuMarket"),
+    userMenuInventory: document.getElementById("userMenuInventory"),
+    onlineTabPanelLobby: document.getElementById("onlineTabPanelLobby"),
+    onlineTabPanelMarket: document.getElementById("onlineTabPanelMarket"),
+    onlineTabPanelInventory: document.getElementById("onlineTabPanelInventory"),
+    onlineMarketNick: document.getElementById("onlineMarketNick"),
+    onlineMarketBalance: document.getElementById("onlineMarketBalance"),
+    onlineMarketGrid: document.getElementById("onlineMarketGrid"),
+    onlineMarketStatus: document.getElementById("onlineMarketStatus"),
+    onlineInventoryGrid: document.getElementById("onlineInventoryGrid"),
+    onlineInventorySummary: document.getElementById("onlineInventorySummary"),
+    onlineInventoryEmpty: document.getElementById("onlineInventoryEmpty"),
     userActionMenu: document.getElementById("userActionMenu"),
     userActionFriend: document.getElementById("userActionFriend"),
     userActionInvite: document.getElementById("userActionInvite"),
@@ -1819,6 +1968,8 @@
       renderFriends();
       renderNotifications();
       renderWallet();
+      renderOnlineMarket();
+      renderOnlineInventory();
     }
     if (e.key === MODERATION_KEY && me) {
       const banUntil = getActiveBanUntil(me.nick);
@@ -1833,6 +1984,7 @@
   applyTheme(loadTheme());
 
   let me = null;
+  let activeOnlineTab = "lobby";
   let state = createState();
   let heartbeatTimer = null;
   let pruneTimer = null;
@@ -3068,11 +3220,262 @@
   }
   function renderWallet() {
     if (!els.walletBalance) return;
-    if (!me) { els.walletBalance.textContent = "0"; return; }
+    if (!me) { els.walletBalance.textContent = "0"; if (els.onlineMarketBalance) els.onlineMarketBalance.textContent = "0"; return; }
     const accounts = loadAccounts();
     const acc = accounts[accountKey(me.nick)];
     const coins = Math.max(0, Math.floor(Number(acc && acc.coins) || 0));
     els.walletBalance.textContent = String(coins);
+    if (els.onlineMarketBalance) els.onlineMarketBalance.textContent = String(coins);
+  }
+  function onlineAccountState() {
+    const accounts = loadAccounts();
+    const key = me ? accountKey(me.nick) : "";
+    const acc = key && accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
+    return { accounts: accounts, key: key, acc: acc };
+  }
+  function onlineOwnedIds(acc) {
+    return acc && Array.isArray(acc.ownedItems) ? acc.ownedItems.filter(function (id) { return typeof id === "string"; }) : [];
+  }
+  function setOnlineMarketStatus(message, kind) {
+    if (!els.onlineMarketStatus) return;
+    els.onlineMarketStatus.textContent = message || "";
+    els.onlineMarketStatus.className = "online-shop-status" + (kind ? " " + kind : "");
+  }
+  function makeOnlineShopButton(label, className, action, itemId, disabled, title) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "online-shop-btn " + className;
+    btn.textContent = label;
+    btn.dataset.onlineMarketAction = action;
+    btn.dataset.itemId = itemId;
+    btn.disabled = !!disabled;
+    if (title) btn.title = title;
+    return btn;
+  }
+  function setOnlineTab(tab) {
+    const next = tab === "market" || tab === "inventory" ? tab : "lobby";
+    activeOnlineTab = next;
+    if (els.onlineTabPanelLobby) els.onlineTabPanelLobby.hidden = next !== "lobby";
+    if (els.onlineTabPanelMarket) els.onlineTabPanelMarket.hidden = next !== "market";
+    if (els.onlineTabPanelInventory) els.onlineTabPanelInventory.hidden = next !== "inventory";
+    Array.from(document.querySelectorAll(".lobby-tab[data-online-tab]")).forEach(function (btn) {
+      const on = btn.dataset.onlineTab === next;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    closeUserMenu();
+    if (next === "market") renderOnlineMarket();
+    else if (next === "inventory") renderOnlineInventory();
+  }
+  function renderOnlineMarket() {
+    if (!els.onlineMarketGrid) return;
+    els.onlineMarketGrid.innerHTML = "";
+    const st = onlineAccountState();
+    const acc = st.acc;
+    const coins = Math.max(0, Math.floor(Number(acc && acc.coins) || 0));
+    const creator = !!(me && isGameCreator(me.nick));
+    if (els.onlineMarketNick) els.onlineMarketNick.textContent = me ? me.nick : "Игрок";
+    if (els.onlineMarketBalance) els.onlineMarketBalance.textContent = String(coins);
+    const owned = onlineOwnedIds(acc);
+    ONLINE_MARKET_ITEMS.forEach(function (item) {
+      const equippedKey = item.equippedKey || "equippedSkin";
+      const equippedId = acc && typeof acc[equippedKey] === "string" ? acc[equippedKey] : "";
+      const ownedItem = owned.indexOf(item.id) !== -1;
+      const equipped = equippedId === item.id;
+      const card = document.createElement("article");
+      card.className = "online-shop-item" + (equipped ? " is-equipped" : "");
+
+      const top = document.createElement("div");
+      top.className = "online-shop-top";
+      const preview = document.createElement("div");
+      preview.className = "online-shop-preview" + (item.slot === "sticker" ? " is-sticker" : "");
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      preview.appendChild(img);
+      const meta = document.createElement("div");
+      meta.className = "online-shop-meta";
+      const type = document.createElement("span");
+      type.className = "online-shop-type";
+      type.textContent = item.type;
+      const name = document.createElement("h3");
+      name.className = "online-shop-name";
+      name.textContent = item.name;
+      meta.appendChild(type);
+      meta.appendChild(name);
+      if (ownedItem) {
+        const tag = document.createElement("span");
+        tag.className = "online-shop-tag";
+        tag.textContent = "Куплено";
+        meta.appendChild(tag);
+      }
+      if (equipped) {
+        const tag = document.createElement("span");
+        tag.className = "online-shop-tag";
+        tag.textContent = item.slot === "sticker" ? "Прикреплено" : "Надето";
+        meta.appendChild(tag);
+      }
+      top.appendChild(preview);
+      top.appendChild(meta);
+      card.appendChild(top);
+
+      const desc = document.createElement("p");
+      desc.className = "online-shop-desc";
+      desc.textContent = item.desc;
+      card.appendChild(desc);
+
+      if (creator && !ownedItem) {
+        const note = document.createElement("p");
+        note.className = "online-shop-note";
+        note.textContent = "Вы создатель игры: этот предмет можно использовать бесплатно для теста или купить за монеты.";
+        card.appendChild(note);
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "online-shop-footer";
+      const price = document.createElement("span");
+      price.className = "online-shop-price";
+      price.textContent = item.price + " 🪙";
+      price.title = "Цена предмета";
+      footer.appendChild(price);
+
+      const actions = document.createElement("div");
+      actions.className = "online-shop-actions";
+      if (ownedItem) {
+        actions.appendChild(makeOnlineShopButton("В инвентаре", "ghost", "locate", item.id, false));
+      } else if (equipped) {
+        actions.appendChild(makeOnlineShopButton("Снять", "ghost", "unequip", item.id, false));
+        actions.appendChild(makeOnlineShopButton("Купить за " + item.price + " 🪙", "buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
+      } else {
+        actions.appendChild(makeOnlineShopButton("Купить за " + item.price + " 🪙", "buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
+        if (creator) actions.appendChild(makeOnlineShopButton("Использовать бесплатно", "equip", "equip", item.id, false));
+      }
+      footer.appendChild(actions);
+      card.appendChild(footer);
+      els.onlineMarketGrid.appendChild(card);
+    });
+  }
+  function renderOnlineInventory() {
+    if (!els.onlineInventoryGrid) return;
+    els.onlineInventoryGrid.innerHTML = "";
+    const st = onlineAccountState();
+    const owned = onlineOwnedIds(st.acc);
+    const items = ONLINE_MARKET_ITEMS.filter(function (item) { return owned.indexOf(item.id) !== -1; });
+    if (els.onlineInventorySummary) {
+      els.onlineInventorySummary.textContent = items.length ? "Куплено предметов: " + items.length : "Купленные предметы будут появляться здесь.";
+    }
+    if (els.onlineInventoryEmpty) els.onlineInventoryEmpty.hidden = items.length > 0;
+    els.onlineInventoryGrid.hidden = items.length === 0;
+    items.forEach(function (item) {
+      const equippedKey = item.equippedKey || "equippedSkin";
+      const equipped = !!(st.acc && st.acc[equippedKey] === item.id);
+      const card = document.createElement("article");
+      card.className = "online-inventory-item" + (equipped ? " is-equipped" : "");
+      card.id = "online-inventory-item-" + item.id;
+
+      const preview = document.createElement("div");
+      preview.className = "online-inventory-preview" + (item.slot === "sticker" ? " is-sticker" : "");
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      preview.appendChild(img);
+
+      const info = document.createElement("div");
+      info.className = "online-inventory-info";
+      const type = document.createElement("span");
+      type.className = "online-inventory-type";
+      type.textContent = item.type;
+      const name = document.createElement("span");
+      name.className = "online-inventory-name";
+      name.textContent = item.name;
+      info.appendChild(type);
+      info.appendChild(name);
+      if (equipped) {
+        const tag = document.createElement("span");
+        tag.className = "online-shop-tag";
+        tag.textContent = item.slot === "sticker" ? "Прикреплено" : "Надето";
+        info.appendChild(tag);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "online-inventory-actions";
+      if (equipped) {
+        actions.appendChild(makeOnlineShopButton("Снять", "ghost", "unequip", item.id, false));
+      } else {
+        actions.appendChild(makeOnlineShopButton(item.slot === "sticker" ? "Прикрепить" : "Надеть", "equip", "equip", item.id, false));
+      }
+
+      card.appendChild(preview);
+      card.appendChild(info);
+      card.appendChild(actions);
+      els.onlineInventoryGrid.appendChild(card);
+    });
+  }
+  function handleOnlineMarketAction(action, itemId) {
+    if (!me) return;
+    const item = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === itemId; })[0];
+    if (!item) return;
+    if (action === "locate") {
+      setOnlineTab("inventory");
+      const target = document.getElementById("online-inventory-item-" + itemId);
+      if (target) {
+        if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.remove("is-highlighted");
+        void target.offsetWidth;
+        target.classList.add("is-highlighted");
+        setTimeout(function () { target.classList.remove("is-highlighted"); }, 1400);
+      }
+      return;
+    }
+    const st = onlineAccountState();
+    if (!st.acc) {
+      setOnlineMarketStatus("Аккаунт не найден. Войдите в лобби ещё раз.", "err");
+      return;
+    }
+    const acc = st.acc;
+    const coins = Math.max(0, Math.floor(Number(acc.coins) || 0));
+    const creator = isGameCreator(me.nick);
+    const owned = onlineOwnedIds(acc);
+    const equippedKey = item.equippedKey || "equippedSkin";
+    if (action === "buy") {
+      if (owned.indexOf(item.id) !== -1) {
+        setOnlineMarketStatus("Этот предмет уже куплен.", "ok");
+        return;
+      }
+      if (coins < item.price) {
+        setOnlineMarketStatus("Недостаточно монет: нужно ещё " + (item.price - coins) + " 🪙.", "err");
+        return;
+      }
+      acc.coins = coins - item.price;
+      acc.ownedItems = owned.concat(item.id);
+      acc[equippedKey] = item.id;
+      st.accounts[st.key] = acc;
+      saveAccounts(st.accounts);
+      renderWallet();
+      renderOnlineMarket();
+      renderOnlineInventory();
+      setOnlineMarketStatus(item.slot === "sticker" ? "«" + item.name + "» куплен и прикреплён в профиле." : "«" + item.name + "» куплен и надет.", "ok");
+    } else if (action === "equip") {
+      if (!creator && owned.indexOf(item.id) === -1) {
+        setOnlineMarketStatus("Сначала купите предмет.", "err");
+        return;
+      }
+      acc[equippedKey] = item.id;
+      st.accounts[st.key] = acc;
+      saveAccounts(st.accounts);
+      renderWallet();
+      renderOnlineMarket();
+      renderOnlineInventory();
+      setOnlineMarketStatus(item.slot === "sticker" ? "«" + item.name + "» прикреплён в профиле." : "«" + item.name + "» надет.", "ok");
+    } else if (action === "unequip") {
+      delete acc[equippedKey];
+      st.accounts[st.key] = acc;
+      saveAccounts(st.accounts);
+      renderWallet();
+      renderOnlineMarket();
+      renderOnlineInventory();
+      setOnlineMarketStatus(item.slot === "sticker" ? "«" + item.name + "» снят с профиля." : "«" + item.name + "» снят.", "ok");
+    }
   }
 
   function renderOnlineCount() {
@@ -3950,6 +4353,8 @@
     els.loginView.hidden = true;
     els.lobbyView.hidden = false;
     renderUser();
+    const entryTab = (window.location.hash || "").replace("#", "");
+    setOnlineTab(entryTab === "market" || entryTab === "inventory" ? entryTab : "lobby");
     loadState();
     renderChat();
     renderRooms();
@@ -4293,9 +4698,26 @@
       toggleUserMenu();
     });
   }
-  [els.userMenuProfile, els.userMenuSettings, els.userMenuMarket].forEach(function (link) {
+  [els.userMenuProfile, els.userMenuSettings, els.userMenuMarket, els.userMenuInventory].forEach(function (link) {
     if (link) link.addEventListener("click", closeUserMenu);
   });
+  Array.from(document.querySelectorAll("[data-online-tab]")).forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      if (!me) return;
+      e.preventDefault();
+      setOnlineTab(btn.dataset.onlineTab);
+    });
+  });
+  function bindOnlineMarketClicks(root) {
+    if (!root) return;
+    root.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("button[data-online-market-action]") : null;
+      if (!btn || btn.disabled) return;
+      handleOnlineMarketAction(btn.dataset.onlineMarketAction, btn.dataset.itemId);
+    });
+  }
+  bindOnlineMarketClicks(els.onlineMarketGrid);
+  bindOnlineMarketClicks(els.onlineInventoryGrid);
   document.addEventListener("click", function (e) {
     if (els.userMenu && !els.userMenu.hidden) {
       if (!els.userMenu.contains(e.target) && !(els.userProfileLink && els.userProfileLink.contains(e.target))) closeUserMenu();
