@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админ-панель — Кубики и коварство</title>
+<meta name="description" content="Админ-панель игры «Кубики и коварство»: управление общим чатом и участниками онлайн-режима.">
+<style>
+  :root {
+    --bg: #070d1a;
+    --surface: rgba(16, 29, 55, .86);
+    --surface-2: rgba(24, 41, 74, .8);
+    --line: rgba(132, 168, 255, .16);
+    --line-strong: rgba(132, 168, 255, .28);
+    --text: #eef3ff;
+    --muted: #95a8cc;
+    --dim: #758aae;
+    --gold: #ffd166;
+    --gold-deep: #a65a12;
+    --violet: #8b5cf6;
+    --green: #34d399;
+    --danger: #ff7b88;
+    --font: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--font);
+    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  .bg-orbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg-orbs::before {
+    content: ""; position: absolute; inset: -20%;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(139, 92, 246, .22), transparent 46%),
+      radial-gradient(circle at 84% 18%, rgba(255, 209, 102, .14), transparent 44%),
+      radial-gradient(circle at 50% 100%, rgba(52, 211, 153, .10), transparent 52%);
+  }
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar {
+    width: min(100% - 32px, 1120px); margin: 0 auto; padding: 20px 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+    font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  }
+  .brand-die { font-size: 20px; line-height: 1; color: #ffd166; filter: drop-shadow(0 3px 8px rgba(255, 209, 102, .35)); }
+  .brand-name {
+    display: inline-flex; align-items: center; gap: .2em; color: #c4b5fd;
+    background: linear-gradient(135deg, #ffe49a 0%, #ffb638 42%, #a78bfa 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand-mine { -webkit-text-fill-color: initial; color: #ff7b88; font-size: .92em; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .back-link {
+    color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 700;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.03); transition: color .2s, border-color .2s, background .2s;
+  }
+  .back-link:hover { color: #fff; border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+  .btn-theme {
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text);
+    font-size: 15px; display: grid; place-items: center; transition: background .2s, border-color .2s;
+  }
+  .btn-theme:hover { background: rgba(255,255,255,.1); border-color: var(--line-strong); }
+  .btn-theme:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+
+  [data-theme="light"] {
+    --bg: #f4f8ff;
+    --surface: #ffffff;
+    --surface-2: #eef3fb;
+    --line: rgba(16, 32, 58, .14);
+    --line-strong: rgba(16, 32, 58, .24);
+    --text: #10203a;
+    --muted: #526581;
+    --dim: #6b7d96;
+    --gold: #b87400;
+    --gold-deep: #8a5600;
+    --green: #0f8f82;
+    --danger: #c2283a;
+  }
+  [data-theme="space"] {
+    --bg: #05070f;
+    --surface: rgba(10, 16, 34, .92);
+    --surface-2: rgba(14, 24, 48, .86);
+    --line: rgba(124, 158, 255, .18);
+    --line-strong: rgba(124, 158, 255, .34);
+    --text: #e8ecff;
+    --muted: #9aa8d0;
+    --dim: #7f8db8;
+    --gold: #ffd76e;
+    --green: #46e0c0;
+    --danger: #ff6b8a;
+  }
+  [data-theme="retrospace"] {
+    --bg: #0a0620;
+    --surface: rgba(24, 12, 58, .88);
+    --surface-2: rgba(38, 20, 86, .8);
+    --line: rgba(160, 120, 255, .2);
+    --line-strong: rgba(160, 120, 255, .38);
+    --text: #f4e9ff;
+    --muted: #b9a4de;
+    --dim: #9a86c4;
+    --gold: #ffe066;
+    --green: #00e5ff;
+    --danger: #ff5fa2;
+  }
+  [data-theme="newyear"] {
+    --bg: #071712;
+    --surface: rgba(11, 36, 27, .9);
+    --surface-2: rgba(15, 48, 36, .82);
+    --line: rgba(255, 215, 110, .18);
+    --line-strong: rgba(255, 215, 110, .32);
+    --text: #f5f0e6;
+    --muted: #9ab3a5;
+    --dim: #7b9587;
+    --gold: #ffd76e;
+    --green: #56e39f;
+    --danger: #ff8a8a;
+  }
+  [data-theme="fallout"] {
+    --bg: #060a06;
+    --surface: rgba(10, 26, 12, .94);
+    --surface-2: rgba(15, 36, 17, .86);
+    --line: rgba(126, 255, 126, .16);
+    --line-strong: rgba(126, 255, 126, .3);
+    --text: #d8ffd0;
+    --muted: #8fc98a;
+    --dim: #6faa6b;
+    --gold: #bfff00;
+    --green: #7dff7d;
+    --danger: #ff7b88;
+  }
+
+  .admin-main { flex: 1; display: flex; justify-content: center; padding: 26px 18px 64px; }
+  .admin-card, .denied-card {
+    position: relative; width: 100%; overflow: hidden; border-radius: 24px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .admin-card { max-width: 920px; padding: 24px; border-color: rgba(255, 209, 102, .38); }
+  .denied-card { max-width: 560px; padding: 32px 30px 26px; }
+  .admin-card::before, .denied-card::before {
+    content: ""; position: absolute; inset: -120px -80px auto auto; width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(255, 209, 102, .16), transparent 68%); pointer-events: none;
+  }
+  .admin-card > *, .denied-card > * { position: relative; }
+  [data-theme="light"] .admin-card, [data-theme="light"] .denied-card {
+    box-shadow: 0 20px 60px rgba(16, 32, 58, .12);
+  }
+  [data-theme="light"] .back-link { background: rgba(16, 32, 58, .04); }
+  [data-theme="light"] .back-link:hover { color: var(--text); background: rgba(16, 32, 58, .08); }
+  [data-theme="light"] .btn-theme { background: rgba(16, 32, 58, .05); }
+  [data-theme="light"] .btn-theme:hover { background: rgba(16, 32, 58, .1); }
+
+  .profile-badge {
+    display: inline-flex; align-items: center; gap: 7px; margin-bottom: 14px;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 209, 102, .28); background: rgba(255, 209, 102, .10);
+    color: #ffe49a; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+  }
+  [data-theme="light"] .profile-badge { color: #7a4f00; border-color: rgba(184, 116, 0, .35); background: rgba(255, 193, 7, .16); }
+  .denied-title { margin: 0 0 10px; font-size: clamp(22px, 3.4vw, 28px); line-height: 1.15; letter-spacing: -.02em; }
+  .denied-text { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+  .denied-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 16px; border-radius: 13px; cursor: pointer; text-decoration: none;
+    font-size: 13px; font-weight: 800; border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .05); color: var(--text);
+    transition: background .2s, border-color .2s, transform .12s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .1); border-color: var(--line-strong); }
+  [data-theme="light"] .btn { background: rgba(16, 32, 58, .04); }
+  [data-theme="light"] .btn:hover { background: rgba(16, 32, 58, .09); }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffe49a, #ffb638); border-color: transparent; color: #231300;
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #fff0b8, #ffc45c); }
+
+  .admin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .admin-title { margin: 0 0 4px; font-size: 20px; font-weight: 900; color: var(--gold); letter-spacing: -.01em; }
+  .admin-sub { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .admin-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .admin-section h2, .admin-section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--text); }
+  .admin-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .admin-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .admin-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+  .admin-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .admin-row-name { font-size: 13px; font-weight: 800; color: var(--text); overflow-wrap: anywhere; }
+  .admin-row-meta { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .admin-status { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  .admin-status.is-warn { color: var(--danger); }
+  .admin-status.is-mute { color: var(--gold); }
+  .admin-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .admin-select {
+    height: 32px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--text); font-family: inherit; font-size: 11.5px; font-weight: 600; padding: 0 6px;
+  }
+  .admin-btn {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .05); color: var(--text); font-family: inherit;
+    font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  [data-theme="light"] .admin-btn, [data-theme="light"] .admin-select { background: rgba(16, 32, 58, .04); }
+  [data-theme="light"] .admin-btn:hover { background: rgba(16, 32, 58, .09); }
+  .admin-btn:hover { background: rgba(255, 255, 255, .1); }
+  .admin-btn.mute { color: var(--gold); border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .12); }
+  .admin-btn.ban { color: var(--danger); border-color: rgba(255, 123, 136, .4); background: rgba(255, 123, 136, .1); }
+  .admin-btn.clear-restriction { color: var(--green); border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .1); }
+  .admin-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .admin-msg { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+  .admin-msg-body { flex: 1; min-width: 0; }
+  .admin-msg-meta { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; line-height: 1.35; }
+  .admin-msg-text { font-size: 12px; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
+  .admin-empty { padding: 10px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 560px) {
+    .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
+    .admin-card { padding: 18px 14px; border-radius: 20px; }
+    .denied-card { padding: 26px 20px 22px; border-radius: 20px; }
+    .admin-list { max-height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"></div>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Кубики и коварство — на главную">
+      <span class="brand-die" aria-hidden="true">🎲</span>
+      <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+      <a class="back-link" href="profile.html">← В профиль</a>
+      <a class="back-link" href="online.html">В лобби</a>
+      <a class="back-link" href="index.html">На главную</a>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section class="denied-card" id="adminDenied" hidden aria-labelledby="deniedTitle">
+      <div class="profile-badge">🛡️ Админ-панель</div>
+      <h1 class="denied-title" id="deniedTitle">Только для создателя игры</h1>
+      <p class="denied-text" id="deniedText">Админ-панель доступна только создателю игры — аккаунту «Егорыч».</p>
+      <div class="denied-actions">
+        <a class="btn btn-primary" href="online.html">В онлайн-лобби <span aria-hidden="true">→</span></a>
+        <a class="btn" href="profile.html">В профиль</a>
+      </div>
+    </section>
+
+    <section class="admin-card" id="adminApp" hidden aria-labelledby="adminTitle">
+      <div class="admin-head">
+        <div>
+          <h1 class="admin-title" id="adminTitle">🛡️ Админ-панель</h1>
+          <p class="admin-sub">Управление общим чатом и участниками онлайн-режима. Доступно только создателю игры.</p>
+        </div>
+        <button class="admin-btn" id="adminRefreshBtn" type="button" data-admin-action="refresh">🔄 Обновить</button>
+      </div>
+      <div class="admin-section">
+        <h2>Общий чат</h2>
+        <div class="admin-actions">
+          <button class="admin-btn ban" id="adminClearChatBtn" type="button" data-admin-action="clear-chat">🧹 Очистить общий чат</button>
+          <span class="admin-status" id="adminChatSummary"></span>
+        </div>
+        <div class="admin-list" id="adminMessagesList" style="margin-top:10px;"></div>
+      </div>
+      <div class="admin-section">
+        <h2>Зарегистрированные игроки</h2>
+        <div class="admin-list" id="adminUsersList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const SESSION_KEY = "kubiki_online_v2_session";
+  const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const CREATOR_NICK = "Егорыч";
+  const CHAT_STATE_KEY = "kubiki_online_v2_state";
+  const EVENT_KEY = "kubiki_online_v2_event";
+  const MODERATION_KEY = "kubiki_online_v2_moderation";
+  const ADMIN_DURATIONS = [
+    { value: 5 * 60 * 1000, label: "5 минут" },
+    { value: 15 * 60 * 1000, label: "15 минут" },
+    { value: 30 * 60 * 1000, label: "30 минут" },
+    { value: 60 * 60 * 1000, label: "1 час" },
+    { value: 6 * 60 * 60 * 1000, label: "6 часов" },
+    { value: 24 * 60 * 60 * 1000, label: "1 день" },
+    { value: 3 * 24 * 60 * 60 * 1000, label: "3 дня" },
+    { value: 7 * 24 * 60 * 60 * 1000, label: "7 дней" },
+    { value: 30 * 24 * 60 * 60 * 1000, label: "30 дней" }
+  ];
+
+  const THEME_KEY = "perimeter-race-theme";
+  const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
+  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
+  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
+
+  const els = {
+    adminDenied: document.getElementById("adminDenied"),
+    deniedText: document.getElementById("deniedText"),
+    adminApp: document.getElementById("adminApp"),
+    adminRefreshBtn: document.getElementById("adminRefreshBtn"),
+    adminClearChatBtn: document.getElementById("adminClearChatBtn"),
+    adminChatSummary: document.getElementById("adminChatSummary"),
+    adminMessagesList: document.getElementById("adminMessagesList"),
+    adminUsersList: document.getElementById("adminUsersList")
+  };
+
+  /* ==================== Тема ==================== */
+  function paintThemeButtons() {
+    const cur = document.documentElement.dataset.theme || "dark";
+    Array.from(document.querySelectorAll("[data-theme-toggle]")).forEach(function (btn) {
+      btn.textContent = THEME_ICONS[cur] || "☀️";
+      btn.title = THEME_TITLES[cur] || "Тема";
+    });
+  }
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = THEME_ORDER.indexOf(theme) >= 0 ? theme : "dark";
+    paintThemeButtons();
+  }
+  function applyStoredTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+    applyTheme(saved || "dark");
+  }
+  (function initTheme() {
+    applyStoredTheme();
+    const buttons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const cur = document.documentElement.dataset.theme || "dark";
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+        paintThemeButtons();
+      });
+    });
+  })();
+
+  /* ==================== Данные ==================== */
+  function accountKey(nick) {
+    return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function isGameCreator(nick) {
+    return accountKey(nick) === accountKey(CREATOR_NICK);
+  }
+  function readJson(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function loadSession() {
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (err) {}
+    if (!raw) { try { raw = sessionStorage.getItem(SESSION_KEY); } catch (err) {} }
+    if (!raw) return null;
+    try {
+      const data = JSON.parse(raw);
+      return data && typeof data.nick === "string" && data.nick.trim() ? data : null;
+    } catch (err) { return null; }
+  }
+  function getSessionNick() {
+    const session = loadSession();
+    return session && session.nick ? session.nick.trim() : "";
+  }
+  function isAdminSession() {
+    return isGameCreator(getSessionNick());
+  }
+  function formatDateTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    try {
+      return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) + " в " +
+        d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    } catch (err) { return d.toLocaleString(); }
+  }
+  function plural(n, one, few, many) {
+    const mod10 = n % 10, mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+    return many;
+  }
+
+  /* ==================== Админ-панель ==================== */
+  function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function loadModerationDb() {
+    try {
+      const raw = localStorage.getItem(MODERATION_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveModerationDb(db) {
+    try { localStorage.setItem(MODERATION_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function loadChatStateRaw() {
+    try {
+      const raw = localStorage.getItem(CHAT_STATE_KEY);
+      const data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === "object" && data.v === 2 ? data : null;
+    } catch (err) { return null; }
+  }
+  function emitAdminEvent(kind, extra) {
+    const ev = { v: 2, id: "admin-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), kind: kind, ts: Date.now() };
+    if (extra) Object.keys(extra).forEach(function (k) { ev[k] = extra[k]; });
+    try { localStorage.setItem(EVENT_KEY, JSON.stringify(ev)); } catch (err) {}
+  }
+  function formatDurationLeft(until) {
+    const ms = Number(until) - Date.now();
+    if (!isFinite(ms) || ms <= 0) return "0 минут";
+    const totalMin = Math.ceil(ms / 60000);
+    if (totalMin < 60) return totalMin + " " + plural(totalMin, "минута", "минуты", "минут");
+    const totalHours = Math.floor(totalMin / 60);
+    if (totalHours < 24) {
+      const mins = totalMin % 60;
+      return totalHours + " " + plural(totalHours, "час", "часа", "часов") +
+        (mins ? " " + mins + " " + plural(mins, "минута", "минуты", "минут") : "");
+    }
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    return days + " " + plural(days, "день", "дня", "дней") +
+      (hours ? " " + hours + " " + plural(hours, "час", "часа", "часов") : "");
+  }
+  function renderAdminUsers() {
+    if (!els.adminUsersList) return;
+    els.adminUsersList.innerHTML = "";
+    const accounts = readJson(ACCOUNTS_KEY);
+    const modDb = loadModerationDb();
+    const keys = Object.keys(accounts);
+    if (!keys.length) {
+      els.adminUsersList.appendChild(createEl("div", "admin-empty", "Зарегистрированных игроков пока нет."));
+      return;
+    }
+    const creatorKey = accountKey(CREATOR_NICK);
+    const now = Date.now();
+    keys.sort(function (a, b) {
+      const ta = Number(accounts[a] && accounts[a].createdAt) || 0;
+      const tb = Number(accounts[b] && accounts[b].createdAt) || 0;
+      return tb - ta;
+    });
+    keys.forEach(function (key) {
+      const acc = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : {};
+      const nick = acc.nick || key;
+      const row = createEl("div", "admin-row");
+      const head = createEl("div", "admin-row-head");
+      const info = createEl("div");
+      info.appendChild(createEl("div", "admin-row-name", (isGameCreator(nick) ? "👑 " : "") + nick));
+      info.appendChild(createEl("div", "admin-row-meta", acc.createdAt ? "Зарегистрирован: " + formatDateTime(acc.createdAt) : "Дата регистрации неизвестна"));
+      head.appendChild(info);
+      const mod = modDb[key] && typeof modDb[key] === "object" ? modDb[key] : {};
+      const banUntil = Number(mod.bannedUntil) > now ? Number(mod.bannedUntil) : 0;
+      const muteUntil = Number(mod.mutedUntil) > now ? Number(mod.mutedUntil) : 0;
+      let statusText = "Без ограничений";
+      let statusClass = "admin-status";
+      if (banUntil) {
+        statusText = "🚫 Бан до " + formatDateTime(banUntil) + " (осталось " + formatDurationLeft(banUntil) + ")";
+        statusClass += " is-warn";
+      } else if (muteUntil) {
+        statusText = "🔇 Мут до " + formatDateTime(muteUntil) + " (осталось " + formatDurationLeft(muteUntil) + ")";
+        statusClass += " is-mute";
+      }
+      head.appendChild(createEl("div", statusClass, statusText));
+      row.appendChild(head);
+
+      const actions = createEl("div", "admin-row-actions");
+      if (key === creatorKey || isGameCreator(nick)) {
+        actions.appendChild(createEl("span", "admin-row-meta", "Создатель игры — ограничения недоступны"));
+      } else {
+        const sel = createEl("select", "admin-select");
+        sel.dataset.adminDuration = key;
+        sel.setAttribute("aria-label", "Длительность ограничения для " + nick);
+        ADMIN_DURATIONS.forEach(function (opt, idx) {
+          const o = createEl("option", "", opt.label);
+          o.value = String(opt.value);
+          if (idx === 3) o.selected = true;
+          sel.appendChild(o);
+        });
+        actions.appendChild(sel);
+        const muteBtn = createEl("button", "admin-btn mute", "🔇 Мут");
+        muteBtn.type = "button";
+        muteBtn.dataset.adminAction = "mute";
+        muteBtn.dataset.adminUser = key;
+        actions.appendChild(muteBtn);
+        const banBtn = createEl("button", "admin-btn ban", "🚫 Бан");
+        banBtn.type = "button";
+        banBtn.dataset.adminAction = "ban";
+        banBtn.dataset.adminUser = key;
+        actions.appendChild(banBtn);
+        if (banUntil || muteUntil) {
+          const liftBtn = createEl("button", "admin-btn clear-restriction", "✅ Снять");
+          liftBtn.type = "button";
+          liftBtn.dataset.adminAction = "lift";
+          liftBtn.dataset.adminUser = key;
+          actions.appendChild(liftBtn);
+        }
+      }
+      row.appendChild(actions);
+      els.adminUsersList.appendChild(row);
+    });
+  }
+  function renderAdminMessages() {
+    if (!els.adminMessagesList) return;
+    els.adminMessagesList.innerHTML = "";
+    const st = loadChatStateRaw();
+    const messages = st && Array.isArray(st.messages)
+      ? st.messages.filter(function (m) { return m && typeof m === "object" && m.id && typeof m.text === "string"; })
+      : [];
+    if (els.adminChatSummary) els.adminChatSummary.textContent = "Сообщений в чате: " + messages.length;
+    if (!messages.length) {
+      els.adminMessagesList.appendChild(createEl("div", "admin-empty", "В общем чате нет сообщений."));
+      return;
+    }
+    messages.slice().sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); }).forEach(function (m) {
+      const row = createEl("div", "admin-msg");
+      const body = createEl("div", "admin-msg-body");
+      const nick = String(m.nick || "Игрок");
+      body.appendChild(createEl("div", "admin-msg-meta", nick + " · " + formatDateTime(m.ts)));
+      body.appendChild(createEl("div", "admin-msg-text", m.text));
+      const del = createEl("button", "admin-btn ban", "🗑 Удалить");
+      del.type = "button";
+      del.dataset.adminAction = "delete-message";
+      del.dataset.messageId = m.id;
+      del.title = "Удалить сообщение " + nick;
+      row.appendChild(body);
+      row.appendChild(del);
+      els.adminMessagesList.appendChild(row);
+    });
+  }
+  function renderAdminPage() {
+    const nick = getSessionNick();
+    const allowed = !!nick && isGameCreator(nick);
+    if (els.adminDenied) {
+      els.adminDenied.hidden = allowed;
+      if (!allowed && els.deniedText) {
+        els.deniedText.textContent = nick
+          ? "Админ-панель доступна только создателю игры — аккаунту «Егорыч». Вы вошли как «" + nick + "»."
+          : "Админ-панель доступна только создателю игры — аккаунту «Егорыч». Войдите в онлайн-режим под этим аккаунтом.";
+      }
+    }
+    if (els.adminApp) els.adminApp.hidden = !allowed;
+    if (!allowed) return;
+    renderAdminUsers();
+    renderAdminMessages();
+  }
+  function adminClearChat() {
+    if (!isAdminSession()) return;
+    if (!window.confirm("Очистить все сообщения общего чата?")) return;
+    const st = loadChatStateRaw() || { v: 2, savedAt: Date.now(), messages: [], rooms: [] };
+    st.v = 2;
+    st.savedAt = Date.now();
+    st.messages = [];
+    if (!Array.isArray(st.rooms)) st.rooms = [];
+    try { localStorage.setItem(CHAT_STATE_KEY, JSON.stringify(st)); } catch (err) {}
+    emitAdminEvent("admin_chat_clear");
+    renderAdminPage();
+  }
+  function adminDeleteMessage(msgId) {
+    if (!isAdminSession() || !msgId) return;
+    const st = loadChatStateRaw();
+    if (!st || !Array.isArray(st.messages)) return;
+    st.messages = st.messages.filter(function (m) { return m && m.id !== msgId; });
+    st.savedAt = Date.now();
+    try { localStorage.setItem(CHAT_STATE_KEY, JSON.stringify(st)); } catch (err) {}
+    emitAdminEvent("admin_chat_delete", { messageId: msgId });
+    renderAdminPage();
+  }
+  function adminSetRestriction(userKey, field, durationMs) {
+    if (!isAdminSession() || !userKey) return;
+    const db = loadModerationDb();
+    const entry = db[userKey] && typeof db[userKey] === "object" ? db[userKey] : {};
+    entry[field] = Date.now() + durationMs;
+    entry.updatedAt = Date.now();
+    db[userKey] = entry;
+    saveModerationDb(db);
+    renderAdminPage();
+  }
+  function adminLiftRestriction(userKey) {
+    if (!isAdminSession() || !userKey) return;
+    const db = loadModerationDb();
+    if (db[userKey]) {
+      delete db[userKey];
+      saveModerationDb(db);
+    }
+    renderAdminPage();
+  }
+
+  if (els.adminApp) {
+    els.adminApp.addEventListener("click", function (e) {
+      if (!isAdminSession()) return;
+      const btn = e.target.closest ? e.target.closest("[data-admin-action]") : null;
+      if (!btn) return;
+      const action = btn.dataset.adminAction;
+      if (action === "refresh") { renderAdminPage(); return; }
+      if (action === "clear-chat") { adminClearChat(); return; }
+      if (action === "delete-message") { adminDeleteMessage(btn.dataset.messageId); return; }
+      const key = btn.dataset.adminUser;
+      if (!key) return;
+      if (action === "lift") { adminLiftRestriction(key); return; }
+      if (action === "mute" || action === "ban") {
+        const selects = Array.from(els.adminApp.querySelectorAll("[data-admin-duration]"));
+        const sel = selects.find(function (s) { return s.dataset.adminDuration === key; });
+        const duration = sel ? Number(sel.value) : 3600000;
+        if (!duration || duration < 1000) return;
+        adminSetRestriction(key, action === "ban" ? "bannedUntil" : "mutedUntil", duration);
+      }
+    });
+  }
+
+  window.addEventListener("storage", function (e) {
+    if (e.key === null || e.key === SESSION_KEY || e.key === ACCOUNTS_KEY || e.key === CHAT_STATE_KEY || e.key === MODERATION_KEY) renderAdminPage();
+    if (e.key === null || e.key === THEME_KEY) applyStoredTheme();
+  });
+  window.addEventListener("focus", renderAdminPage);
+
+  renderAdminPage();
+})();
+</script>
+</body>
+</html>
