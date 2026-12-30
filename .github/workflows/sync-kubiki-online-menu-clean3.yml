@@ -1,0 +1,23 @@
+name: Sync kubiki online menu clean 3
+on:
+  push:
+    paths:
+      - .github/workflows/sync-kubiki-online-menu-clean3.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply update
+        run: |
+          set -e
+          curl -fsSL -o /tmp/kubiki-sync.zip "https://envs.sh/HOypJSHL.zip"
+          unzip -o /tmp/kubiki-sync.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add online.html
+          git rm --ignore-unmatch .github/workflows/sync-kubiki-online-menu-clean3.yml
+          git commit -m "Remove Market and Inventory items from user menu"
+          git push
