@@ -380,6 +380,41 @@
   .field-error { margin: 0; min-height: 16px; font-size: 11.5px; font-weight: 600; color: var(--danger); }
   .field-error.ok { color: var(--green); }
 
+  .profile-title-badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(139, 92, 246, .45); background: rgba(139, 92, 246, .14);
+    color: #ddd6fe; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  }
+  .achievements-box { margin: 0 0 18px; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+  .ach-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ach-title { margin: 0 0 4px; font-size: 14px; font-weight: 900; letter-spacing: -.01em; }
+  .ach-summary { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .ach-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .ach-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .ach-card.is-locked { opacity: .72; }
+  .ach-card.rarity-rare { border-color: rgba(96, 165, 250, .45); }
+  .ach-card.rarity-epic { border-color: rgba(255, 209, 102, .55); background: linear-gradient(160deg, rgba(255, 209, 102, .10), var(--surface)); }
+  .ach-card.is-unlocked.rarity-common { border-color: rgba(52, 211, 153, .45); }
+  .ach-card.is-active { box-shadow: 0 0 0 1px var(--gold), 0 8px 20px rgba(255, 209, 102, .14); }
+  .ach-card-top { display: flex; align-items: flex-start; gap: 8px; }
+  .ach-icon { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+  .ach-card-name { margin: 0; font-size: 12.5px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+  .ach-card-desc { margin: 2px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .ach-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .ach-rarity.common { color: var(--muted); }
+  .ach-rarity.rare { color: #93c5fd; }
+  .ach-rarity.epic { color: var(--gold); }
+  .ach-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .ach-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #34d399, #ffd166); }
+  .ach-reward { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+  .ach-btn { align-self: flex-start; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .05); color: var(--text); font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+  .ach-btn:hover { background: rgba(255, 255, 255, .1); }
+  [data-theme="light"] .ach-btn { background: rgba(16, 32, 58, .04); }
+  .profile-card.frame-epic { border-color: rgba(255, 209, 102, .7); box-shadow: 0 30px 80px rgba(0, 0, 0, .48), 0 0 0 1px rgba(255, 209, 102, .35), 0 0 42px rgba(255, 209, 102, .18); }
+  .profile-card.frame-fire { border-color: rgba(255, 123, 60, .65); box-shadow: 0 30px 80px rgba(0, 0, 0, .48), 0 0 0 1px rgba(255, 123, 60, .35), 0 0 40px rgba(255, 123, 60, .18); }
+  .profile-card.frame-treasure { border-color: rgba(52, 211, 153, .65); box-shadow: 0 30px 80px rgba(0, 0, 0, .48), 0 0 0 1px rgba(52, 211, 153, .3), 0 0 38px rgba(52, 211, 153, .15); }
+  .profile-card.frame-legend { border-color: rgba(139, 92, 246, .7); box-shadow: 0 30px 80px rgba(0, 0, 0, .48), 0 0 0 1px rgba(139, 92, 246, .4), 0 0 44px rgba(139, 92, 246, .22); }
+
   @media (max-width: 560px) {
     .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
     .profile-card { padding: 26px 20px 22px; border-radius: 20px; }
@@ -400,7 +435,7 @@
       <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
     </a>
     <div class="topbar-actions">
-      <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+      <button class="btn-theme" type="button" data-theme-toggle="" aria-label="Переключить тему" title="Тема">☀️</button>
       <a class="back-link" href="online.html">← В лобби</a>
       <a class="back-link" href="index.html">На главную</a>
     </div>
@@ -418,6 +453,7 @@
           <div class="profile-name-row">
             <h1 id="profileTitle">Игрок</h1>
             <span class="creator-badge" id="creatorBadge" hidden title="Создатель игры">👑 Создатель игры</span>
+            <span class="profile-title-badge" id="profileTitleBadge" hidden></span>
           </div>
           <p class="profile-since" id="profileSince"></p>
           <button class="avatar-remove-btn" id="avatarRemoveBtn" type="button" hidden>Удалить фото</button>
@@ -448,6 +484,15 @@
         <div class="winrate-bar" role="progressbar" aria-label="Доля побед" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="winrateBar"><div class="winrate-fill" id="winrateFill"></div></div>
       </div>
       <p class="profile-note" id="profileLastGame">Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.</p>
+      <section class="achievements-box" id="achievementsBox" aria-labelledby="achievementsTitle">
+        <div class="ach-head">
+          <div>
+            <h2 class="ach-title" id="achievementsTitle">🏆 Достижения</h2>
+            <p class="ach-summary" id="achievementsSummary">Открыто 0</p>
+          </div>
+        </div>
+        <div class="ach-list" id="achievementsList"></div>
+      </section>
       <section class="security-box" id="securityBox" hidden aria-labelledby="securityTitle">
         <h2 class="security-title" id="securityTitle">🔐 Доступ и безопасность</h2>
         <p class="security-status" id="recoveryStatus">Код восстановления не создан.</p>
@@ -509,6 +554,201 @@
   </main>
 </div>
 
+<script>(function () {
+  "use strict";
+  const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const STATS_KEY = "kubiki_online_v2_stats";
+  const RARITY = {
+    common: { label: "Обычное", order: 0 },
+    rare: { label: "Редкое", order: 1 },
+    epic: { label: "Эпическое", order: 2 }
+  };
+  const LIST = [
+    { id: "first_game", title: "Первый бросок", desc: "Сыграть первую онлайн-партию.", icon: "🎲", rarity: "common", metric: "games", target: 1, reward: 10 },
+    { id: "first_win", title: "Первая победа", desc: "Выиграть первую онлайн-партию.", icon: "🥇", rarity: "common", metric: "wins", target: 1, reward: 25 },
+    { id: "finish_reached", title: "Периметр покорён", desc: "Дойти до Финиша.", icon: "🏁", rarity: "common", metric: "reachedFinish", target: 1, reward: 15 },
+    { id: "start_win", title: "На старте", desc: "Выиграть партию, не заходя на Финиш до последнего круга.", icon: "🚀", rarity: "rare", metric: "startWin", target: 1, reward: 30, titleReward: "Покоритель периметра", badge: "🏁" },
+    { id: "boss_finish", title: "Босс на Финише", desc: "Занять Финиш в режиме босса.", icon: "👑", rarity: "rare", metric: "bossOccupied", target: 1, reward: 25, badge: "👑" },
+    { id: "unbreakable", title: "Несокрушимый", desc: "Удержать Финиш все 5 осад и победить.", icon: "🛡️", rarity: "epic", metric: "bossWins5", target: 1, reward: 60, titleReward: "Гроза боссов", badge: "🛡️", frameClass: "frame-epic" },
+    { id: "last_stand", title: "Последний рубеж", desc: "Выиграть боссом, когда прочность Финиша осталась на 1.", icon: "💥", rarity: "epic", metric: "bossWinDurability1", target: 1, reward: 70, titleReward: "Последний рубеж", frameClass: "frame-fire" },
+    { id: "normal_hero", title: "Обычный герой", desc: "Победить в обычном режиме.", icon: "🏆", rarity: "common", metric: "normalWins", target: 1, reward: 15 },
+    { id: "double_threat", title: "Двойная угроза", desc: "Победить и в обычном режиме, и боссом.", icon: "⚔️", rarity: "rare", metric: "bothModesWin", target: 1, reward: 45, titleReward: "Двойная угроза", badge: "⚔️" },
+    { id: "duel_win", title: "Дуэлянт", desc: "Выиграть дуэль на кубиках.", icon: "🎯", rarity: "rare", metric: "duelWins", target: 1, reward: 25, titleReward: "Дуэлянт", badge: "⚔️" },
+    { id: "roulette", title: "Русская рулетка", desc: "Пережить нелетальную дуэль.", icon: "🎲", rarity: "common", metric: "rouletteSurvived", target: 1, reward: 15 },
+    { id: "lucky_duel", title: "Счастливчик", desc: "Выиграть дуэль с минимальным преимуществом.", icon: "🍀", rarity: "rare", metric: "luckyDuel", target: 1, reward: 30, badge: "🍀" },
+    { id: "dynamite", title: "Динамит решает", desc: "Разрушить Финиш динамитом и выбить босса.", icon: "🧨", rarity: "epic", metric: "dynamiteFinish", target: 1, reward: 55, titleReward: "Разрушитель Финиша", badge: "🧨", frameClass: "frame-fire" },
+    { id: "sapper", title: "Сапёр", desc: "Обезвредить или обойти чужую мину.", icon: "🧰", rarity: "rare", metric: "sapper", target: 1, reward: 20, titleReward: "Сапёр", badge: "🧰" },
+    { id: "defense", title: "Под защитой", desc: "Пережить осаду благодаря защите.", icon: "🔐", rarity: "common", metric: "defenseHeld", target: 1, reward: 15 },
+    { id: "precise_win", title: "Точный расчёт", desc: "Выиграть партию, использовав точный шаг.", icon: "🎯", rarity: "rare", metric: "preciseStepWin", target: 1, reward: 30 },
+    { id: "influence", title: "Влиятельный игрок", desc: "Сходить на клетку «Влияние» и извлечь выгоду.", icon: "📰", rarity: "common", metric: "influenceUsed", target: 1, reward: 15, badge: "📰" },
+    { id: "collector", title: "Коллекционер способностей", desc: "Купить все способности в магазине хотя бы раз.", icon: "🧩", rarity: "rare", metric: "abilitiesBoughtDistinct", target: 12, reward: 50, titleReward: "Коллекционер" },
+    { id: "no_purchases_win", title: "Без покупок", desc: "Выиграть партию, не купив ни одной способности.", icon: "🚫", rarity: "rare", metric: "noPurchasesWin", target: 1, reward: 35 },
+    { id: "online_game", title: "В сети", desc: "Сыграть первую онлайн-партию.", icon: "🌐", rarity: "common", metric: "onlineGames", target: 1, reward: 10 },
+    { id: "team_player", title: "Командный игрок", desc: "Сыграть онлайн-партию с другом из списка друзей.", icon: "🤝", rarity: "rare", metric: "teamWithFriend", target: 1, reward: 30, badge: "🤝" },
+    { id: "invited_guest", title: "Званый гость", desc: "Принять приглашение в комнату.", icon: "✉️", rarity: "common", metric: "inviteAccepted", target: 1, reward: 15 },
+    { id: "organizer", title: "Организатор", desc: "Создать комнату и начать в ней игру.", icon: "🏠", rarity: "rare", metric: "roomStarted", target: 1, reward: 25, titleReward: "Дипломат", badge: "🤝" },
+    { id: "first_message", title: "Первое сообщение", desc: "Написать в общий чат.", icon: "💬", rarity: "common", metric: "chatMessages", target: 1, reward: 10 },
+    { id: "friends_5", title: "На связи", desc: "Получить 5 друзей.", icon: "👥", rarity: "rare", metric: "friendsCount", target: 5, reward: 30, badge: "👥" },
+    { id: "crown", title: "Корона", desc: "Сыграть партию с создателем игры.", icon: "👑", rarity: "rare", metric: "playedWithCreator", target: 1, reward: 25, badge: "👑" },
+    { id: "avatar_set", title: "Своя атмосфера", desc: "Поставить фото в профиль.", icon: "🖼️", rarity: "common", metric: "avatarSet", target: 1, reward: 10 },
+    { id: "first_purchase", title: "Первая покупка", desc: "Купить первую способность.", icon: "🛒", rarity: "common", metric: "purchases", target: 1, reward: 10 },
+    { id: "spender_1000", title: "Транжира", desc: "Потратить 1000 ★.", icon: "💸", rarity: "rare", metric: "spentStars", target: 1000, reward: 30, titleReward: "Транжира" },
+    { id: "saver_5000", title: "Копилка", desc: "Накопить 5000 ★ за партии.", icon: "💰", rarity: "rare", metric: "maxStars", target: 5000, reward: 35, frameClass: "frame-treasure" },
+    { id: "full_set", title: "Полный набор", desc: "Купить все способности за одну партию.", icon: "🎒", rarity: "epic", metric: "fullSetBought", target: 1, reward: 60 },
+    { id: "master_all", title: "Мастер на все руки", desc: "Использовать все способности в разных партиях.", icon: "🧠", rarity: "epic", metric: "abilitiesUsedDistinct", target: 12, reward: 60 },
+    { id: "police_wanted", title: "Полицейский участок", desc: "Попасть в полицию с розыском.", icon: "🚔", rarity: "common", metric: "policeWanted", target: 1, reward: 10, hidden: true },
+    { id: "turned_in", title: "Сдал сообщника", desc: "Сдать разыскиваемого игрока.", icon: "🕵️", rarity: "rare", metric: "turnedIn", target: 1, reward: 20, hidden: true },
+    { id: "self_harm", title: "Сам себе враг", desc: "Подорваться на собственной мине или динамите.", icon: "🤕", rarity: "common", metric: "selfHarm", target: 1, reward: 10, hidden: true },
+    { id: "wheel_5", title: "Колесо фортуны", desc: "Попасть на клетку «Колесо» 5 раз за партию.", icon: "🎡", rarity: "rare", metric: "wheelVisits", target: 5, reward: 25, hidden: true },
+    { id: "second_5", title: "Почти получилось", desc: "Занять второе место 5 раз подряд.", icon: "🥈", rarity: "rare", metric: "secondStreak", target: 5, reward: 25, hidden: true },
+    { id: "no_shop_win", title: "Невозмутимость", desc: "Выиграть партию, не заходя в магазин до последнего хода.", icon: "🧘", rarity: "rare", metric: "noShopWin", target: 1, reward: 30, hidden: true },
+    { id: "wins_3", title: "Стабильность", desc: "Выиграть 3 партии подряд.", icon: "🔥", rarity: "rare", metric: "winStreak", target: 3, reward: 50 },
+    { id: "win_streak_10", title: "Серия побед", desc: "Выиграть 10 партий подряд.", icon: "⚡", rarity: "epic", metric: "winStreak", target: 10, reward: 100, titleReward: "Серийный победитель", frameClass: "frame-legend" },
+    { id: "days_7", title: "Постоянный игрок", desc: "Сыграть 7 дней подряд.", icon: "📅", rarity: "rare", metric: "daysStreak", target: 7, reward: 40, badge: "📅" },
+    { id: "games_50", title: "Марафонец", desc: "Сыграть 50 онлайн-партий.", icon: "🏃", rarity: "rare", metric: "games", target: 50, reward: 40 },
+    { id: "games_100", title: "Ветеран", desc: "Сыграть 100 онлайн-партий.", icon: "🎖️", rarity: "epic", metric: "games", target: 100, reward: 80, titleReward: "Ветеран периметра", frameClass: "frame-legend" },
+    { id: "first_elimination", title: "Охотник", desc: "Вывести соперника из игры.", icon: "☠️", rarity: "common", metric: "eliminations", target: 1, reward: 20 },
+    { id: "eliminations_5", title: "Гроза соперников", desc: "Вывести 5 соперников из игры.", icon: "💀", rarity: "rare", metric: "eliminations", target: 5, reward: 60 },
+    { id: "games_10", title: "Постоялец лобби", desc: "Сыграть 10 онлайн-партий.", icon: "🎮", rarity: "common", metric: "games", target: 10, reward: 40 }
+  ];
+  function accountKey(nick) { return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function loadAccounts() {
+    try { const raw = localStorage.getItem(ACCOUNTS_KEY); const data = raw ? JSON.parse(raw) : {}; return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch (err) { return {}; }
+  }
+  function saveAccounts(accounts) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (err) {} }
+  function loadStats() {
+    try { const raw = localStorage.getItem(STATS_KEY); const data = raw ? JSON.parse(raw) : {}; return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch (err) { return {}; }
+  }
+  function ensureProgress(account, key) {
+    if (!account.achievements || typeof account.achievements !== "object" || Array.isArray(account.achievements)) account.achievements = {};
+    if (!account.achievementProgress || typeof account.achievementProgress !== "object" || Array.isArray(account.achievementProgress)) account.achievementProgress = {};
+    const prog = account.achievementProgress;
+    const st = loadStats()[key];
+    if (st && typeof st === "object") {
+      prog.games = Math.max(Number(prog.games) || 0, Number(st.games) || 0);
+      prog.onlineGames = Math.max(Number(prog.onlineGames) || 0, Number(st.games) || 0);
+      prog.wins = Math.max(Number(prog.wins) || 0, Number(st.wins) || 0);
+      prog.eliminations = Math.max(Number(prog.eliminations) || 0, Number(st.eliminations) || 0);
+    }
+    return prog;
+  }
+  function checkAndUnlock(accounts, key, account, prog) {
+    const unlocked = account.achievements;
+    const newly = [];
+    LIST.forEach(function (def) {
+      if (unlocked[def.id]) return;
+      const current = Number(prog[def.metric]) || 0;
+      if (current >= def.target) {
+        unlocked[def.id] = Date.now();
+        newly.push(def);
+        if (def.reward) account.coins = Math.max(0, Math.floor(Number(account.coins) || 0)) + def.reward;
+        if (!account.activeReward && (def.titleReward || def.badge || def.frameClass)) account.activeReward = def.id;
+      }
+    });
+    return newly;
+  }
+  function mutate(nick, fn) {
+    const key = accountKey(nick);
+    if (!key) return { account: null, newly: [], coins: 0 };
+    const accounts = loadAccounts();
+    let account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : { nick: String(nick).trim(), createdAt: Date.now() };
+    if (!account.nick) account.nick = String(nick).trim();
+    const prog = ensureProgress(account, key);
+    if (typeof fn === "function") fn(prog, account);
+    const newly = checkAndUnlock(accounts, key, account, prog);
+    accounts[key] = account;
+    saveAccounts(accounts);
+    return { account: account, newly: newly, coins: newly.reduce(function (s, a) { return s + (Number(a.reward) || 0); }, 0) };
+  }
+  function bump(nick, metric, amount) {
+    return mutate(nick, function (prog) {
+      prog[metric] = Math.max(0, Number(prog[metric]) || 0) + (amount == null ? 1 : Number(amount) || 0);
+    });
+  }
+  function setFlag(nick, metric) {
+    return mutate(nick, function (prog) { prog[metric] = Math.max(1, Number(prog[metric]) || 0); });
+  }
+  function touchDay(nick) {
+    const d = new Date();
+    const today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return mutate(nick, function (prog, account) {
+      if (!account.achievementDay) account.achievementDay = { last: "", streak: 0 };
+      const info = account.achievementDay;
+      if (info.last === today) { prog.daysStreak = Math.max(Number(prog.daysStreak) || 0, Number(info.streak) || 0); return; }
+      const prev = new Date(info.last ? info.last + "T12:00:00" : 0);
+      const cur = new Date(today + "T12:00:00");
+      let consecutive = false;
+      if (info.last) {
+        const diff = Math.round((cur.getTime() - prev.getTime()) / 86400000);
+        consecutive = diff === 1;
+      }
+      info.streak = consecutive ? (Number(info.streak) || 0) + 1 : 1;
+      info.last = today;
+      prog.daysStreak = Math.max(Number(prog.daysStreak) || 0, info.streak);
+    });
+  }
+  function getStatus(nick) {
+    const key = accountKey(nick);
+    const accounts = loadAccounts();
+    const account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
+    if (!account) return [];
+    const prog = account.achievementProgress && typeof account.achievementProgress === "object" ? account.achievementProgress : {};
+    const st = loadStats()[key] || {};
+    const merged = Object.assign({}, prog);
+    ["games", "wins", "eliminations"].forEach(function (m) { merged[m] = Math.max(Number(merged[m]) || 0, Number(st[m]) || 0); });
+    const unlocked = account.achievements && typeof account.achievements === "object" ? account.achievements : {};
+    return LIST.map(function (def) {
+      const unlockedAt = Number(unlocked[def.id]) || 0;
+      const current = unlockedAt ? def.target : Math.min(def.target, Math.max(0, Number(merged[def.metric]) || 0));
+      return {
+        def: def,
+        unlocked: !!unlockedAt,
+        unlockedAt: unlockedAt,
+        current: current,
+        target: def.target,
+        pct: Math.max(0, Math.min(100, Math.round((current / def.target) * 100))),
+        active: account.activeReward === def.id
+      };
+    });
+  }
+  function getActiveReward(nick) {
+    const key = accountKey(nick);
+    const accounts = loadAccounts();
+    const acc = accounts[key];
+    if (!acc || typeof acc !== "object" || !acc.activeReward) return null;
+    const unlocked = acc.achievements && typeof acc.achievements === "object" ? acc.achievements : {};
+    if (!unlocked[acc.activeReward]) return null;
+    return LIST.find(function (d) { return d.id === acc.activeReward; }) || null;
+  }
+  function equipReward(nick, id) {
+    const key = accountKey(nick);
+    if (!key || !id) return false;
+    const accounts = loadAccounts();
+    const acc = accounts[key];
+    if (!acc || typeof acc !== "object") return false;
+    const unlocked = acc.achievements && typeof acc.achievements === "object" ? acc.achievements : {};
+    if (!unlocked[id]) return false;
+    const def = LIST.find(function (d) { return d.id === id; });
+    if (!def || !(def.titleReward || def.badge || def.frameClass)) return false;
+    if (acc.activeReward === id) delete acc.activeReward; else acc.activeReward = id;
+    accounts[key] = acc;
+    saveAccounts(accounts);
+    return true;
+  }
+  function formatDate(ts) {
+    if (!ts) return "";
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return "";
+    try { return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }); } catch (err) { return d.toLocaleDateString(); }
+  }
+  window.KubikiAchievements = {
+    LIST: LIST, RARITY: RARITY,
+    accountKey: accountKey,
+    bump: bump, setFlag: setFlag, mutate: mutate, touchDay: touchDay,
+    getStatus: getStatus, getActiveReward: getActiveReward, equipReward: equipReward, formatDate: formatDate
+  };
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -539,6 +779,10 @@
     avatarError: document.getElementById("avatarError"),
     profileTitle: document.getElementById("profileTitle"),
     creatorBadge: document.getElementById("creatorBadge"),
+    profileTitleBadge: document.getElementById("profileTitleBadge"),
+    achievementsBox: document.getElementById("achievementsBox"),
+    achievementsSummary: document.getElementById("achievementsSummary"),
+    achievementsList: document.getElementById("achievementsList"),
     profileSince: document.getElementById("profileSince"),
     statGames: document.getElementById("statGames"),
     statWins: document.getElementById("statWins"),
@@ -854,6 +1098,7 @@
           setAvatarMessage("Не удалось сохранить фото: недостаточно места в хранилище браузера.");
           return;
         }
+        if (window.KubikiAchievements) KubikiAchievements.setFlag(profileContext.sessionNick || profileContext.nick, "avatarSet");
         setAvatarMessage("");
         render();
       };
@@ -955,6 +1200,96 @@
     render();
   }
 
+  function renderAchievements(nick, isOwnProfile) {
+    if (!els.achievementsBox || !window.KubikiAchievements) return;
+    const statuses = KubikiAchievements.getStatus(nick);
+    const unlockedCount = statuses.filter(function (x) { return x.unlocked; }).length;
+    if (els.achievementsSummary) els.achievementsSummary.textContent = statuses.length
+      ? "Открыто " + unlockedCount + " из " + statuses.length + (isOwnProfile ? " · награды можно выбирать" : "")
+      : "Достижения появятся после первой онлайн-партии.";
+    if (!els.achievementsList) return;
+    els.achievementsList.innerHTML = "";
+    if (!statuses.length) {
+      const empty = document.createElement("div");
+      empty.className = "ach-summary";
+      empty.textContent = "Пока нет данных о достижениях.";
+      els.achievementsList.appendChild(empty);
+      return;
+    }
+    statuses.sort(function (a, b) {
+      return (Number(b.unlocked) - Number(a.unlocked)) ||
+        (KubikiAchievements.RARITY[b.def.rarity].order - KubikiAchievements.RARITY[a.def.rarity].order);
+    });
+    statuses.forEach(function (st) {
+      const def = st.def;
+      const hiddenLocked = def.hidden && !st.unlocked;
+      const card = document.createElement("div");
+      card.className = "ach-card rarity-" + def.rarity + (st.unlocked ? " is-unlocked" : " is-locked") + (st.active ? " is-active" : "");
+      const top = document.createElement("div");
+      top.className = "ach-card-top";
+      const icon = document.createElement("span");
+      icon.className = "ach-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = hiddenLocked ? "❓" : def.icon;
+      const info = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "ach-card-name";
+      name.textContent = hiddenLocked ? "???" : def.title;
+      const desc = document.createElement("p");
+      desc.className = "ach-card-desc";
+      desc.textContent = hiddenLocked ? "Скрытое достижение" : def.desc;
+      info.appendChild(name);
+      info.appendChild(desc);
+      top.appendChild(icon);
+      top.appendChild(info);
+      card.appendChild(top);
+      const meta = document.createElement("div");
+      meta.className = "ach-meta";
+      const rar = document.createElement("span");
+      rar.className = "ach-rarity " + def.rarity;
+      rar.textContent = KubikiAchievements.RARITY[def.rarity].label;
+      const progText = document.createElement("span");
+      progText.textContent = hiddenLocked ? "Секрет" : st.current + "/" + st.target;
+      meta.appendChild(rar);
+      meta.appendChild(progText);
+      card.appendChild(meta);
+      if (!hiddenLocked) {
+        const bar = document.createElement("div");
+        bar.className = "ach-bar";
+        const fill = document.createElement("div");
+        fill.className = "ach-bar-fill";
+        fill.style.width = st.pct + "%";
+        bar.appendChild(fill);
+        card.appendChild(bar);
+      }
+      if (st.unlocked && st.unlockedAt) {
+        const date = document.createElement("div");
+        date.className = "ach-reward";
+        date.textContent = "Получено: " + KubikiAchievements.formatDate(st.unlockedAt);
+        card.appendChild(date);
+      }
+      if (!hiddenLocked && (def.titleReward || def.badge || def.frameClass)) {
+        const reward = document.createElement("div");
+        reward.className = "ach-reward";
+        const parts = [];
+        if (def.titleReward) parts.push("титул «" + def.titleReward + "»");
+        if (def.badge) parts.push("значок " + def.badge);
+        if (def.frameClass) parts.push("рамка профиля");
+        reward.textContent = "Награда: " + parts.join(", ") + (def.reward ? " · +" + def.reward + " 🪙" : "");
+        card.appendChild(reward);
+      }
+      if (isOwnProfile && st.unlocked && (def.titleReward || def.badge || def.frameClass)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ach-btn";
+        btn.dataset.achEquip = def.id;
+        btn.textContent = st.active ? "✓ Используется" : "Использовать награду";
+        card.appendChild(btn);
+      }
+      els.achievementsList.appendChild(card);
+    });
+  }
+
   function render() {
     const session = loadSession();
     const sessionNick = session && session.nick ? session.nick.trim() : "";
@@ -1002,6 +1337,25 @@
     const avatar = account && isAvatarDataUrl(account.avatar) ? account.avatar : "";
     renderProfileAvatar(avatar, nick, isOwnProfile);
     if (!isOwnProfile) setAvatarMessage("");
+    if (window.KubikiAchievements) {
+      if (avatar && isOwnProfile) KubikiAchievements.setFlag(sessionNick || nick, "avatarSet");
+      const friendCount = getFriendKeys(key).length;
+      if (!account || !account.achievementProgress || (Number(account.achievementProgress.friendsCount) || 0) < friendCount) {
+        KubikiAchievements.mutate(nick, function (prog) { prog.friendsCount = Math.max(Number(prog.friendsCount) || 0, friendCount); });
+      }
+      const activeReward = KubikiAchievements.getActiveReward(nick);
+      if (els.profileTitleBadge) {
+        if (activeReward && (activeReward.titleReward || activeReward.badge)) {
+          els.profileTitleBadge.textContent = (activeReward.badge ? activeReward.badge + " " : "") + (activeReward.titleReward || activeReward.title);
+          els.profileTitleBadge.hidden = false;
+        } else {
+          els.profileTitleBadge.hidden = true;
+          els.profileTitleBadge.textContent = "";
+        }
+      }
+      ["frame-epic", "frame-fire", "frame-treasure", "frame-legend", "frame-gold"].forEach(function (cls) { els.profileView.classList.remove(cls); });
+      if (activeReward && activeReward.frameClass) els.profileView.classList.add(activeReward.frameClass);
+    }
     const since = account && account.createdAt ? formatDate(account.createdAt) : "";
     els.profileSince.textContent = since ? "В онлайн-режиме с " + since : (isOwnProfile ? "Аккаунт онлайн-режима" : "Игрок онлайн-режима");
     document.title = "Профиль " + nick + " — Кубики и коварство";
@@ -1072,6 +1426,7 @@
         ? "Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь."
         : "Партий пока не было — статистика появится после первой завершённой онлайн-партии.";
     }
+    renderAchievements(nick, isOwnProfile);
   }
 
   if (els.profileAvatar) {
@@ -1114,6 +1469,13 @@
   if (els.blockBtn) {
     els.blockBtn.addEventListener("click", function () {
       toggleProfileBlock();
+    });
+  }
+  if (els.achievementsList) {
+    els.achievementsList.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest("[data-ach-equip]") : null;
+      if (!btn || !profileContext || !profileContext.isOwnProfile || !window.KubikiAchievements) return;
+      if (KubikiAchievements.equipReward(profileContext.key, btn.dataset.achEquip)) render();
     });
   }
 

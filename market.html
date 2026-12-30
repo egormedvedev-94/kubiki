@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маркет — Кубики и коварство</title>
+<meta name="description" content="Маркет косметических предметов онлайн-режима «Кубики и коварство».">
+<style>
+  :root {
+    --bg: #070d1a;
+    --surface: rgba(16, 29, 55, .86);
+    --surface-2: rgba(24, 41, 74, .8);
+    --line: rgba(132, 168, 255, .16);
+    --line-strong: rgba(132, 168, 255, .28);
+    --text: #eef3ff;
+    --muted: #95a8cc;
+    --dim: #758aae;
+    --gold: #ffd166;
+    --gold-deep: #a65a12;
+    --green: #34d399;
+    --danger: #ff7b88;
+    --font: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  .bg-orbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg-orbs::before {
+    content: ""; position: absolute; inset: -20%;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(139, 92, 246, .22), transparent 46%),
+      radial-gradient(circle at 84% 18%, rgba(255, 209, 102, .14), transparent 44%),
+      radial-gradient(circle at 50% 100%, rgba(52, 211, 153, .10), transparent 52%);
+  }
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .brand-die { font-size: 20px; line-height: 1; color: #ffd166; filter: drop-shadow(0 3px 8px rgba(255, 209, 102, .35)); }
+  .brand-name { display: inline-flex; align-items: center; gap: .2em; color: #c4b5fd; background: linear-gradient(135deg, #ffe49a 0%, #ffb638 42%, #a78bfa 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .brand-mine { -webkit-text-fill-color: initial; color: #ff7b88; font-size: .92em; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); transition: color .2s, border-color .2s, background .2s; }
+  .back-link:hover { color: #fff; border-color: var(--line-strong); background: rgba(255,255,255,.06); }
+  .btn-theme { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font-size: 15px; display: grid; place-items: center; }
+  .btn-theme:hover { background: rgba(255,255,255,.1); border-color: var(--line-strong); }
+  .btn-theme:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  [data-theme="light"] { --bg: #f4f8ff; --surface: #ffffff; --surface-2: #eef3fb; --line: rgba(16, 32, 58, .14); --line-strong: rgba(16, 32, 58, .24); --text: #10203a; --muted: #526581; --dim: #6b7d96; --gold: #b87400; --gold-deep: #8a5600; --green: #0f8f82; --danger: #c2283a; }
+  [data-theme="space"] { --bg: #05070f; --surface: rgba(10, 16, 34, .92); --surface-2: rgba(14, 24, 48, .86); --line: rgba(124, 158, 255, .18); --line-strong: rgba(124, 158, 255, .34); --text: #e8ecff; --muted: #9aa8d0; --dim: #7f8db8; --gold: #ffd76e; --green: #46e0c0; --danger: #ff6b8a; }
+  [data-theme="retrospace"] { --bg: #0a0620; --surface: rgba(24, 12, 58, .88); --surface-2: rgba(38, 20, 86, .8); --line: rgba(160, 120, 255, .2); --line-strong: rgba(160, 120, 255, .38); --text: #f4e9ff; --muted: #b9a4de; --dim: #9a86c4; --gold: #ffe066; --green: #00e5ff; --danger: #ff5fa2; }
+  [data-theme="newyear"] { --bg: #071712; --surface: rgba(11, 36, 27, .9); --surface-2: rgba(15, 48, 36, .82); --line: rgba(255, 215, 110, .18); --line-strong: rgba(255, 215, 110, .32); --text: #f5f0e6; --muted: #9ab3a5; --dim: #7b9587; --gold: #ffd76e; --green: #56e39f; --danger: #ff8a8a; }
+  [data-theme="fallout"] { --bg: #060a06; --surface: rgba(10, 26, 12, .94); --surface-2: rgba(15, 36, 17, .86); --line: rgba(126, 255, 126, .16); --line-strong: rgba(126, 255, 126, .3); --text: #d8ffd0; --muted: #8fc98a; --dim: #6faa6b; --gold: #bfff00; --green: #7dff7d; --danger: #ff7b88; }
+
+  .market-main { flex: 1; display: flex; justify-content: center; padding: 26px 18px 64px; }
+  .market-card { width: min(100%, 880px); padding: 26px; border-radius: 24px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 30px 80px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .market-badge { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(255, 209, 102, .28); background: rgba(255, 209, 102, .1); color: #ffe49a; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+  .market-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+  .market-title { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
+  .market-sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .wallet-box { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255, 209, 102, .4); background: rgba(255, 209, 102, .1); color: var(--gold); font-size: 15px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wallet-box small { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .market-empty { padding: 36px 20px; border-radius: 18px; border: 1.5px dashed var(--line-strong); background: var(--surface-2); text-align: center; }
+  .market-empty-icon { font-size: 42px; line-height: 1; margin-bottom: 10px; }
+  .market-empty b { display: block; margin-bottom: 6px; font-size: 17px; }
+  .market-empty p { margin: 0 auto; max-width: 460px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .market-rules { margin-top: 18px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+  .market-rules h2 { margin: 0 0 8px; font-size: 14px; }
+  .market-rules ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+  .market-rules b { color: var(--gold); }
+  .guest-title { margin: 0 0 10px; font-size: clamp(24px, 3.6vw, 30px); line-height: 1.12; letter-spacing: -.02em; }
+  .guest-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; cursor: pointer; text-decoration: none; font-family: inherit; font-size: 13px; font-weight: 800; border: 1px solid var(--line-strong); background: rgba(255,255,255,.05); color: var(--text); }
+  .btn:hover { background: rgba(255,255,255,.1); }
+  .btn:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .btn-primary { background: linear-gradient(135deg, #ffe49a, #ffb638); border-color: transparent; color: #231300; }
+  [data-theme="light"] .btn { background: rgba(16, 32, 58, .04); }
+  @media (max-width: 560px) {
+    .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
+    .market-card { padding: 20px 14px; border-radius: 20px; }
+    .wallet-box { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"></div>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Кубики и коварство — на главную">
+      <span class="brand-die" aria-hidden="true">🎲</span>
+      <span class="brand-name" aria-hidden="true">Кубики <span class="brand-mine">💣</span> коварство</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="btn-theme" type="button" data-theme-toggle aria-label="Переключить тему" title="Тема">☀️</button>
+      <a class="back-link" href="online.html">← В лобби</a>
+      <a class="back-link" href="profile.html">В профиль</a>
+      <a class="back-link" href="index.html">На главную</a>
+    </div>
+  </header>
+
+  <main class="market-main">
+    <section class="market-card" id="guestView" hidden aria-labelledby="guestTitle">
+      <div class="market-badge">🛍 Маркет</div>
+      <h1 class="guest-title" id="guestTitle">Вы пока не вошли в онлайн-режим</h1>
+      <p class="market-sub">Монеты и косметические предметы доступны только в онлайн-режиме. Войдите в лобби, чтобы открыть маркет.</p>
+      <div class="guest-actions">
+        <a class="btn btn-primary" href="online.html">Войти в онлайн <span aria-hidden="true">→</span></a>
+        <a class="btn" href="index.html">На главную</a>
+      </div>
+    </section>
+
+    <section class="market-card" id="marketView" hidden aria-labelledby="marketTitle">
+      <div class="market-badge">🛍 Маркет</div>
+      <div class="market-head">
+        <div>
+          <h1 class="market-title" id="marketTitle">Маркет косметики</h1>
+          <p class="market-sub">Витрина косметических предметов онлайн-режима. Вы вошли как <b id="marketNick">Игрок</b>.</p>
+        </div>
+        <div class="wallet-box" aria-label="Баланс монет"><span aria-hidden="true">🪙</span><span id="marketBalance">0</span><small>монет</small></div>
+      </div>
+      <div class="market-empty">
+        <div class="market-empty-icon" aria-hidden="true">🛍</div>
+        <b>Маркет пока пуст</b>
+        <p>Товары и косметические предметы появятся здесь позже. Пока витрина не заполнена, но монеты уже можно копить.</p>
+      </div>
+      <div class="market-rules">
+        <h2>Как получить монеты</h2>
+        <ul>
+          <li><b>Победа в онлайн-партии</b> — +25 🪙.</li>
+          <li><b>Вывод соперника из игры</b> — +10 🪙 за каждого соперника.</li>
+          <li><b>Открытие достижения</b> — монеты начисляются автоматически за каждое новое достижение.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  "use strict";
+  const SESSION_KEY = "kubiki_online_v2_session";
+  const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
+  const THEME_KEY = "perimeter-race-theme";
+  const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
+  const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
+  const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
+  const els = {
+    guestView: document.getElementById("guestView"),
+    marketView: document.getElementById("marketView"),
+    marketNick: document.getElementById("marketNick"),
+    marketBalance: document.getElementById("marketBalance")
+  };
+  function accountKey(nick) { return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function loadSession() {
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (err) {}
+    if (!raw) { try { raw = sessionStorage.getItem(SESSION_KEY); } catch (err) {} }
+    if (!raw) return null;
+    try { const data = JSON.parse(raw); return data && typeof data.nick === "string" && data.nick.trim() ? data : null; } catch (err) { return null; }
+  }
+  function loadAccounts() {
+    try { const raw = localStorage.getItem(ACCOUNTS_KEY); const data = raw ? JSON.parse(raw) : {}; return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch (err) { return {}; }
+  }
+  function paintTheme() {
+    const cur = document.documentElement.dataset.theme || "dark";
+    Array.from(document.querySelectorAll("[data-theme-toggle]")).forEach(function (btn) {
+      btn.textContent = THEME_ICONS[cur] || "☀️";
+      btn.title = THEME_TITLES[cur] || "Тема";
+    });
+  }
+  function applyStoredTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+    document.documentElement.dataset.theme = THEME_ORDER.indexOf(saved) >= 0 ? saved : "dark";
+    paintTheme();
+  }
+  (function initTheme() {
+    applyStoredTheme();
+    Array.from(document.querySelectorAll("[data-theme-toggle]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const cur = document.documentElement.dataset.theme || "dark";
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+        paintTheme();
+      });
+    });
+  })();
+  function render() {
+    const session = loadSession();
+    if (!session) {
+      els.marketView.hidden = true;
+      els.guestView.hidden = false;
+      return;
+    }
+    const nick = session.nick.trim();
+    const accounts = loadAccounts();
+    const acc = accounts[accountKey(nick)];
+    const coins = Math.max(0, Math.floor(Number(acc && acc.coins) || 0));
+    els.guestView.hidden = true;
+    els.marketView.hidden = false;
+    if (els.marketNick) els.marketNick.textContent = nick;
+    if (els.marketBalance) els.marketBalance.textContent = String(coins);
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key === null || e.key === SESSION_KEY || e.key === ACCOUNTS_KEY || e.key === THEME_KEY) {
+      if (e.key === null || e.key === THEME_KEY) applyStoredTheme();
+      if (e.key !== THEME_KEY) render();
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
