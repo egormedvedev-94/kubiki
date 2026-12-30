@@ -12,9 +12,7 @@
         transform-origin: 34px 68px;
       }
       .speech-bubble {
-        animation: nickyHi 4.4s ease-in-out infinite;
-        transform-box: view-box;
-        transform-origin: 18px 15px;
+        opacity: 1;
       }
       .eyelid {
         opacity: 0;
@@ -35,17 +33,9 @@
         0%, 41%, 48%, 100% { opacity: 0; }
         43.5%, 46% { opacity: 1; }
       }
-      @keyframes nickyHi {
-        0%, 8% { opacity: 0; transform: scale(0.25); }
-        14% { opacity: 1; transform: scale(1.08); }
-        19% { opacity: 1; transform: scale(1); }
-        68% { opacity: 1; transform: scale(1); }
-        78% { opacity: 0; transform: scale(0.72); }
-        100% { opacity: 0; transform: scale(0.25); }
-      }
       @media (prefers-reduced-motion: reduce) {
-        .nicky-bob, .wave-arm, .speech-bubble, .eyelid { animation: none; }
-        .speech-bubble { opacity: 1; transform: none; }
+        .nicky-bob, .wave-arm, .eyelid { animation: none; }
+        .speech-bubble { opacity: 1; }
         .eyelid { opacity: 0; }
       }
     </style>
