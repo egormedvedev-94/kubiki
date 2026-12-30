@@ -1439,6 +1439,7 @@
   const ACCOUNTS_KEY = "kubiki_online_v2_accounts";
   const FRIENDS_KEY = "kubiki_online_v2_friends";
   const NOTIFICATIONS_KEY = "kubiki_online_v2_notifications";
+  const MODERATION_KEY = "kubiki_online_v2_moderation";
   const CODE_HINT_DEFAULT = "6 цифр. Для нового никнейма нажмите «Сгенерировать» — код закрепится за никнеймом.";
   const CHANNEL_NAME = "kubiki-online-lobby-v2";
   const MQTT_TOPIC = "kubiki/v2/lobby/global/events";
@@ -1571,6 +1572,15 @@
       renderFriends();
       renderNotifications();
     }
+    if (e.key === MODERATION_KEY && me) {
+      const banUntil = getActiveBanUntil(me.nick);
+      if (banUntil) {
+        showToast("Вы забанены администратором до " + formatDateTimeFull(banUntil));
+        logout();
+        return;
+      }
+      applyChatMuteState();
+    }
   });
   applyTheme(loadTheme());
 
@@ -1579,6 +1589,8 @@
   let heartbeatTimer = null;
   let pruneTimer = null;
   let toastTimer = null;
+  let muteTimer = null;
+  let muteNoticeUntil = 0;
   let modalPrevFocus = null;
   let activeInvite = null;
   let replyTarget = null;
@@ -1660,6 +1672,92 @@
       return new Date(ts || Date.now()).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     } catch (err) {
       return "";
+    }
+  }
+
+  function formatDateTimeFull(ts) {
+    try {
+      const d = new Date(Number(ts) || Date.now());
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) + " в " +
+        d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    } catch (err) { return ""; }
+  }
+  function loadModerationDb() {
+    try {
+      const raw = localStorage.getItem(MODERATION_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function getModerationFor(nick) {
+    const key = accountKey(nick);
+    if (!key) return {};
+    const db = loadModerationDb();
+    return db[key] && typeof db[key] === "object" ? db[key] : {};
+  }
+  function getActiveMuteUntil(nick) {
+    const until = Number(getModerationFor(nick).mutedUntil);
+    return until > Date.now() ? until : 0;
+  }
+  function getActiveBanUntil(nick) {
+    const until = Number(getModerationFor(nick).bannedUntil);
+    return until > Date.now() ? until : 0;
+  }
+  function moderationTimeLeft(until) {
+    const ms = Number(until) - Date.now();
+    if (!isFinite(ms) || ms <= 0) return "0 минут";
+    function word(n, one, few, many) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return one;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+      return many;
+    }
+    const totalMin = Math.ceil(ms / 60000);
+    if (totalMin < 60) return totalMin + " " + word(totalMin, "минута", "минуты", "минут");
+    const totalHours = Math.floor(totalMin / 60);
+    if (totalHours < 24) {
+      const mins = totalMin % 60;
+      return totalHours + " " + word(totalHours, "час", "часа", "часов") +
+        (mins ? " " + mins + " " + word(mins, "минута", "минуты", "минут") : "");
+    }
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    return days + " " + word(days, "день", "дня", "дней") +
+      (hours ? " " + hours + " " + word(hours, "час", "часа", "часов") : "");
+  }
+  function applyChatMuteState() {
+    if (muteTimer) { clearTimeout(muteTimer); muteTimer = null; }
+    const input = els.chatInput;
+    const sendBtn = els.chatForm ? els.chatForm.querySelector(".btn-send") : null;
+    if (!input) return;
+    if (!me) {
+      input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      input.placeholder = "Написать сообщение в общий чат…";
+      input.title = "";
+      muteNoticeUntil = 0;
+      return;
+    }
+    const until = getActiveMuteUntil(me.nick);
+    if (until) {
+      const left = moderationTimeLeft(until);
+      input.disabled = true;
+      if (sendBtn) sendBtn.disabled = true;
+      input.placeholder = "Вы в муте ещё " + left;
+      input.title = "Мут до " + formatDateTimeFull(until);
+      if (muteNoticeUntil !== until) {
+        muteNoticeUntil = until;
+        showToast("Вам выдан мут до " + formatDateTimeFull(until));
+      }
+      const delay = Math.min(Math.max(1000, until - Date.now() + 100), 60000);
+      muteTimer = setTimeout(applyChatMuteState, delay);
+    } else {
+      input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      input.placeholder = "Написать сообщение в общий чат…";
+      input.title = "";
+      muteNoticeUntil = 0;
     }
   }
 
@@ -2232,6 +2330,20 @@
           });
           renderRooms();
         }
+        break;
+      }
+      case "admin_chat_clear": {
+        state.messages = [];
+        renderChat();
+        saveState();
+        break;
+      }
+      case "admin_chat_delete": {
+        const msgId = String(ev.messageId || "");
+        if (!msgId) return;
+        state.messages = state.messages.filter(function (m) { return m.id !== msgId; });
+        renderChat();
+        saveState();
         break;
       }
     }
@@ -3329,6 +3441,10 @@
       if (existing.codeHash !== codeHash) {
         return { ok: false, error: "Неверный личный код для этого никнейма" };
       }
+      const banUntil = getActiveBanUntil(nick);
+      if (banUntil) {
+        return { ok: false, error: "Аккаунт забанен до " + formatDateTimeFull(banUntil) };
+      }
       return { ok: true, registered: false };
     }
     const recoveryCode = generateRecoveryCode();
@@ -3376,6 +3492,17 @@
   }
 
   function enterLobby(session) {
+    const banUntil = getActiveBanUntil(session.nick);
+    if (banUntil) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
+      els.lobbyView.hidden = true;
+      els.loginView.hidden = false;
+      if (els.nickInput) els.nickInput.value = session.nick;
+      setFieldError(els.codeInput, els.codeError, "Аккаунт забанен до " + formatDateTimeFull(banUntil));
+      setConnStatus("Локальный режим", "local");
+      return;
+    }
     me = { sid: session.sid || newId("p"), nick: session.nick, code: session.code };
     saveSession();
     state = createState();
@@ -3386,6 +3513,7 @@
     renderChat();
     renderRooms();
     renderNotifications();
+    applyChatMuteState();
     state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
     renderOnlineCount();
     setConnStatus(LobbyTransport.allowMqtt ? "Подключение к серверу…" : "Локальный режим", LobbyTransport.allowMqtt ? "pending" : "local");
@@ -3405,11 +3533,14 @@
     clearInterval(pruneTimer);
     heartbeatTimer = null;
     pruneTimer = null;
+    if (muteTimer) { clearTimeout(muteTimer); muteTimer = null; }
+    muteNoticeUntil = 0;
     LobbyTransport.destroy();
     try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
     try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
     me = null;
     state = createState();
+    applyChatMuteState();
     closeCreateRoomModal(true);
     resetInviteUI();
     clearReplyTarget();
@@ -3716,6 +3847,18 @@
   els.chatForm.addEventListener("submit", function (e) {
     e.preventDefault();
     if (!me) return;
+    const banUntil = getActiveBanUntil(me.nick);
+    if (banUntil) {
+      showToast("Вы забанены до " + formatDateTimeFull(banUntil));
+      logout();
+      return;
+    }
+    const muteUntil = getActiveMuteUntil(me.nick);
+    if (muteUntil) {
+      applyChatMuteState();
+      showToast("Вы в муте ещё " + moderationTimeLeft(muteUntil));
+      return;
+    }
     const text = els.chatInput.value.replace(/\s+/g, " ").trim().slice(0, 300);
     if (!text) { els.chatInput.focus(); return; }
     const reply = replyTarget ? { id: replyTarget.id, nick: replyTarget.nick, text: replyTarget.text } : null;
