@@ -2979,11 +2979,28 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (key === CREATOR_ACCOUNT_KEY || owned.indexOf(skin) !== -1) return skin;
     return "";
   }
-  function applyPlayerSkin(el, name, isBot) {
+  function getSessionNick() {
+    let raw = null;
+    try { raw = localStorage.getItem("kubiki_online_v2_session"); } catch (e) {}
+    if (!raw) { try { raw = sessionStorage.getItem("kubiki_online_v2_session"); } catch (e) {} }
+    if (!raw) return "";
+    try { const data = JSON.parse(raw); return data && typeof data.nick === "string" ? data.nick.trim() : ""; } catch (e) { return ""; }
+  }
+  function getActiveAccountSkin() {
+    const nick = getSessionNick();
+    return nick ? getEquippedSkinForNick(nick) : "";
+  }
+  function isOwnPlayerIndex(idx) {
+    if (netMode === 'guest') return idx === netMyIndex;
+    if (netMode === 'host' || netMode === 'local') return idx === 0;
+    return idx === 0;
+  }
+  function applyPlayerSkin(el, name, isBot, playerIndex) {
     if (!el) return;
     MARKET_SKINS.forEach(function (id) { el.classList.remove("skin-" + id); });
     if (isBot) return;
-    const skin = getEquippedSkinForNick(name);
+    let skin = getEquippedSkinForNick(name);
+    if (!skin && isOwnPlayerIndex(playerIndex)) skin = getActiveAccountSkin();
     if (!skin) return;
     el.classList.add("skin-" + skin);
     el.style.background = "none";
@@ -4925,7 +4942,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       p.team = sp.team != null ? sp.team : 0;
       if (p.el) {
         p.el.style.background = `radial-gradient(circle at 35% 28%, rgba(255,255,255,.65), transparent 55%), ${p.color}`;
-        applyPlayerSkin(p.el, p.name, p.isBot);
+        applyPlayerSkin(p.el, p.name, p.isBot, i);
       }
     });
 
@@ -9456,7 +9473,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       el.style.background = `radial-gradient(circle at 35% 28%, rgba(255,255,255,.65), transparent 55%), ${COLORS[i].color}`;
       boardEl.appendChild(el);
       const displayName = (customNames && customNames[i]) ? customNames[i] : (isBot ? `Бот ${i}` : COLORS[i].name);
-      applyPlayerSkin(el, displayName, isBot);
+      applyPlayerSkin(el, displayName, isBot, i);
       const team = teamMode ? (customTeams ? customTeams[i] : (i % 2)) : 0;
       players.push({
         pos: START_IDX, score: 0, hp: MAX_HP, el,
