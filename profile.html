@@ -107,6 +107,14 @@
     background: var(--surface); border: 1px solid var(--line-strong);
     box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
   }
+  .profile-sticker {
+    position: absolute; top: 16px; right: 18px; width: 92px; height: 92px; z-index: 4;
+    display: grid; place-items: center; pointer-events: none;
+    transform: rotate(4deg);
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .38));
+  }
+  .profile-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .profile-card.has-sticker .profile-head { padding-right: 96px; }
   .avatar-remove-btn {
     margin-top: 5px; padding: 0; border: 0; background: none; cursor: pointer;
     color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 700;
@@ -438,6 +446,8 @@
     .profile-head { gap: 12px; }
     .profile-avatar-wrap { width: 56px; height: 56px; }
     .profile-avatar { width: 100%; height: 100%; font-size: 23px; }
+    .profile-sticker { width: 76px; height: 76px; top: 12px; right: 12px; }
+    .profile-card.has-sticker .profile-head { padding-right: 82px; }
     .stats-grid { gap: 8px; }
     .stat-tile { padding: 12px 8px; }
     .profile-tabs-layout { grid-template-columns: 1fr; gap: 10px; }
@@ -465,6 +475,7 @@
   <main class="profile-main">
     <section class="profile-card" id="profileView" hidden aria-labelledby="profileTitle">
       <div class="profile-badge">👤 Профиль игрока</div>
+      <div class="profile-sticker" id="profileSticker" hidden aria-hidden="true"></div>
       <div class="profile-head">
         <div class="profile-avatar-wrap">
           <button class="profile-avatar" id="profileAvatar" type="button" aria-label="Фото профиля" disabled>И</button>
@@ -763,6 +774,9 @@
   const FRIENDS_KEY = "kubiki_online_v2_friends";
   const NOTIFICATIONS_KEY = "kubiki_online_v2_notifications";
   const CREATOR_NICK = "Егорыч";
+  const PROFILE_STICKERS = {
+    friendly_nicky: { name: "Дружелюбный Ники", image: "friendly-nicky.png" }
+  };
 
   const THEME_KEY = "perimeter-race-theme";
   const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
@@ -777,6 +791,7 @@
     restrictedText: document.getElementById("restrictedText"),
     blockBtn: document.getElementById("blockBtn"),
     profileAvatar: document.getElementById("profileAvatar"),
+    profileSticker: document.getElementById("profileSticker"),
     avatarBadge: document.getElementById("avatarBadge"),
     avatarInput: document.getElementById("avatarInput"),
     avatarRemoveBtn: document.getElementById("avatarRemoveBtn"),
@@ -1092,6 +1107,28 @@
     if (els.avatarBadge) els.avatarBadge.hidden = !isOwnProfile;
     if (els.avatarRemoveBtn) els.avatarRemoveBtn.hidden = !(isOwnProfile && !!avatar);
   }
+  function renderProfileSticker(account) {
+    if (!els.profileSticker) return;
+    const id = account && typeof account.equippedSticker === "string" ? account.equippedSticker : "";
+    const sticker = id && PROFILE_STICKERS[id] ? PROFILE_STICKERS[id] : null;
+    if (sticker) {
+      let img = els.profileSticker.querySelector("img");
+      if (!img) {
+        img = document.createElement("img");
+        els.profileSticker.appendChild(img);
+      }
+      img.src = sticker.image;
+      img.alt = "Стикер профиля «" + sticker.name + "»";
+      els.profileSticker.title = "Стикер профиля «" + sticker.name + "»";
+      els.profileSticker.hidden = false;
+      els.profileView.classList.add("has-sticker");
+    } else {
+      els.profileSticker.innerHTML = "";
+      els.profileSticker.hidden = true;
+      els.profileSticker.removeAttribute("title");
+      els.profileView.classList.remove("has-sticker");
+    }
+  }
   function handleAvatarFile(file) {
     if (!file || !profileContext || !profileContext.isOwnProfile) return;
     if (file.type && !/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type)) {
@@ -1365,6 +1402,7 @@
     if (els.creatorBadge) els.creatorBadge.hidden = !isGameCreator(nick);
     const avatar = account && isAvatarDataUrl(account.avatar) ? account.avatar : "";
     renderProfileAvatar(avatar, nick, isOwnProfile);
+    renderProfileSticker(account);
     if (!isOwnProfile) setAvatarMessage("");
     if (window.KubikiAchievements) {
       if (avatar && isOwnProfile) KubikiAchievements.setFlag(sessionNick || nick, "avatarSet");

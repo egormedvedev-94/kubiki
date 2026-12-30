@@ -65,6 +65,8 @@
   .market-item-top { display: flex; align-items: center; gap: 12px; }
   .market-item-preview { width: 76px; height: 76px; flex: none; border-radius: 50%; border: 2px solid rgba(255,209,102,.55); background: #fff7e6; display: grid; place-items: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
   .market-item-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .market-item-preview.is-sticker { border-radius: 18px; }
+  .market-item-preview.is-sticker img { object-fit: contain; padding: 4px; }
   .market-item-meta { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
   .market-item-type { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
   .market-item-name { margin: 0; font-size: 18px; line-height: 1.2; }
@@ -170,7 +172,19 @@
       type: "Скин игровой фишки",
       desc: "Жёлтый непромокаемый герой в капюшоне. Надевается на вашу фишку в партии.",
       price: 150,
-      image: "nepromokashka.png"
+      image: "nepromokashka.png",
+      slot: "skin",
+      equippedKey: "equippedSkin"
+    },
+    {
+      id: "friendly_nicky",
+      name: "Дружелюбный Ники",
+      type: "Стикер профиля",
+      desc: "Дружелюбный оранжевый робот с табличкой «Hi». Закрепляется справа в вашем профиле.",
+      price: 120,
+      image: "friendly-nicky.png",
+      slot: "sticker",
+      equippedKey: "equippedSticker"
     }
   ];
   const els = {
@@ -219,8 +233,9 @@
     if (!els.marketGrid) return;
     els.marketGrid.innerHTML = "";
     const owned = ownedIds(acc);
-    const equippedId = acc && typeof acc.equippedSkin === "string" ? acc.equippedSkin : "";
     MARKET_ITEMS.forEach(function (item) {
+      const equippedKey = item.equippedKey || "equippedSkin";
+      const equippedId = acc && typeof acc[equippedKey] === "string" ? acc[equippedKey] : "";
       const ownedItem = owned.indexOf(item.id) !== -1;
       const equipped = equippedId === item.id;
       const card = document.createElement("article");
@@ -229,10 +244,10 @@
       const top = document.createElement("div");
       top.className = "market-item-top";
       const preview = document.createElement("div");
-      preview.className = "market-item-preview";
+      preview.className = "market-item-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = "Скин фишки «" + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
       preview.appendChild(img);
       const meta = document.createElement("div");
       meta.className = "market-item-meta";
@@ -253,7 +268,7 @@
       if (equipped) {
         const tag = document.createElement("span");
         tag.className = "market-owned-tag";
-        tag.textContent = "Надето";
+        tag.textContent = item.slot === "sticker" ? "Прикреплено" : "Надето";
         meta.appendChild(tag);
       }
       top.appendChild(preview);
@@ -268,7 +283,7 @@
       if (creator && !ownedItem) {
         const note = document.createElement("p");
         note.className = "market-free-note";
-        note.textContent = "Вы создатель игры: этот предмет можно надеть бесплатно для теста или купить за монеты.";
+        note.textContent = "Вы создатель игры: этот предмет можно использовать бесплатно для теста или купить за монеты.";
         card.appendChild(note);
       }
 
@@ -314,6 +329,7 @@
     const coins = Math.max(0, Math.floor(Number(acc.coins) || 0));
     const creator = isCreator(nick);
     const owned = ownedIds(acc);
+    const equippedKey = item.equippedKey || "equippedSkin";
     if (action === "buy") {
       if (owned.indexOf(item.id) !== -1) {
         setStatus("Этот предмет уже куплен.", "ok");
@@ -325,27 +341,27 @@
       }
       acc.coins = coins - item.price;
       acc.ownedItems = owned.concat(item.id);
-      acc.equippedSkin = item.id;
+      acc[equippedKey] = item.id;
       accounts[key] = acc;
       saveAccounts(accounts);
       render();
-      setStatus("«" + item.name + "» куплен и надет.", "ok");
+      setStatus(item.slot === "sticker" ? "«" + item.name + "» куплен и прикреплён в профиле." : "«" + item.name + "» куплен и надет.", "ok");
     } else if (action === "equip") {
       if (!creator && owned.indexOf(item.id) === -1) {
         setStatus("Сначала купите предмет.", "err");
         return;
       }
-      acc.equippedSkin = item.id;
+      acc[equippedKey] = item.id;
       accounts[key] = acc;
       saveAccounts(accounts);
       render();
-      setStatus("«" + item.name + "» надет.", "ok");
+      setStatus(item.slot === "sticker" ? "«" + item.name + "» прикреплён в профиле." : "«" + item.name + "» надет.", "ok");
     } else if (action === "unequip") {
-      delete acc.equippedSkin;
+      delete acc[equippedKey];
       accounts[key] = acc;
       saveAccounts(accounts);
       render();
-      setStatus("«" + item.name + "» снят.", "ok");
+      setStatus(item.slot === "sticker" ? "«" + item.name + "» снят с профиля." : "«" + item.name + "» снят.", "ok");
     }
   }
   function paintTheme() {
