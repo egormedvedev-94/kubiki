@@ -1350,8 +1350,6 @@
     <div class="user-menu" id="userMenu" role="menu" aria-label="Меню профиля" hidden>
       <a class="user-menu-item" id="userMenuProfile" role="menuitem" href="profile.html">👤 Профиль</a>
       <a class="user-menu-item" id="userMenuSettings" role="menuitem" href="settings.html">⚙️ Настройки</a>
-      <a class="user-menu-item" id="userMenuMarket" role="menuitem" href="#market" data-online-tab="market">🛍 Маркет</a>
-      <button class="user-menu-item" id="userMenuInventory" role="menuitem" type="button" data-online-tab="inventory">🎒 Инвентарь</button>
     </div>
     <div class="user-menu user-action-menu" id="userActionMenu" role="menu" aria-label="Действия с игроком" hidden>
       <button class="user-menu-item" id="userActionFriend" type="button" role="menuitem" data-user-action="friend">👥 Добавить в друзья</button>
@@ -1883,8 +1881,6 @@
     userMenu: document.getElementById("userMenu"),
     userMenuProfile: document.getElementById("userMenuProfile"),
     userMenuSettings: document.getElementById("userMenuSettings"),
-    userMenuMarket: document.getElementById("userMenuMarket"),
-    userMenuInventory: document.getElementById("userMenuInventory"),
     onlineTabPanelLobby: document.getElementById("onlineTabPanelLobby"),
     onlineTabPanelMarket: document.getElementById("onlineTabPanelMarket"),
     onlineTabPanelInventory: document.getElementById("onlineTabPanelInventory"),
@@ -4698,7 +4694,7 @@
       toggleUserMenu();
     });
   }
-  [els.userMenuProfile, els.userMenuSettings, els.userMenuMarket, els.userMenuInventory].forEach(function (link) {
+  [els.userMenuProfile, els.userMenuSettings].forEach(function (link) {
     if (link) link.addEventListener("click", closeUserMenu);
   });
   Array.from(document.querySelectorAll("[data-online-tab]")).forEach(function (btn) {
