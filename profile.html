@@ -351,6 +351,23 @@
   .profile-actions .btn-friend.is-pending { color: var(--gold); background: rgba(255, 209, 102, .1); border-color: rgba(255, 209, 102, .42); box-shadow: none; }
   .profile-actions .btn-friend.is-pending:hover { background: rgba(255, 209, 102, .18); }
 
+  .profile-tabs-layout { display: grid; grid-template-columns: 122px minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 4px; }
+  .profile-tabs { display: flex; flex-direction: column; gap: 6px; }
+  .profile-tab {
+    display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 11px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 800;
+    text-align: left; cursor: pointer; line-height: 1.25; transition: color .2s, border-color .2s, background .2s;
+  }
+  .profile-tab:hover { color: var(--text); border-color: var(--line-strong); background: rgba(255, 255, 255, .06); }
+  .profile-tab.is-active { color: var(--gold); border-color: var(--gold); background: rgba(255, 209, 102, .12); box-shadow: 0 8px 20px rgba(255, 209, 102, .12); }
+  .profile-tab:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  [data-theme="light"] .profile-tab { background: rgba(16, 32, 58, .03); }
+  .profile-tab-panels { min-width: 0; }
+  .profile-tab-panel { min-width: 0; }
+  .profile-tab-panel .achievements-box { margin: 0; padding: 0; border: 0; background: transparent; }
+  .profile-tab-panel .achievements-box .ach-list { max-height: 520px; }
+
   .security-box {
     margin: 0 0 18px; padding: 14px; border-radius: 16px;
     border: 1px solid var(--line); background: var(--surface-2);
@@ -423,6 +440,10 @@
     .profile-avatar { width: 100%; height: 100%; font-size: 23px; }
     .stats-grid { gap: 8px; }
     .stat-tile { padding: 12px 8px; }
+    .profile-tabs-layout { grid-template-columns: 1fr; gap: 10px; }
+    .profile-tabs { flex-direction: row; }
+    .profile-tab { flex: 1; justify-content: center; white-space: nowrap; }
+    .ach-list { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -462,66 +483,49 @@
       <p class="field-error avatar-error" id="avatarError" role="alert" hidden></p>
       <input type="file" id="avatarInput" accept="image/*" aria-label="Выбрать фото профиля" hidden>
       <p class="profile-lead">Онлайн-статистика аккаунта. Учитываются только завершённые онлайн-партии (включая командные и «Босс на Финише»).</p>
-      <div class="stats-grid">
-        <div class="stat-tile">
-          <div class="stat-value gold" id="statGames">0</div>
-          <div class="stat-label">Сыграно партий</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-value green" id="statWins">0</div>
-          <div class="stat-label">Побед</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-value violet" id="statWinrate">0%</div>
-          <div class="stat-label">Процент побед</div>
-        </div>
-      </div>
-      <div class="winrate-box">
-        <div class="winrate-top">
-          <span class="winrate-title">Доля побед</span>
-          <span class="winrate-value" id="winrateValue">0%</span>
-        </div>
-        <div class="winrate-bar" role="progressbar" aria-label="Доля побед" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="winrateBar"><div class="winrate-fill" id="winrateFill"></div></div>
-      </div>
-      <p class="profile-note" id="profileLastGame">Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.</p>
-      <section class="achievements-box" id="achievementsBox" aria-labelledby="achievementsTitle">
-        <div class="ach-head">
-          <div>
-            <h2 class="ach-title" id="achievementsTitle">🏆 Достижения</h2>
-            <p class="ach-summary" id="achievementsSummary">Открыто 0</p>
-          </div>
-        </div>
-        <div class="ach-list" id="achievementsList"></div>
-      </section>
-      <section class="security-box" id="securityBox" hidden aria-labelledby="securityTitle">
-        <h2 class="security-title" id="securityTitle">🔐 Доступ и безопасность</h2>
-        <p class="security-status" id="recoveryStatus">Код восстановления не создан.</p>
-        <div class="security-actions">
-          <button class="btn btn-wide" id="createRecoveryBtn" type="button">Создать код восстановления</button>
-        </div>
-        <div class="recovery-code-result" id="recoveryCodeResult" hidden>
-          <p>Ваш код восстановления — сохраните его в надёжном месте:</p>
-          <div class="recovery-code-box" id="profileRecoveryCodeBox"></div>
-          <div class="security-actions">
-            <button class="btn btn-wide" id="copyProfileRecoveryBtn" type="button">Скопировать код</button>
-          </div>
-        </div>
-        <details class="change-code-details" id="changeCodeDetails">
-          <summary>Сменить личный код</summary>
-          <div class="security-form">
-            <label for="currentCodeInput">Текущий личный код</label>
-            <input id="currentCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="off">
-            <label for="newCodeInput">Новый личный код</label>
-            <input id="newCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="new-password">
-            <label for="newCodeInput2">Повторите новый код</label>
-            <input id="newCodeInput2" type="text" inputmode="numeric" maxlength="6" placeholder="Ещё раз 6 цифр" autocomplete="new-password">
-            <p class="field-error" id="changeCodeError" role="alert"></p>
-            <div class="security-actions">
-              <button class="btn btn-primary btn-wide" id="changeCodeBtn" type="button">Сменить личный код</button>
+      <div class="profile-tabs-layout">
+        <aside class="profile-tabs" role="tablist" aria-label="Разделы профиля" aria-orientation="vertical">
+          <button class="profile-tab is-active" id="profileTabStats" type="button" role="tab" aria-selected="true" aria-controls="profilePanelStats" data-profile-tab="stats">📊 Статистика</button>
+          <button class="profile-tab" id="profileTabAchievements" type="button" role="tab" aria-selected="false" aria-controls="profilePanelAchievements" data-profile-tab="achievements">🏆 Достижения</button>
+        </aside>
+        <div class="profile-tab-panels">
+          <div class="profile-tab-panel" id="profilePanelStats" role="tabpanel" aria-labelledby="profileTabStats">
+            <div class="stats-grid">
+              <div class="stat-tile">
+                <div class="stat-value gold" id="statGames">0</div>
+                <div class="stat-label">Сыграно партий</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-value green" id="statWins">0</div>
+                <div class="stat-label">Побед</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-value violet" id="statWinrate">0%</div>
+                <div class="stat-label">Процент побед</div>
+              </div>
             </div>
+            <div class="winrate-box">
+              <div class="winrate-top">
+                <span class="winrate-title">Доля побед</span>
+                <span class="winrate-value" id="winrateValue">0%</span>
+              </div>
+              <div class="winrate-bar" role="progressbar" aria-label="Доля побед" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="winrateBar"><div class="winrate-fill" id="winrateFill"></div></div>
+            </div>
+            <p class="profile-note" id="profileLastGame">Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь.</p>
           </div>
-        </details>
-      </section>
+          <div class="profile-tab-panel" id="profilePanelAchievements" role="tabpanel" aria-labelledby="profileTabAchievements" hidden>
+            <section class="achievements-box" id="achievementsBox" aria-labelledby="achievementsTitle">
+              <div class="ach-head">
+                <div>
+                  <h2 class="ach-title" id="achievementsTitle">🏆 Достижения</h2>
+                  <p class="ach-summary" id="achievementsSummary">Открыто 0</p>
+                </div>
+              </div>
+              <div class="ach-list" id="achievementsList"></div>
+            </section>
+          </div>
+        </div>
+      </div>
       <div class="profile-actions">
         <button class="btn btn-friend btn-wide" id="friendBtn" type="button" hidden aria-pressed="false" aria-label="Добавить в друзья">Добавить в друзья</button>
         <a class="btn btn-wide" id="friendLoginLink" href="online.html" hidden>Войдите, чтобы добавить в друзья</a>
@@ -783,6 +787,10 @@
     achievementsBox: document.getElementById("achievementsBox"),
     achievementsSummary: document.getElementById("achievementsSummary"),
     achievementsList: document.getElementById("achievementsList"),
+    profileTabStats: document.getElementById("profileTabStats"),
+    profileTabAchievements: document.getElementById("profileTabAchievements"),
+    profilePanelStats: document.getElementById("profilePanelStats"),
+    profilePanelAchievements: document.getElementById("profilePanelAchievements"),
     profileSince: document.getElementById("profileSince"),
     statGames: document.getElementById("statGames"),
     statWins: document.getElementById("statWins"),
@@ -885,6 +893,26 @@
 
   let profileContext = null;
   let recoveryShownForNick = "";
+  let activeProfileTab = "stats";
+
+  function setProfileTab(tab) {
+    const next = tab === "achievements" ? "achievements" : "stats";
+    activeProfileTab = next;
+    if (els.profileTabStats) {
+      const active = next === "stats";
+      els.profileTabStats.classList.toggle("is-active", active);
+      els.profileTabStats.setAttribute("aria-selected", active ? "true" : "false");
+      els.profileTabStats.tabIndex = active ? 0 : -1;
+    }
+    if (els.profileTabAchievements) {
+      const active = next === "achievements";
+      els.profileTabAchievements.classList.toggle("is-active", active);
+      els.profileTabAchievements.setAttribute("aria-selected", active ? "true" : "false");
+      els.profileTabAchievements.tabIndex = active ? 0 : -1;
+    }
+    if (els.profilePanelStats) els.profilePanelStats.hidden = next !== "stats";
+    if (els.profilePanelAchievements) els.profilePanelAchievements.hidden = next !== "achievements";
+  }
 
   function hashPersonalCode(nick, code) {
     const source = accountKey(nick) + "|" + String(code) + "|kubiki-online-v2";
@@ -1331,6 +1359,7 @@
     els.guestView.hidden = true;
     if (els.restrictedView) els.restrictedView.hidden = true;
     els.profileView.hidden = false;
+    setProfileTab(activeProfileTab);
 
     els.profileTitle.textContent = nick;
     if (els.creatorBadge) els.creatorBadge.hidden = !isGameCreator(nick);
@@ -1391,24 +1420,6 @@
         els.friendBtn.title = already ? "Убрать " + nick + " из друзей" : pending ? "Отменить заявку в друзья" : "Отправить заявку в друзья";
       }
     }
-    if (els.securityBox) {
-      if (!isOwnProfile) {
-        els.securityBox.hidden = true;
-      } else {
-        els.securityBox.hidden = false;
-        const hasRecovery = !!(account && account.recoveryHash);
-        if (els.recoveryStatus) {
-          els.recoveryStatus.textContent = hasRecovery
-            ? "Код восстановления создан. Он понадобится, если вы забудете личный код после выхода из профиля."
-            : "Код восстановления не создан. Создайте его, чтобы восстановить доступ, если забудете личный код.";
-        }
-        if (els.createRecoveryBtn) {
-          els.createRecoveryBtn.textContent = hasRecovery ? "Сгенерировать новый код восстановления" : "Создать код восстановления";
-        }
-        if (els.recoveryCodeResult && recoveryShownForNick !== nick) els.recoveryCodeResult.hidden = true;
-      }
-    }
-
     els.statGames.textContent = games.toLocaleString("ru-RU");
     els.statWins.textContent = wins.toLocaleString("ru-RU");
     els.statWinrate.textContent = pct + "%";
@@ -1450,6 +1461,20 @@
       removeProfileAvatar();
     });
   }
+  const profileTabs = [els.profileTabStats, els.profileTabAchievements].filter(Boolean);
+  profileTabs.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      setProfileTab(btn.dataset.profileTab);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const dir = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
+      const next = profileTabs[(idx + dir + profileTabs.length) % profileTabs.length];
+      setProfileTab(next.dataset.profileTab);
+      next.focus();
+    });
+  });
 
   if (els.friendBtn) {
     els.friendBtn.addEventListener("click", function () {
