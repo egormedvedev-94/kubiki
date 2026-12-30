@@ -481,6 +481,7 @@
         <button class="btn btn-friend btn-wide" id="friendBtn" type="button" hidden aria-pressed="false" aria-label="Добавить в друзья">Добавить в друзья</button>
         <a class="btn btn-wide" id="friendLoginLink" href="online.html" hidden>Войдите, чтобы добавить в друзья</a>
         <a class="btn btn-wide" id="adminLink" href="admin.html" hidden>🛡️ Админ-панель</a>
+        <button class="btn btn-danger btn-wide" id="blockBtn" type="button" hidden>🚫 Заблокировать</button>
         <a class="btn btn-primary btn-wide" href="online.html">В онлайн-лобби <span aria-hidden="true">→</span></a>
         <button class="btn btn-danger btn-wide" id="logoutBtn" type="button" title="Выйти из онлайн-режима">Выйти из профиля</button>
       </div>
@@ -492,6 +493,16 @@
       <p class="profile-lead">Профиль привязан к никнейму и личному коду из онлайн-лобби. Войдите, чтобы сыгранные онлайн-партии и победы учитывались в статистике.</p>
       <div class="profile-actions">
         <a class="btn btn-primary btn-wide" href="online.html">Войти в онлайн <span aria-hidden="true">→</span></a>
+        <a class="btn btn-wide" href="index.html">На главную</a>
+      </div>
+    </section>
+
+    <section class="profile-card" id="restrictedView" hidden aria-labelledby="restrictedTitle">
+      <div class="profile-badge">👤 Профиль игрока</div>
+      <h1 class="guest-title" id="restrictedTitle">Профиль недоступен</h1>
+      <p class="profile-lead" id="restrictedText"></p>
+      <div class="profile-actions">
+        <a class="btn btn-primary btn-wide" href="online.html">В онлайн-лобби <span aria-hidden="true">→</span></a>
         <a class="btn btn-wide" href="index.html">На главную</a>
       </div>
     </section>
@@ -517,6 +528,10 @@
   const els = {
     profileView: document.getElementById("profileView"),
     guestView: document.getElementById("guestView"),
+    restrictedView: document.getElementById("restrictedView"),
+    restrictedTitle: document.getElementById("restrictedTitle"),
+    restrictedText: document.getElementById("restrictedText"),
+    blockBtn: document.getElementById("blockBtn"),
     profileAvatar: document.getElementById("profileAvatar"),
     avatarBadge: document.getElementById("avatarBadge"),
     avatarInput: document.getElementById("avatarInput"),
@@ -865,6 +880,81 @@
     render();
   }
 
+  function getBlockedKeysFromAccount(account) {
+    if (!account || !Array.isArray(account.blocked)) return [];
+    return account.blocked.map(function (key) { return accountKey(key); }).filter(Boolean);
+  }
+  function getProfileRestriction(account, targetKey, sessionNick, isOwnProfile) {
+    if (isOwnProfile) return null;
+    if (!account || typeof account !== "object") return null;
+    const viewerKey = sessionNick ? accountKey(sessionNick) : "";
+    const blocked = getBlockedKeysFromAccount(account);
+    if (viewerKey && blocked.indexOf(viewerKey) !== -1) {
+      return { title: "Профиль недоступен", text: "Пользователь ограничил доступ к своему профилю." };
+    }
+    const viewerAccount = viewerKey ? readJson(ACCOUNTS_KEY)[viewerKey] : null;
+    const viewerBlocked = viewerAccount && Array.isArray(viewerAccount.blocked) ? viewerAccount.blocked.map(accountKey) : [];
+    if (account.profileVisibility === "friends" && viewerKey && viewerBlocked.indexOf(targetKey) !== -1) return null;
+    if (account.profileVisibility === "friends") {
+      const friends = viewerKey ? getFriendKeys(viewerKey) : [];
+      if (!viewerKey || friends.indexOf(targetKey) === -1) {
+        return {
+          title: "Профиль доступен только друзьям",
+          text: viewerKey
+            ? "Этот игрок открыл профиль только для друзей. Добавьте его в друзья, чтобы увидеть статистику."
+            : "Этот игрок открыл профиль только для друзей. Войдите в онлайн-режим и добавьте его в друзья, чтобы увидеть статистику."
+        };
+      }
+    }
+    return null;
+  }
+  function removeFriendPairByKeys(aKey, bKey) {
+    const db = loadFriendsDb();
+    [[aKey, bKey], [bKey, aKey]].forEach(function (pair) {
+      const owner = pair[0], other = pair[1];
+      const list = Array.isArray(db[owner]) ? db[owner].filter(function (k) { return k !== other; }) : [];
+      if (list.length) db[owner] = list; else delete db[owner];
+    });
+    saveFriendsDb(db);
+  }
+  function clearFriendRequestsBetween(aKey, bKey) {
+    const db = loadNotificationsDb();
+    [aKey, bKey].forEach(function (ownerKey) {
+      const otherKey = ownerKey === aKey ? bKey : aKey;
+      if (!Array.isArray(db[ownerKey])) return;
+      db[ownerKey] = db[ownerKey].filter(function (n) {
+        return !(n && n.type === "friend_request" && (accountKey(n.fromKey || n.fromNick) === otherKey || accountKey(n.toKey || n.toNick) === otherKey));
+      });
+      if (!db[ownerKey].length) delete db[ownerKey];
+    });
+    saveNotificationsDb(db);
+  }
+  function toggleProfileBlock() {
+    if (!profileContext || !profileContext.sessionNick || !profileContext.viewingOther || profileContext.restricted) return;
+    const myKey = accountKey(profileContext.sessionNick);
+    const targetKey = profileContext.key;
+    if (!myKey || !targetKey || myKey === targetKey) return;
+    const accounts = loadAccounts();
+    const myAcc = accounts[myKey] && typeof accounts[myKey] === "object" ? accounts[myKey] : { nick: profileContext.sessionNick, createdAt: Date.now() };
+    const blocked = Array.isArray(myAcc.blocked) ? myAcc.blocked.map(accountKey).filter(Boolean) : [];
+    const idx = blocked.indexOf(targetKey);
+    let nowBlocked = false;
+    if (idx >= 0) {
+      blocked.splice(idx, 1);
+    } else {
+      blocked.push(targetKey);
+      nowBlocked = true;
+    }
+    if (blocked.length) myAcc.blocked = blocked; else delete myAcc.blocked;
+    accounts[myKey] = myAcc;
+    saveAccounts(accounts);
+    if (nowBlocked) {
+      removeFriendPairByKeys(myKey, targetKey);
+      clearFriendRequestsBetween(myKey, targetKey);
+    }
+    render();
+  }
+
   function render() {
     const session = loadSession();
     const sessionNick = session && session.nick ? session.nick.trim() : "";
@@ -874,14 +964,28 @@
       profileContext = null;
       els.profileView.hidden = true;
       els.guestView.hidden = false;
+      if (els.restrictedView) els.restrictedView.hidden = true;
       return;
     }
     const key = accountKey(nick);
     const isOwnProfile = !!sessionNick && accountKey(sessionNick) === key;
     const viewingOther = !!requestedNick && !isOwnProfile;
-    profileContext = { requestedNick: requestedNick, nick: nick, key: key, sessionNick: sessionNick, isOwnProfile: isOwnProfile, viewingOther: viewingOther };
     const accounts = readJson(ACCOUNTS_KEY);
     const account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
+    const restriction = getProfileRestriction(account, key, sessionNick, isOwnProfile);
+    if (restriction) {
+      profileContext = { requestedNick: requestedNick, nick: nick, key: key, sessionNick: sessionNick, isOwnProfile: false, viewingOther: true, restricted: true };
+      els.profileView.hidden = true;
+      els.guestView.hidden = true;
+      if (els.restrictedView) {
+        els.restrictedView.hidden = false;
+        if (els.restrictedTitle) els.restrictedTitle.textContent = restriction.title;
+        if (els.restrictedText) els.restrictedText.textContent = restriction.text;
+      }
+      document.title = "Профиль " + nick + " — Кубики и коварство";
+      return;
+    }
+    profileContext = { requestedNick: requestedNick, nick: nick, key: key, sessionNick: sessionNick, isOwnProfile: isOwnProfile, viewingOther: viewingOther };
     const statsDb = readJson(STATS_KEY);
     const stats = statsDb[key] && typeof statsDb[key] === "object" ? statsDb[key] : {};
 
@@ -890,6 +994,7 @@
     const pct = games > 0 ? Math.round((wins / games) * 100) : 0;
 
     els.guestView.hidden = true;
+    if (els.restrictedView) els.restrictedView.hidden = true;
     els.profileView.hidden = false;
 
     els.profileTitle.textContent = nick;
@@ -902,6 +1007,13 @@
     document.title = "Профиль " + nick + " — Кубики и коварство";
     if (els.logoutBtn) els.logoutBtn.hidden = !isOwnProfile;
     if (els.adminLink) els.adminLink.hidden = !(isOwnProfile && isGameCreator(nick));
+    const ownerKeyForView = sessionNick ? accountKey(sessionNick) : "";
+    const myAccountForView = ownerKeyForView && accounts[ownerKeyForView] && typeof accounts[ownerKeyForView] === "object" ? accounts[ownerKeyForView] : null;
+    const iBlockedTarget = !!(viewingOther && myAccountForView && getBlockedKeysFromAccount(myAccountForView).indexOf(key) !== -1);
+    if (els.blockBtn) {
+      els.blockBtn.hidden = !(!!sessionNick && viewingOther);
+      els.blockBtn.textContent = iBlockedTarget ? "✅ Разблокировать" : "🚫 Заблокировать";
+    }
     if (els.friendBtn && els.friendLoginLink) {
       if (!viewingOther) {
         els.friendBtn.hidden = true;
@@ -909,6 +1021,9 @@
       } else if (!sessionNick) {
         els.friendBtn.hidden = true;
         els.friendLoginLink.hidden = false;
+      } else if (iBlockedTarget) {
+        els.friendBtn.hidden = true;
+        els.friendLoginLink.hidden = true;
       } else {
         const ownerKey = accountKey(sessionNick);
         const already = getFriendKeys(ownerKey).indexOf(key) >= 0;
@@ -994,6 +1109,11 @@
         sendFriendRequest(profileContext.sessionNick, ownerKey, targetKey, profileContext.nick);
       }
       render();
+    });
+  }
+  if (els.blockBtn) {
+    els.blockBtn.addEventListener("click", function () {
+      toggleProfileBlock();
     });
   }
 
