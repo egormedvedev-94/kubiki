@@ -545,6 +545,33 @@
 
   /* ===== Друзья ===== */
   .friends-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+
+  /* ===== Поиск игроков ===== */
+  .player-search-panel { margin-bottom: 18px; }
+  .player-search-form { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+  .player-search-field { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(3, 9, 22, .55); transition: border-color .2s, box-shadow .2s; }
+  [data-theme="light"] .player-search-field { background: #fff; }
+  .player-search-field:focus-within { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255, 209, 102, .22); }
+  .player-search-icon { flex: none; color: var(--muted); font-size: 14px; line-height: 1; }
+  .player-search-input { flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 13.5px; }
+  .player-search-input::placeholder { color: var(--dim); }
+  .player-search-input::-webkit-search-cancel-button { display: none; }
+  .player-search-clear { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-family: inherit; font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+  .player-search-clear:hover { background: rgba(255, 255, 255, .16); color: var(--text); }
+  [data-theme="light"] .player-search-clear { background: rgba(16, 32, 58, .07); }
+  .btn-player-search { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #ffe49a, #ffb638); color: #231300; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(255, 182, 56, .22); transition: filter .15s, transform .12s; }
+  .btn-player-search:hover { filter: brightness(1.06); }
+  .btn-player-search:active { transform: translateY(1px); }
+  .btn-player-search:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  .player-search-hint { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .player-search-results { margin-top: 12px; }
+  .player-search-results .friend-invite { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .player-search-tag { flex: none; display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--muted); font-size: 10px; font-weight: 800; white-space: nowrap; }
+  @media (max-width: 520px) {
+    .player-search-field { flex-basis: 100%; }
+    .btn-player-search { flex: 1; }
+    .player-search-results { grid-template-columns: 1fr; }
+  }
   .friends-empty {
     grid-column: 1 / -1; padding: 18px 16px; text-align: center; border-radius: 14px;
     border: 1.5px dashed var(--line); background: var(--surface-2);
@@ -1372,6 +1399,25 @@
         <p class="lobby-sub">Общайтесь в общем чате, создавайте комнаты и присоединяйтесь к другим игрокам.</p>
       </div>
 
+      <section class="panel player-search-panel" aria-labelledby="playerSearchTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="playerSearchTitle">🔍 Поиск игроков</h2>
+            <p class="panel-sub">Введите никнейм или его часть — покажем найденных игроков.</p>
+          </div>
+        </div>
+        <form class="player-search-form" id="playerSearchForm" role="search" novalidate>
+          <div class="player-search-field">
+            <span class="player-search-icon" aria-hidden="true">🔍</span>
+            <input class="player-search-input" id="playerSearchInput" type="search" maxlength="20" placeholder="Например, Алекс" autocomplete="off" spellcheck="false" aria-label="Поиск игроков по никнейму">
+            <button class="player-search-clear" id="playerSearchClear" type="button" aria-label="Очистить поиск" title="Очистить" hidden>×</button>
+          </div>
+          <button class="btn-player-search" type="submit">Найти</button>
+        </form>
+        <p class="player-search-hint" id="playerSearchHint" role="status" aria-live="polite" hidden></p>
+        <div class="friends-list player-search-results" id="playerSearchResults" aria-live="polite" hidden></div>
+      </section>
+
       <section class="panel chat-panel" aria-labelledby="chatTitle">
         <div class="panel-head">
           <h2 id="chatTitle">💬 Общий чат</h2>
@@ -1891,6 +1937,11 @@
     onlineInventoryGrid: document.getElementById("onlineInventoryGrid"),
     onlineInventorySummary: document.getElementById("onlineInventorySummary"),
     onlineInventoryEmpty: document.getElementById("onlineInventoryEmpty"),
+    playerSearchForm: document.getElementById("playerSearchForm"),
+    playerSearchInput: document.getElementById("playerSearchInput"),
+    playerSearchClear: document.getElementById("playerSearchClear"),
+    playerSearchHint: document.getElementById("playerSearchHint"),
+    playerSearchResults: document.getElementById("playerSearchResults"),
     userActionMenu: document.getElementById("userActionMenu"),
     userActionFriend: document.getElementById("userActionFriend"),
     userActionInvite: document.getElementById("userActionInvite"),
@@ -1981,6 +2032,7 @@
 
   let me = null;
   let activeOnlineTab = "lobby";
+  let playerSearchTimer = null;
   let state = createState();
   let heartbeatTimer = null;
   let pruneTimer = null;
@@ -3474,6 +3526,138 @@
     }
   }
 
+  function collectPlayerSearchDirectory() {
+    const map = new Map();
+    function addNick(rawNick, opts) {
+      const nick = String(rawNick || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const key = accountKey(nick);
+      if (!key) return;
+      let entry = map.get(key);
+      if (!entry) {
+        entry = { key: key, nick: nick, online: false, isMe: false };
+        map.set(key, entry);
+      }
+      if (opts && opts.online) entry.online = true;
+      if (opts && opts.isMe) entry.isMe = true;
+    }
+    const accounts = loadAccounts();
+    Object.keys(accounts).forEach(function (key) {
+      const acc = accounts[key];
+      if (acc && typeof acc === "object") addNick(acc.nick || key);
+    });
+    if (me) addNick(me.nick, { isMe: true });
+    if (state.peers && typeof state.peers.forEach === "function") {
+      const now = Date.now();
+      state.peers.forEach(function (peer) {
+        if (!peer || !peer.nick) return;
+        const last = Number(peer.lastSeen) || 0;
+        if (!last || now - last <= PEER_TTL) addNick(peer.nick, { online: true });
+      });
+    }
+    if (Array.isArray(state.messages)) {
+      state.messages.forEach(function (msg) { if (msg && msg.nick) addNick(msg.nick); });
+    }
+    return Array.from(map.values());
+  }
+  function renderPlayerSearch() {
+    if (!els.playerSearchInput || !els.playerSearchResults || !els.playerSearchHint) return;
+    const raw = String(els.playerSearchInput.value || "").replace(/\s+/g, " ").trim();
+    if (els.playerSearchClear) els.playerSearchClear.hidden = !raw;
+    if (!raw) {
+      els.playerSearchResults.innerHTML = "";
+      els.playerSearchResults.hidden = true;
+      els.playerSearchHint.hidden = true;
+      els.playerSearchHint.textContent = "";
+      return;
+    }
+    const q = accountKey(raw);
+    const matches = collectPlayerSearchDirectory().filter(function (entry) { return entry.key.indexOf(q) !== -1; });
+    matches.sort(function (a, b) {
+      if (a.online !== b.online) return a.online ? -1 : 1;
+      return a.nick.localeCompare(b.nick, "ru");
+    });
+    els.playerSearchResults.innerHTML = "";
+    if (!matches.length) {
+      els.playerSearchResults.hidden = true;
+      els.playerSearchHint.hidden = false;
+      els.playerSearchHint.textContent = "Игроки по запросу «" + raw + "» не найдены.";
+      return;
+    }
+    const shown = matches.slice(0, 20);
+    els.playerSearchHint.hidden = false;
+    els.playerSearchHint.textContent = "Найдено игроков: " + matches.length + (matches.length > shown.length ? " · показаны первые 20" : "");
+    els.playerSearchResults.hidden = false;
+    shown.forEach(function (entry) {
+      const row = document.createElement("div");
+      row.className = "friend-row" + (entry.online ? " is-online" : "");
+      const avatar = document.createElement("span");
+      avatar.className = "friend-avatar";
+      avatar.style.background = colorForNick(entry.nick);
+      avatar.textContent = (entry.nick.trim().charAt(0) || "И").toUpperCase();
+      const info = document.createElement("div");
+      info.className = "friend-info";
+      const nameRow = document.createElement("div");
+      nameRow.className = "friend-name-row";
+      const profileUrl = "profile.html?nick=" + encodeURIComponent(entry.nick);
+      const nameLink = document.createElement("a");
+      nameLink.className = "friend-name";
+      nameLink.href = profileUrl;
+      nameLink.textContent = entry.nick;
+      nameLink.title = "Открыть профиль " + entry.nick;
+      nameRow.appendChild(nameLink);
+      if (isGameCreator(entry.nick)) nameRow.appendChild(makeCreatorBadge(true));
+      if (entry.isMe) {
+        const tag = document.createElement("span");
+        tag.className = "player-search-tag";
+        tag.textContent = "Вы";
+        nameRow.appendChild(tag);
+      }
+      info.appendChild(nameRow);
+      const status = document.createElement("span");
+      status.className = "friend-status" + (entry.online ? " online" : "");
+      status.textContent = entry.online ? "В сети" : "Не в сети";
+      info.appendChild(status);
+      const actions = document.createElement("div");
+      actions.className = "friend-actions";
+      const openLink = document.createElement("a");
+      openLink.className = "friend-invite";
+      openLink.href = profileUrl;
+      openLink.textContent = "Профиль";
+      actions.appendChild(openLink);
+      row.appendChild(avatar);
+      row.appendChild(info);
+      row.appendChild(actions);
+      els.playerSearchResults.appendChild(row);
+    });
+  }
+  function bindPlayerSearch() {
+    if (!els.playerSearchForm || !els.playerSearchInput) return;
+    els.playerSearchForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (playerSearchTimer) { clearTimeout(playerSearchTimer); playerSearchTimer = null; }
+      renderPlayerSearch();
+    });
+    els.playerSearchInput.addEventListener("input", function () {
+      if (playerSearchTimer) clearTimeout(playerSearchTimer);
+      playerSearchTimer = setTimeout(function () {
+        playerSearchTimer = null;
+        renderPlayerSearch();
+      }, 120);
+    });
+    els.playerSearchInput.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && els.playerSearchInput.value) {
+        els.playerSearchInput.value = "";
+        renderPlayerSearch();
+      }
+    });
+    if (els.playerSearchClear) {
+      els.playerSearchClear.addEventListener("click", function () {
+        els.playerSearchInput.value = "";
+        renderPlayerSearch();
+        els.playerSearchInput.focus();
+      });
+    }
+  }
   function renderOnlineCount() {
     if (me) state.peers.set(me.sid, { sid: me.sid, nick: me.nick, lastSeen: Date.now() });
     if (els.chatOnlineCount) {
@@ -3481,6 +3665,7 @@
       els.chatOnlineCount.textContent = "В лобби: " + count;
     }
     renderFriends();
+    if (els.playerSearchInput && els.playerSearchInput.value.trim()) renderPlayerSearch();
   }
 
   /* ==================== Друзья ==================== */
@@ -4688,6 +4873,7 @@
     }
   });
 
+  bindPlayerSearch();
   if (els.userProfileLink) {
     els.userProfileLink.addEventListener("click", function (e) {
       e.preventDefault();
