@@ -1146,7 +1146,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 .board.targeting-teleport .cell.valid:hover { background: rgba(167,139,250,.4); color: #2a0040; box-shadow: inset 0 0 0 2px #a78bfa,0 0 18px rgba(167,139,250,.8); animation: none; }
 .puppet-card { box-shadow: 0 0 0 2px rgba(236,72,153,.7),0 0 40px rgba(236,72,153,.5),0 24px 60px rgba(0,0,0,.6) !important; }
   @keyframes antiviralPulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.15);} }
-  .piece { position: absolute; width: calc(100%/13*0.55); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%); transition: left .12s linear, top .12s linear; pointer-events: none; z-index: 5; border: 2px solid var(--piece-ring); box-shadow: var(--piece-shadow); }
+  .piece { position: absolute; width: calc(100%/13*0.55); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%); transition: left .12s linear, top .12s linear, width .15s ease; pointer-events: none; z-index: 5; border: 2px solid var(--piece-ring); box-shadow: var(--piece-shadow); }
+  .piece[data-pile="2"] { width: calc(100%/13*0.39); }
+  .piece[data-pile="3"] { width: calc(100%/13*0.38); }
+  .piece[data-pile="4"] { width: calc(100%/13*0.38); }
   .piece.bot { border-color: var(--bot-ring); box-shadow: 0 0 0 2px var(--bot-glow), var(--piece-shadow); }
   .piece.frozen-piece { filter: hue-rotate(160deg) brightness(1.25); border-color: #a5f3fc; box-shadow: 0 0 0 3px rgba(165,243,252,.8),0 0 20px rgba(165,243,252,.9),var(--piece-shadow); }
   .piece.blocked-piece { filter: grayscale(.4) brightness(.8); border-color: #ff7a7a; box-shadow: 0 0 0 3px rgba(255,122,122,.8),0 0 20px rgba(255,122,122,.9),var(--piece-shadow); }
@@ -2551,9 +2554,9 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   const OFFS = {
     1: [[0,0]],
-    2: [[-0.22,0],[0.22,0]],
-    3: [[-0.22,-0.20],[0.22,-0.20],[0,0.22]],
-    4: [[-0.22,-0.22],[0.22,-0.22],[-0.22,0.22],[0.22,0.22]]
+    2: [[-0.205,0],[0.205,0]],
+    3: [[-0.20,-0.17],[0.20,-0.17],[0,0.20]],
+    4: [[-0.205,-0.205],[0.205,-0.205],[-0.205,0.205],[0.205,0.205]]
   };
   const PIPS = { 1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8] };
 
@@ -5627,6 +5630,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       const offs = OFFS[n] || OFFS[4];
       list.forEach((p, k) => {
         const [ox, oy] = offs[k % offs.length];
+        p.el.dataset.pile = String(n);
         p.el.style.left = ((c + 0.5 + ox) / SIZE * 100) + "%";
         p.el.style.top  = ((r + 0.5 + oy) / SIZE * 100) + "%";
         p.el.classList.toggle("frozen-piece", !!p.frozen);
