@@ -87,6 +87,25 @@
   .market-status { min-height: 20px; margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
   .market-status.ok { color: var(--green); }
   .market-status.err { color: var(--danger); }
+  .market-inventory { margin-top: 18px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); }
+  .inventory-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .inventory-title { margin: 0 0 4px; font-size: 16px; }
+  .inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
+  .inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); transition: border-color .2s, box-shadow .2s; }
+  [data-theme="light"] .inventory-item { background: #fff; }
+  .inventory-item.is-equipped { border-color: rgba(255, 209, 102, .58); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .18); }
+  .inventory-item.is-highlighted { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 209, 102, .55), 0 8px 22px rgba(0,0,0,.22); }
+  .inventory-preview { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 2px solid rgba(255,209,102,.55); background: #fff7e6; display: grid; place-items: center; overflow: hidden; }
+  .inventory-preview.is-sticker { border-radius: 13px; }
+  .inventory-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .inventory-preview.is-sticker img { object-fit: contain; padding: 3px; }
+  .inventory-info { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .inventory-type { color: var(--gold); font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; }
+  .inventory-name { font-size: 13px; font-weight: 900; line-height: 1.25; }
+  .inventory-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
+  .inventory-actions .btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
+  .inventory-empty { margin: 0; padding: 18px 12px; border-radius: 14px; border: 1.5px dashed var(--line-strong); color: var(--muted); text-align: center; font-size: 12.5px; line-height: 1.5; }
   .market-rules { margin-top: 18px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
   .market-rules h2 { margin: 0 0 8px; font-size: 14px; }
   .market-rules ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
@@ -143,6 +162,16 @@
       </div>
       <div class="market-grid" id="marketGrid" aria-live="polite"></div>
       <p class="market-status" id="marketStatus" role="status" aria-live="polite"></p>
+      <section class="market-inventory" aria-labelledby="inventoryTitle">
+        <div class="inventory-head">
+          <div>
+            <h2 class="inventory-title" id="inventoryTitle">🎒 Инвентарь игрока</h2>
+            <p class="inventory-sub" id="inventorySummary">Купленные предметы будут появляться здесь.</p>
+          </div>
+        </div>
+        <div class="inventory-grid" id="inventoryGrid" aria-live="polite" hidden></div>
+        <p class="inventory-empty" id="inventoryEmpty">Пока ничего не куплено — выберите предмет в маркете выше.</p>
+      </section>
       <div class="market-rules">
         <h2>Как получить монеты</h2>
         <ul>
@@ -193,7 +222,10 @@
     marketNick: document.getElementById("marketNick"),
     marketBalance: document.getElementById("marketBalance"),
     marketGrid: document.getElementById("marketGrid"),
-    marketStatus: document.getElementById("marketStatus")
+    marketStatus: document.getElementById("marketStatus"),
+    inventoryGrid: document.getElementById("inventoryGrid"),
+    inventorySummary: document.getElementById("inventorySummary"),
+    inventoryEmpty: document.getElementById("inventoryEmpty")
   };
   function accountKey(nick) { return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase(); }
   function isCreator(nick) { return accountKey(nick) === CREATOR_KEY; }
@@ -297,13 +329,11 @@
 
       const actions = document.createElement("div");
       actions.className = "market-actions";
-      if (equipped) {
+      if (ownedItem) {
+        actions.appendChild(makeButton("В инвентаре", "btn-ghost", "locate", item.id, false));
+      } else if (equipped) {
         actions.appendChild(makeButton("Снять", "btn-ghost", "unequip", item.id, false));
-        if (creator && !ownedItem) {
-          actions.appendChild(makeButton("Купить за " + item.price + " 🪙", "btn-buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
-        }
-      } else if (ownedItem) {
-        actions.appendChild(makeButton("Использовать", "btn-equip", "equip", item.id, false));
+        actions.appendChild(makeButton("Купить за " + item.price + " 🪙", "btn-buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
       } else {
         actions.appendChild(makeButton("Купить за " + item.price + " 🪙", "btn-buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
         if (creator) actions.appendChild(makeButton("Использовать бесплатно", "btn-equip", "equip", item.id, false));
@@ -313,11 +343,77 @@
       els.marketGrid.appendChild(card);
     });
   }
+  function renderInventory(acc) {
+    if (!els.inventoryGrid) return;
+    els.inventoryGrid.innerHTML = "";
+    const owned = ownedIds(acc);
+    const items = MARKET_ITEMS.filter(function (item) { return owned.indexOf(item.id) !== -1; });
+    if (els.inventorySummary) {
+      els.inventorySummary.textContent = items.length ? "Куплено предметов: " + items.length : "Купленные предметы будут появляться здесь.";
+    }
+    if (els.inventoryEmpty) els.inventoryEmpty.hidden = items.length > 0;
+    els.inventoryGrid.hidden = items.length === 0;
+    items.forEach(function (item) {
+      const equippedKey = item.equippedKey || "equippedSkin";
+      const equipped = !!(acc && acc[equippedKey] === item.id);
+      const card = document.createElement("article");
+      card.className = "inventory-item" + (equipped ? " is-equipped" : "");
+      card.id = "inventory-item-" + item.id;
+
+      const preview = document.createElement("div");
+      preview.className = "inventory-preview" + (item.slot === "sticker" ? " is-sticker" : "");
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      preview.appendChild(img);
+
+      const info = document.createElement("div");
+      info.className = "inventory-info";
+      const type = document.createElement("span");
+      type.className = "inventory-type";
+      type.textContent = item.type;
+      const name = document.createElement("span");
+      name.className = "inventory-name";
+      name.textContent = item.name;
+      info.appendChild(type);
+      info.appendChild(name);
+      if (equipped) {
+        const tag = document.createElement("span");
+        tag.className = "market-owned-tag";
+        tag.textContent = item.slot === "sticker" ? "Прикреплено" : "Надето";
+        info.appendChild(tag);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "inventory-actions";
+      if (equipped) {
+        actions.appendChild(makeButton("Снять", "btn-ghost", "unequip", item.id, false));
+      } else {
+        actions.appendChild(makeButton(item.slot === "sticker" ? "Прикрепить" : "Надеть", "btn-equip", "equip", item.id, false));
+      }
+
+      card.appendChild(preview);
+      card.appendChild(info);
+      card.appendChild(actions);
+      els.inventoryGrid.appendChild(card);
+    });
+  }
   function handleMarketAction(action, itemId) {
     const session = loadSession();
     if (!session) return;
     const item = MARKET_ITEMS.filter(function (x) { return x.id === itemId; })[0];
     if (!item) return;
+    if (action === "locate") {
+      const target = document.getElementById("inventory-item-" + itemId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.remove("is-highlighted");
+        void target.offsetWidth;
+        target.classList.add("is-highlighted");
+        setTimeout(function () { target.classList.remove("is-highlighted"); }, 1400);
+      }
+      return;
+    }
     const nick = session.nick.trim();
     const key = accountKey(nick);
     const accounts = loadAccounts();
@@ -405,14 +501,18 @@
     if (els.marketNick) els.marketNick.textContent = nick;
     if (els.marketBalance) els.marketBalance.textContent = String(coins);
     renderItems(acc, nick, coins, isCreator(nick));
+    renderInventory(acc);
   }
-  if (els.marketGrid) {
-    els.marketGrid.addEventListener("click", function (e) {
+  function bindMarketClicks(root) {
+    if (!root) return;
+    root.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("button[data-market-action]") : null;
       if (!btn || btn.disabled) return;
       handleMarketAction(btn.dataset.marketAction, btn.dataset.itemId);
     });
   }
+  bindMarketClicks(els.marketGrid);
+  bindMarketClicks(els.inventoryGrid);
   window.addEventListener("storage", function (e) {
     if (e.key === null || e.key === SESSION_KEY || e.key === ACCOUNTS_KEY || e.key === THEME_KEY) {
       if (e.key === null || e.key === THEME_KEY) applyStoredTheme();
