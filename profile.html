@@ -361,6 +361,45 @@
   .field-error { margin: 0; min-height: 16px; font-size: 11.5px; font-weight: 600; color: var(--danger); }
   .field-error.ok { color: var(--green); }
 
+  .admin-box {
+    margin: 0 0 18px; padding: 14px; border-radius: 16px;
+    border: 1px solid rgba(255, 209, 102, .42); background: rgba(255, 209, 102, .06);
+  }
+  .admin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .admin-title { margin: 0 0 4px; font-size: 15px; font-weight: 900; color: var(--gold); letter-spacing: -.01em; }
+  .admin-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .admin-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .admin-section h3 { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--text); }
+  .admin-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .admin-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .admin-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+  .admin-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .admin-row-name { font-size: 13px; font-weight: 800; color: var(--text); }
+  .admin-row-meta { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .admin-status { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  .admin-status.is-warn { color: var(--danger); }
+  .admin-status.is-mute { color: var(--gold); }
+  .admin-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .admin-select {
+    height: 32px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--text); font-family: inherit; font-size: 11.5px; font-weight: 600; padding: 0 6px;
+  }
+  .admin-btn {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, .05); color: var(--text); font-family: inherit;
+    font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .admin-btn:hover { background: rgba(255, 255, 255, .1); }
+  .admin-btn.mute { color: var(--gold); border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .12); }
+  .admin-btn.ban { color: var(--danger); border-color: rgba(255, 123, 136, .4); background: rgba(255, 123, 136, .1); }
+  .admin-btn.clear-restriction { color: var(--green); border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .1); }
+  .admin-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .admin-msg { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+  .admin-msg-body { flex: 1; min-width: 0; }
+  .admin-msg-meta { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; line-height: 1.35; }
+  .admin-msg-text { font-size: 12px; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
+  .admin-empty { padding: 10px; text-align: center; color: var(--muted); font-size: 12px; }
+
   @media (max-width: 560px) {
     .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
     .profile-card { padding: 26px 20px 22px; border-radius: 20px; }
@@ -451,6 +490,27 @@
           </div>
         </details>
       </section>
+      <section class="admin-box" id="adminPanel" hidden aria-labelledby="adminTitle">
+        <div class="admin-head">
+          <div>
+            <h2 class="admin-title" id="adminTitle">🛡️ Админ-панель</h2>
+            <p class="admin-sub">Управление общим чатом и участниками онлайн-режима. Доступно только создателю игры.</p>
+          </div>
+          <button class="admin-btn" id="adminRefreshBtn" type="button" data-admin-action="refresh">🔄 Обновить</button>
+        </div>
+        <div class="admin-section">
+          <h3>Общий чат</h3>
+          <div class="admin-actions">
+            <button class="admin-btn ban" id="adminClearChatBtn" type="button" data-admin-action="clear-chat">🧹 Очистить общий чат</button>
+            <span class="admin-status" id="adminChatSummary"></span>
+          </div>
+          <div class="admin-list" id="adminMessagesList" style="margin-top:10px;"></div>
+        </div>
+        <div class="admin-section">
+          <h3>Зарегистрированные игроки</h3>
+          <div class="admin-list" id="adminUsersList"></div>
+        </div>
+      </section>
       <div class="profile-actions">
         <button class="btn btn-friend btn-wide" id="friendBtn" type="button" hidden aria-pressed="false" aria-label="Добавить в друзья">Добавить в друзья</button>
         <a class="btn btn-wide" id="friendLoginLink" href="online.html" hidden>Войдите, чтобы добавить в друзья</a>
@@ -481,6 +541,20 @@
   const FRIENDS_KEY = "kubiki_online_v2_friends";
   const NOTIFICATIONS_KEY = "kubiki_online_v2_notifications";
   const CREATOR_NICK = "Егорыч";
+  const CHAT_STATE_KEY = "kubiki_online_v2_state";
+  const EVENT_KEY = "kubiki_online_v2_event";
+  const MODERATION_KEY = "kubiki_online_v2_moderation";
+  const ADMIN_DURATIONS = [
+    { value: 5 * 60 * 1000, label: "5 минут" },
+    { value: 15 * 60 * 1000, label: "15 минут" },
+    { value: 30 * 60 * 1000, label: "30 минут" },
+    { value: 60 * 60 * 1000, label: "1 час" },
+    { value: 6 * 60 * 60 * 1000, label: "6 часов" },
+    { value: 24 * 60 * 60 * 1000, label: "1 день" },
+    { value: 3 * 24 * 60 * 60 * 1000, label: "3 дня" },
+    { value: 7 * 24 * 60 * 60 * 1000, label: "7 дней" },
+    { value: 30 * 24 * 60 * 60 * 1000, label: "30 дней" }
+  ];
 
   const THEME_KEY = "perimeter-race-theme";
   const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
@@ -515,6 +589,12 @@
     newCodeInput2: document.getElementById("newCodeInput2"),
     changeCodeError: document.getElementById("changeCodeError"),
     changeCodeBtn: document.getElementById("changeCodeBtn"),
+    adminPanel: document.getElementById("adminPanel"),
+    adminRefreshBtn: document.getElementById("adminRefreshBtn"),
+    adminClearChatBtn: document.getElementById("adminClearChatBtn"),
+    adminChatSummary: document.getElementById("adminChatSummary"),
+    adminMessagesList: document.getElementById("adminMessagesList"),
+    adminUsersList: document.getElementById("adminUsersList"),
     logoutBtn: document.getElementById("logoutBtn")
   };
 
@@ -718,6 +798,209 @@
     saveNotificationsDb(db);
   }
 
+  /* ==================== Админ-панель ==================== */
+  function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function loadModerationDb() {
+    try {
+      const raw = localStorage.getItem(MODERATION_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (err) { return {}; }
+  }
+  function saveModerationDb(db) {
+    try { localStorage.setItem(MODERATION_KEY, JSON.stringify(db)); } catch (err) {}
+  }
+  function loadChatStateRaw() {
+    try {
+      const raw = localStorage.getItem(CHAT_STATE_KEY);
+      const data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === "object" && data.v === 2 ? data : null;
+    } catch (err) { return null; }
+  }
+  function emitAdminEvent(kind, extra) {
+    const ev = { v: 2, id: "admin-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), kind: kind, ts: Date.now() };
+    if (extra) Object.keys(extra).forEach(function (k) { ev[k] = extra[k]; });
+    try { localStorage.setItem(EVENT_KEY, JSON.stringify(ev)); } catch (err) {}
+  }
+  function formatDurationLeft(until) {
+    const ms = Number(until) - Date.now();
+    if (!isFinite(ms) || ms <= 0) return "0 минут";
+    const totalMin = Math.ceil(ms / 60000);
+    if (totalMin < 60) return totalMin + " " + plural(totalMin, "минута", "минуты", "минут");
+    const totalHours = Math.floor(totalMin / 60);
+    if (totalHours < 24) {
+      const mins = totalMin % 60;
+      return totalHours + " " + plural(totalHours, "час", "часа", "часов") +
+        (mins ? " " + mins + " " + plural(mins, "минута", "минуты", "минут") : "");
+    }
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    return days + " " + plural(days, "день", "дня", "дней") +
+      (hours ? " " + hours + " " + plural(hours, "час", "часа", "часов") : "");
+  }
+  function isAdminContext() {
+    return !!(profileContext && profileContext.isOwnProfile && isGameCreator(profileContext.nick));
+  }
+  function renderAdminUsers() {
+    if (!els.adminUsersList) return;
+    els.adminUsersList.innerHTML = "";
+    const accounts = readJson(ACCOUNTS_KEY);
+    const modDb = loadModerationDb();
+    const keys = Object.keys(accounts);
+    if (!keys.length) {
+      els.adminUsersList.appendChild(createEl("div", "admin-empty", "Зарегистрированных игроков пока нет."));
+      return;
+    }
+    const creatorKey = accountKey(CREATOR_NICK);
+    const now = Date.now();
+    keys.sort(function (a, b) {
+      const ta = Number(accounts[a] && accounts[a].createdAt) || 0;
+      const tb = Number(accounts[b] && accounts[b].createdAt) || 0;
+      return tb - ta;
+    });
+    keys.forEach(function (key) {
+      const acc = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : {};
+      const nick = acc.nick || key;
+      const row = createEl("div", "admin-row");
+      const head = createEl("div", "admin-row-head");
+      const info = createEl("div");
+      info.appendChild(createEl("div", "admin-row-name", (isGameCreator(nick) ? "👑 " : "") + nick));
+      info.appendChild(createEl("div", "admin-row-meta", acc.createdAt ? "Зарегистрирован: " + formatDateTime(acc.createdAt) : "Дата регистрации неизвестна"));
+      head.appendChild(info);
+      const mod = modDb[key] && typeof modDb[key] === "object" ? modDb[key] : {};
+      const banUntil = Number(mod.bannedUntil) > now ? Number(mod.bannedUntil) : 0;
+      const muteUntil = Number(mod.mutedUntil) > now ? Number(mod.mutedUntil) : 0;
+      let statusText = "Без ограничений";
+      let statusClass = "admin-status";
+      if (banUntil) {
+        statusText = "🚫 Бан до " + formatDateTime(banUntil) + " (осталось " + formatDurationLeft(banUntil) + ")";
+        statusClass += " is-warn";
+      } else if (muteUntil) {
+        statusText = "🔇 Мут до " + formatDateTime(muteUntil) + " (осталось " + formatDurationLeft(muteUntil) + ")";
+        statusClass += " is-mute";
+      }
+      head.appendChild(createEl("div", statusClass, statusText));
+      row.appendChild(head);
+
+      const actions = createEl("div", "admin-row-actions");
+      if (key === creatorKey || isGameCreator(nick)) {
+        actions.appendChild(createEl("span", "admin-row-meta", "Создатель игры — ограничения недоступны"));
+      } else {
+        const sel = createEl("select", "admin-select");
+        sel.dataset.adminDuration = key;
+        sel.setAttribute("aria-label", "Длительность ограничения для " + nick);
+        ADMIN_DURATIONS.forEach(function (opt, idx) {
+          const o = createEl("option", "", opt.label);
+          o.value = String(opt.value);
+          if (idx === 3) o.selected = true;
+          sel.appendChild(o);
+        });
+        actions.appendChild(sel);
+        const muteBtn = createEl("button", "admin-btn mute", "🔇 Мут");
+        muteBtn.type = "button";
+        muteBtn.dataset.adminAction = "mute";
+        muteBtn.dataset.adminUser = key;
+        actions.appendChild(muteBtn);
+        const banBtn = createEl("button", "admin-btn ban", "🚫 Бан");
+        banBtn.type = "button";
+        banBtn.dataset.adminAction = "ban";
+        banBtn.dataset.adminUser = key;
+        actions.appendChild(banBtn);
+        if (banUntil || muteUntil) {
+          const liftBtn = createEl("button", "admin-btn clear-restriction", "✅ Снять");
+          liftBtn.type = "button";
+          liftBtn.dataset.adminAction = "lift";
+          liftBtn.dataset.adminUser = key;
+          actions.appendChild(liftBtn);
+        }
+      }
+      row.appendChild(actions);
+      els.adminUsersList.appendChild(row);
+    });
+  }
+  function renderAdminMessages() {
+    if (!els.adminMessagesList) return;
+    els.adminMessagesList.innerHTML = "";
+    const st = loadChatStateRaw();
+    const messages = st && Array.isArray(st.messages)
+      ? st.messages.filter(function (m) { return m && typeof m === "object" && m.id && typeof m.text === "string"; })
+      : [];
+    if (els.adminChatSummary) els.adminChatSummary.textContent = "Сообщений в чате: " + messages.length;
+    if (!messages.length) {
+      els.adminMessagesList.appendChild(createEl("div", "admin-empty", "В общем чате нет сообщений."));
+      return;
+    }
+    messages.slice().sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); }).forEach(function (m) {
+      const row = createEl("div", "admin-msg");
+      const body = createEl("div", "admin-msg-body");
+      const nick = String(m.nick || "Игрок");
+      body.appendChild(createEl("div", "admin-msg-meta", nick + " · " + formatDateTime(m.ts)));
+      body.appendChild(createEl("div", "admin-msg-text", m.text));
+      const del = createEl("button", "admin-btn ban", "🗑 Удалить");
+      del.type = "button";
+      del.dataset.adminAction = "delete-message";
+      del.dataset.messageId = m.id;
+      del.title = "Удалить сообщение " + nick;
+      row.appendChild(body);
+      row.appendChild(del);
+      els.adminMessagesList.appendChild(row);
+    });
+  }
+  function renderAdminPanel() {
+    if (!els.adminPanel) return;
+    const show = isAdminContext();
+    els.adminPanel.hidden = !show;
+    if (!show) return;
+    renderAdminUsers();
+    renderAdminMessages();
+  }
+  function adminClearChat() {
+    if (!isAdminContext()) return;
+    if (!window.confirm("Очистить все сообщения общего чата?")) return;
+    const st = loadChatStateRaw() || { v: 2, savedAt: Date.now(), messages: [], rooms: [] };
+    st.v = 2;
+    st.savedAt = Date.now();
+    st.messages = [];
+    if (!Array.isArray(st.rooms)) st.rooms = [];
+    try { localStorage.setItem(CHAT_STATE_KEY, JSON.stringify(st)); } catch (err) {}
+    emitAdminEvent("admin_chat_clear");
+    renderAdminPanel();
+  }
+  function adminDeleteMessage(msgId) {
+    if (!isAdminContext() || !msgId) return;
+    const st = loadChatStateRaw();
+    if (!st || !Array.isArray(st.messages)) return;
+    st.messages = st.messages.filter(function (m) { return m && m.id !== msgId; });
+    st.savedAt = Date.now();
+    try { localStorage.setItem(CHAT_STATE_KEY, JSON.stringify(st)); } catch (err) {}
+    emitAdminEvent("admin_chat_delete", { messageId: msgId });
+    renderAdminPanel();
+  }
+  function adminSetRestriction(userKey, field, durationMs) {
+    if (!isAdminContext() || !userKey) return;
+    const db = loadModerationDb();
+    const entry = db[userKey] && typeof db[userKey] === "object" ? db[userKey] : {};
+    entry[field] = Date.now() + durationMs;
+    entry.updatedAt = Date.now();
+    db[userKey] = entry;
+    saveModerationDb(db);
+    renderAdminPanel();
+  }
+  function adminLiftRestriction(userKey) {
+    if (!isAdminContext() || !userKey) return;
+    const db = loadModerationDb();
+    if (db[userKey]) {
+      delete db[userKey];
+      saveModerationDb(db);
+    }
+    renderAdminPanel();
+  }
+
   function getRequestedNick() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -731,6 +1014,8 @@
     const requestedNick = getRequestedNick();
     const nick = requestedNick || sessionNick;
     if (!nick) {
+      profileContext = null;
+      if (els.adminPanel) els.adminPanel.hidden = true;
       els.profileView.hidden = true;
       els.guestView.hidden = false;
       return;
@@ -813,6 +1098,29 @@
         ? "Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь."
         : "Партий пока не было — статистика появится после первой завершённой онлайн-партии.";
     }
+    renderAdminPanel();
+  }
+
+  if (els.adminPanel) {
+    els.adminPanel.addEventListener("click", function (e) {
+      if (!isAdminContext()) return;
+      const btn = e.target.closest ? e.target.closest("[data-admin-action]") : null;
+      if (!btn) return;
+      const action = btn.dataset.adminAction;
+      if (action === "refresh") { renderAdminPanel(); return; }
+      if (action === "clear-chat") { adminClearChat(); return; }
+      if (action === "delete-message") { adminDeleteMessage(btn.dataset.messageId); return; }
+      const key = btn.dataset.adminUser;
+      if (!key) return;
+      if (action === "lift") { adminLiftRestriction(key); return; }
+      if (action === "mute" || action === "ban") {
+        const selects = Array.from(els.adminPanel.querySelectorAll("[data-admin-duration]"));
+        const sel = selects.find(function (s) { return s.dataset.adminDuration === key; });
+        const duration = sel ? Number(sel.value) : 3600000;
+        if (!duration || duration < 1000) return;
+        adminSetRestriction(key, action === "ban" ? "bannedUntil" : "mutedUntil", duration);
+      }
+    });
   }
 
   if (els.friendBtn) {
@@ -917,6 +1225,7 @@
 
   window.addEventListener("storage", function (e) {
     if (e.key === null || e.key === SESSION_KEY || e.key === STATS_KEY || e.key === ACCOUNTS_KEY || e.key === FRIENDS_KEY || e.key === NOTIFICATIONS_KEY) render();
+    if ((e.key === CHAT_STATE_KEY || e.key === MODERATION_KEY || e.key === null) && profileContext && profileContext.isOwnProfile && isGameCreator(profileContext.nick)) renderAdminPanel();
   });
 
   render();
