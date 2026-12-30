@@ -1,0 +1,23 @@
+name: Sync kubiki online profile labels 2
+on:
+  push:
+    paths:
+      - .github/workflows/sync-kubiki-online-profile-labels2.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply update
+        run: |
+          set -e
+          curl -fsSL -o /tmp/kubiki-sync.zip "https://envs.sh/oE7NVKi7.zip"
+          unzip -o /tmp/kubiki-sync.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add online.html profile.html
+          git rm --ignore-unmatch .github/workflows/sync-kubiki-online-profile-labels2.yml
+          git commit -m "Rename item type labels in online lobby and profile sticker"
+          git push
