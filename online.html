@@ -301,7 +301,43 @@
   .online-shop-btn.equip { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .12); color: #a7f3d0; }
   [data-theme="light"] .online-shop-btn.equip { color: #0f766e; }
   .online-shop-btn.ghost { background: transparent; }
+  .online-shop-btn.gift { border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .1); color: #ffe49a; }
+  [data-theme="light"] .online-shop-btn.gift { color: #8a5600; }
   .online-shop-status { min-height: 20px; margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .gift-modal-card { width: min(100%, 440px); }
+  .gift-subtitle { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .gift-item-preview { display: flex; align-items: center; gap: 11px; padding: 10px 11px; margin-bottom: 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04); }
+  [data-theme="light"] .gift-item-preview { background: #fff; }
+  .gift-item-thumb { width: 50px; height: 50px; flex: none; border-radius: 50%; border: 2px solid rgba(255, 209, 102, .55); background: #fff7e6; display: grid; place-items: center; overflow: hidden; }
+  .gift-item-thumb.is-sticker { border-radius: 12px; }
+  .gift-item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gift-item-thumb.is-sticker img { object-fit: contain; padding: 3px; }
+  .gift-item-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .gift-item-type { color: var(--gold); font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .gift-item-name { font-size: 14px; font-weight: 900; line-height: 1.25; }
+  .gift-recipient-field { margin-bottom: 10px; }
+  .gift-recipient-field label { display: block; margin-bottom: 6px; }
+  .gift-recipient-field input { width: 100%; min-height: 40px; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line-strong); background: rgba(3, 9, 22, .55); color: var(--text); font-family: inherit; font-size: 13px; outline: none; }
+  [data-theme="light"] .gift-recipient-field input { background: #fff; }
+  .gift-recipient-field input:focus { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255, 209, 102, .22); }
+  .gift-recipient-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; margin: 0 0 8px; padding-right: 2px; scrollbar-width: thin; }
+  .gift-recipient { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+  [data-theme="light"] .gift-recipient { background: #fff; }
+  .gift-recipient:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, .07); }
+  .gift-recipient.is-selected { border-color: var(--gold); background: rgba(255, 209, 102, .1); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .18); }
+  [data-theme="light"] .gift-recipient:hover { background: #f3f7ff; }
+  .gift-recipient:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  .gift-recipient .friend-avatar { width: 28px; height: 28px; font-size: 11.5px; }
+  .gift-recipient-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .gift-recipient-name { font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gift-recipient-status { font-size: 10.5px; font-weight: 700; color: var(--dim); }
+  .gift-recipient-status.online { color: var(--green); }
+  .gift-recipient-mark { flex: none; font-size: 10px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+  .gift-recipient.has-item .gift-recipient-mark { color: var(--muted); }
+  .gift-recipient-empty { padding: 14px 10px; border-radius: 11px; border: 1.5px dashed var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+  .gift-hint { min-height: 18px; margin: 0 0 10px; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .gift-hint.ok { color: var(--green); }
+  .gift-hint.err { color: var(--danger); }
   .online-shop-status.ok { color: var(--green); }
   .online-shop-status.err { color: var(--danger); }
   .online-shop-rules { margin-top: 16px; padding: 13px 15px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
@@ -1628,6 +1664,26 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="giftModal" hidden>
+  <div class="modal-card gift-modal-card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+    <button class="modal-x" id="giftModalClose" type="button" aria-label="Закрыть окно подарка">×</button>
+    <div class="modal-icon" aria-hidden="true">🎁</div>
+    <h2 id="giftTitle">Подарить предмет</h2>
+    <p class="gift-subtitle" id="giftSubtitle">Выберите игрока, которому хотите подарить предмет.</p>
+    <div class="gift-item-preview" id="giftItemPreview"></div>
+    <div class="field gift-recipient-field">
+      <label for="giftRecipientSearch">Кому подарить</label>
+      <input id="giftRecipientSearch" type="text" maxlength="20" placeholder="Введите никнейм игрока" autocomplete="off">
+    </div>
+    <div class="gift-recipient-list" id="giftRecipientList" role="listbox" aria-label="Получатели подарка"></div>
+    <p class="gift-hint" id="giftHint" role="status" aria-live="polite"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost-dark" id="giftCancelBtn" type="button">Отмена</button>
+      <button class="btn btn-primary" id="giftConfirmBtn" type="button" disabled>🎁 Подарить</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>(function () {
@@ -1942,6 +1998,14 @@
     playerSearchClear: document.getElementById("playerSearchClear"),
     playerSearchHint: document.getElementById("playerSearchHint"),
     playerSearchResults: document.getElementById("playerSearchResults"),
+    giftModal: document.getElementById("giftModal"),
+    giftModalClose: document.getElementById("giftModalClose"),
+    giftItemPreview: document.getElementById("giftItemPreview"),
+    giftRecipientSearch: document.getElementById("giftRecipientSearch"),
+    giftRecipientList: document.getElementById("giftRecipientList"),
+    giftHint: document.getElementById("giftHint"),
+    giftCancelBtn: document.getElementById("giftCancelBtn"),
+    giftConfirmBtn: document.getElementById("giftConfirmBtn"),
     userActionMenu: document.getElementById("userActionMenu"),
     userActionFriend: document.getElementById("userActionFriend"),
     userActionInvite: document.getElementById("userActionInvite"),
@@ -2033,6 +2097,9 @@
   let me = null;
   let activeOnlineTab = "lobby";
   let playerSearchTimer = null;
+  let giftItemId = null;
+  let giftRecipientKey = "";
+  let giftModalPrevFocus = null;
   let state = createState();
   let heartbeatTimer = null;
   let pruneTimer = null;
@@ -3398,6 +3465,7 @@
         actions.appendChild(makeOnlineShopButton("Купить за " + item.price + " 🪙", "buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
         if (creator) actions.appendChild(makeOnlineShopButton("Использовать бесплатно", "equip", "equip", item.id, false));
       }
+      if (creator) actions.appendChild(makeOnlineShopButton("🎁 Подарить", "gift", "gift", item.id, false));
       footer.appendChild(actions);
       card.appendChild(footer);
       els.onlineMarketGrid.appendChild(card);
@@ -3463,6 +3531,14 @@
     if (!me) return;
     const item = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === itemId; })[0];
     if (!item) return;
+    if (action === "gift") {
+      if (!isGameCreator(me.nick)) {
+        setOnlineMarketStatus("Дарить предметы может только создатель игры.", "err");
+        return;
+      }
+      openGiftModal(itemId);
+      return;
+    }
     if (action === "locate") {
       setOnlineTab("inventory");
       const target = document.getElementById("online-inventory-item-" + itemId);
@@ -3526,6 +3602,219 @@
     }
   }
 
+  function getGiftItem() {
+    return ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === giftItemId; })[0] || null;
+  }
+  function giftRecipientOnline(nick) {
+    if (!state.peers || typeof state.peers.forEach !== "function") return false;
+    const key = accountKey(nick);
+    const now = Date.now();
+    let online = false;
+    state.peers.forEach(function (peer) {
+      if (!peer || !peer.nick || accountKey(peer.nick) !== key) return;
+      const last = Number(peer.lastSeen) || 0;
+      if (!last || now - last <= PEER_TTL) online = true;
+    });
+    return online;
+  }
+  function getGiftRecipients(query) {
+    const accounts = loadAccounts();
+    const myKey = me ? accountKey(me.nick) : "";
+    const q = accountKey(query || "");
+    const item = getGiftItem();
+    const list = [];
+    Object.keys(accounts).forEach(function (key) {
+      if (key === myKey) return;
+      const acc = accounts[key];
+      if (!acc || typeof acc !== "object") return;
+      const nick = String(acc.nick || key).replace(/\s+/g, " ").trim().slice(0, 20);
+      const recKey = accountKey(nick);
+      if (!recKey || recKey === myKey) return;
+      if (q && recKey.indexOf(q) === -1) return;
+      const owned = onlineOwnedIds(acc);
+      list.push({ key: recKey, nick: nick, online: giftRecipientOnline(nick), hasItem: !!(item && owned.indexOf(item.id) !== -1) });
+    });
+    list.sort(function (a, b) {
+      if (a.online !== b.online) return a.online ? -1 : 1;
+      return a.nick.localeCompare(b.nick, "ru");
+    });
+    return list;
+  }
+  function getSelectedGiftRecipient() {
+    if (!giftRecipientKey) return null;
+    const accounts = loadAccounts();
+    const acc = accounts[giftRecipientKey];
+    if (!acc || typeof acc !== "object") return null;
+    const item = getGiftItem();
+    const owned = onlineOwnedIds(acc);
+    return { key: giftRecipientKey, nick: String(acc.nick || giftRecipientKey), hasItem: !!(item && owned.indexOf(item.id) !== -1) };
+  }
+  function updateGiftConfirmState() {
+    const item = getGiftItem();
+    const recipient = getSelectedGiftRecipient();
+    const canGift = !!(item && recipient && !recipient.hasItem);
+    if (els.giftConfirmBtn) els.giftConfirmBtn.disabled = !canGift;
+    if (!els.giftHint) return;
+    if (!item) {
+      els.giftHint.className = "gift-hint err";
+      els.giftHint.textContent = "Предмет не найден.";
+    } else if (!recipient) {
+      els.giftHint.className = "gift-hint";
+      els.giftHint.textContent = "Выберите игрока из списка.";
+    } else if (recipient.hasItem) {
+      els.giftHint.className = "gift-hint err";
+      els.giftHint.textContent = "У игрока " + recipient.nick + " уже есть этот предмет.";
+    } else {
+      els.giftHint.className = "gift-hint";
+      els.giftHint.textContent = "Предмет «" + item.name + "» будет добавлен в инвентарь игрока " + recipient.nick + ".";
+    }
+  }
+  function renderGiftRecipients(query) {
+    if (!els.giftRecipientList) return;
+    els.giftRecipientList.innerHTML = "";
+    const list = getGiftRecipients(query);
+    if (giftRecipientKey && !list.some(function (entry) { return entry.key === giftRecipientKey; })) giftRecipientKey = "";
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "gift-recipient-empty";
+      empty.textContent = query && String(query).trim() ? "Игроки по запросу не найдены." : "Пока нет других игроков, которым можно подарить предмет.";
+      els.giftRecipientList.appendChild(empty);
+      updateGiftConfirmState();
+      return;
+    }
+    list.forEach(function (entry) {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "gift-recipient" + (entry.key === giftRecipientKey ? " is-selected" : "") + (entry.hasItem ? " has-item" : "");
+      row.dataset.giftKey = entry.key;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", entry.key === giftRecipientKey ? "true" : "false");
+      const avatar = document.createElement("span");
+      avatar.className = "friend-avatar";
+      avatar.style.background = colorForNick(entry.nick);
+      avatar.textContent = (entry.nick.trim().charAt(0) || "И").toUpperCase();
+      const info = document.createElement("span");
+      info.className = "gift-recipient-info";
+      const name = document.createElement("span");
+      name.className = "gift-recipient-name";
+      name.textContent = entry.nick;
+      const status = document.createElement("span");
+      status.className = "gift-recipient-status" + (entry.online ? " online" : "");
+      status.textContent = entry.online ? "В сети" : "Не в сети";
+      info.appendChild(name);
+      info.appendChild(status);
+      row.appendChild(avatar);
+      row.appendChild(info);
+      if (entry.hasItem) {
+        const mark = document.createElement("span");
+        mark.className = "gift-recipient-mark";
+        mark.textContent = "Уже есть";
+        row.appendChild(mark);
+      }
+      els.giftRecipientList.appendChild(row);
+    });
+    updateGiftConfirmState();
+  }
+  function openGiftModal(itemId) {
+    if (!me || !isGameCreator(me.nick)) return;
+    const item = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === itemId; })[0];
+    if (!item || !els.giftModal) return;
+    giftItemId = item.id;
+    giftRecipientKey = "";
+    giftModalPrevFocus = document.activeElement;
+    if (els.giftItemPreview) {
+      els.giftItemPreview.innerHTML = "";
+      const thumb = document.createElement("div");
+      thumb.className = "gift-item-thumb" + (item.slot === "sticker" ? " is-sticker" : "");
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
+      thumb.appendChild(img);
+      const meta = document.createElement("div");
+      meta.className = "gift-item-meta";
+      const type = document.createElement("span");
+      type.className = "gift-item-type";
+      type.textContent = item.type;
+      const name = document.createElement("span");
+      name.className = "gift-item-name";
+      name.textContent = item.name;
+      meta.appendChild(type);
+      meta.appendChild(name);
+      els.giftItemPreview.appendChild(thumb);
+      els.giftItemPreview.appendChild(meta);
+    }
+    if (els.giftRecipientSearch) els.giftRecipientSearch.value = "";
+    if (els.giftHint) { els.giftHint.textContent = ""; els.giftHint.className = "gift-hint"; }
+    els.giftModal.hidden = false;
+    renderGiftRecipients("");
+    if (els.giftRecipientSearch) els.giftRecipientSearch.focus();
+  }
+  function closeGiftModal() {
+    if (!els.giftModal || els.giftModal.hidden) return;
+    els.giftModal.hidden = true;
+    giftItemId = null;
+    giftRecipientKey = "";
+    if (giftModalPrevFocus && typeof giftModalPrevFocus.focus === "function") {
+      try { giftModalPrevFocus.focus(); } catch (e) {}
+    }
+    giftModalPrevFocus = null;
+  }
+  function confirmGift() {
+    if (!me || !isGameCreator(me.nick)) return;
+    const item = getGiftItem();
+    if (!item || !giftRecipientKey) return;
+    const accounts = loadAccounts();
+    const recipient = accounts[giftRecipientKey];
+    if (!recipient || typeof recipient !== "object") {
+      updateGiftConfirmState();
+      return;
+    }
+    const owned = onlineOwnedIds(recipient);
+    if (owned.indexOf(item.id) !== -1) {
+      updateGiftConfirmState();
+      return;
+    }
+    recipient.ownedItems = owned.concat(item.id);
+    accounts[giftRecipientKey] = recipient;
+    saveAccounts(accounts);
+    const recipientNick = String(recipient.nick || giftRecipientKey);
+    showToast("🎁 Предмет «" + item.name + "» подарен игроку " + recipientNick);
+    closeGiftModal();
+  }
+  function bindGiftModal() {
+    if (els.giftRecipientSearch) {
+      els.giftRecipientSearch.addEventListener("input", function () {
+        renderGiftRecipients(els.giftRecipientSearch.value);
+      });
+    }
+    if (els.giftRecipientList) {
+      els.giftRecipientList.addEventListener("click", function (e) {
+        const row = e.target && e.target.closest ? e.target.closest("[data-gift-key]") : null;
+        if (!row) return;
+        giftRecipientKey = row.dataset.giftKey;
+        Array.from(els.giftRecipientList.querySelectorAll("[data-gift-key]")).forEach(function (btn) {
+          const on = btn.dataset.giftKey === giftRecipientKey;
+          btn.classList.toggle("is-selected", on);
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        updateGiftConfirmState();
+      });
+    }
+    if (els.giftModal) {
+      els.giftModal.addEventListener("click", function (e) {
+        if (e.target === els.giftModal) closeGiftModal();
+      });
+    }
+    if (els.giftModalClose) els.giftModalClose.addEventListener("click", closeGiftModal);
+    if (els.giftCancelBtn) els.giftCancelBtn.addEventListener("click", closeGiftModal);
+    if (els.giftConfirmBtn) els.giftConfirmBtn.addEventListener("click", confirmGift);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && els.giftModal && !els.giftModal.hidden) {
+        e.preventDefault();
+        closeGiftModal();
+      }
+    });
+  }
   function collectPlayerSearchDirectory() {
     const map = new Map();
     function addNick(rawNick, opts) {
@@ -4874,6 +5163,7 @@
   });
 
   bindPlayerSearch();
+  bindGiftModal();
   if (els.userProfileLink) {
     els.userProfileLink.addEventListener("click", function (e) {
       e.preventDefault();
