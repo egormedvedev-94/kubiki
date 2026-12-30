@@ -1810,7 +1810,7 @@
     {
       id: "nepromokashka",
       name: "Непромокашка",
-      type: "Скин игровой фишки",
+      type: "Игровая фишка",
       desc: "Жёлтый непромокаемый герой в капюшоне. Надевается на вашу фишку в партии.",
       price: 150,
       image: "nepromokashka.png",
@@ -1820,7 +1820,7 @@
     {
       id: "friendly_nicky",
       name: "Дружелюбный Ники",
-      type: "Стикер профиля",
+      type: "Стикер",
       desc: "Дружелюбный оранжевый робот машет рукой, моргает и говорит «Hi». Закрепляется справа в вашем профиле.",
       price: 120,
       image: "friendly-nicky-animated.svg",
@@ -3291,7 +3291,7 @@
       preview.className = "online-shop-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
       preview.appendChild(img);
       const meta = document.createElement("div");
       meta.className = "online-shop-meta";
@@ -3377,7 +3377,7 @@
       preview.className = "online-inventory-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
       preview.appendChild(img);
 
       const info = document.createElement("div");
