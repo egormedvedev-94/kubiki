@@ -89,12 +89,31 @@
     color: #ffe49a; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
   }
   .profile-head { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .profile-avatar-wrap { position: relative; width: 68px; height: 68px; flex: none; }
   .profile-avatar {
-    width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; flex: none;
-    color: #231300; font-size: 28px; font-weight: 900;
+    width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center;
+    color: #231300; font-size: 28px; font-weight: 900; font-family: inherit; line-height: 1;
+    padding: 0; border: 0; overflow: hidden; cursor: pointer;
     background: linear-gradient(145deg, #ffe49a, #ffb638);
     box-shadow: 0 10px 26px rgba(255, 182, 56, .28);
+    -webkit-appearance: none; appearance: none;
   }
+  .profile-avatar:disabled { cursor: default; opacity: 1; }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .profile-avatar:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .profile-avatar-badge {
+    position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+  }
+  .avatar-remove-btn {
+    margin-top: 5px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 700;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .avatar-remove-btn:hover { color: var(--danger); }
+  .avatar-error { margin: -12px 0 14px; }
   .profile-head h1 { margin: 0 0 4px; font-size: clamp(22px, 3.4vw, 28px); line-height: 1.15; letter-spacing: -.02em; word-break: break-word; }
   .profile-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .profile-name-row h1 { margin: 0; }
@@ -365,7 +384,8 @@
     .topbar { width: min(100% - 24px, 1120px); padding-top: 16px; }
     .profile-card { padding: 26px 20px 22px; border-radius: 20px; }
     .profile-head { gap: 12px; }
-    .profile-avatar { width: 56px; height: 56px; font-size: 23px; }
+    .profile-avatar-wrap { width: 56px; height: 56px; }
+    .profile-avatar { width: 100%; height: 100%; font-size: 23px; }
     .stats-grid { gap: 8px; }
     .stat-tile { padding: 12px 8px; }
   }
@@ -390,15 +410,21 @@
     <section class="profile-card" id="profileView" hidden aria-labelledby="profileTitle">
       <div class="profile-badge">👤 Профиль игрока</div>
       <div class="profile-head">
-        <div class="profile-avatar" id="profileAvatar" aria-hidden="true">И</div>
+        <div class="profile-avatar-wrap">
+          <button class="profile-avatar" id="profileAvatar" type="button" aria-label="Фото профиля" disabled>И</button>
+          <span class="profile-avatar-badge" id="avatarBadge" aria-hidden="true" hidden>📷</span>
+        </div>
         <div class="profile-head-text">
           <div class="profile-name-row">
             <h1 id="profileTitle">Игрок</h1>
             <span class="creator-badge" id="creatorBadge" hidden title="Создатель игры">👑 Создатель игры</span>
           </div>
           <p class="profile-since" id="profileSince"></p>
+          <button class="avatar-remove-btn" id="avatarRemoveBtn" type="button" hidden>Удалить фото</button>
         </div>
       </div>
+      <p class="field-error avatar-error" id="avatarError" role="alert" hidden></p>
+      <input type="file" id="avatarInput" accept="image/*" aria-label="Выбрать фото профиля" hidden>
       <p class="profile-lead">Онлайн-статистика аккаунта. Учитываются только завершённые онлайн-партии (включая командные и «Босс на Финише»).</p>
       <div class="stats-grid">
         <div class="stat-tile">
@@ -492,6 +518,10 @@
     profileView: document.getElementById("profileView"),
     guestView: document.getElementById("guestView"),
     profileAvatar: document.getElementById("profileAvatar"),
+    avatarBadge: document.getElementById("avatarBadge"),
+    avatarInput: document.getElementById("avatarInput"),
+    avatarRemoveBtn: document.getElementById("avatarRemoveBtn"),
+    avatarError: document.getElementById("avatarError"),
     profileTitle: document.getElementById("profileTitle"),
     creatorBadge: document.getElementById("creatorBadge"),
     profileSince: document.getElementById("profileSince"),
@@ -727,6 +757,114 @@
     } catch (err) { return ""; }
   }
 
+  function isAvatarDataUrl(value) {
+    return typeof value === "string" && value.length <= 600000 && /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(value);
+  }
+  function setAvatarMessage(text) {
+    if (!els.avatarError) return;
+    els.avatarError.textContent = text || "";
+    els.avatarError.hidden = !text;
+  }
+  function createAvatarImageDataUrl(img) {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "";
+    const w = Number(img.naturalWidth || img.width) || size;
+    const h = Number(img.naturalHeight || img.height) || size;
+    const side = Math.min(w, h);
+    const sx = Math.max(0, (w - side) / 2);
+    const sy = Math.max(0, (h - side) / 2);
+    ctx.fillStyle = "#0e1a33";
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    let out = "";
+    try { out = canvas.toDataURL("image/webp", 0.86); } catch (err) {}
+    if (!out || out.indexOf("data:image/webp") !== 0) {
+      try { out = canvas.toDataURL("image/jpeg", 0.86); } catch (err2) { out = ""; }
+    }
+    return out;
+  }
+  function renderProfileAvatar(avatar, nick, isOwnProfile) {
+    if (!els.profileAvatar) return;
+    els.profileAvatar.innerHTML = "";
+    if (avatar) {
+      const img = document.createElement("img");
+      img.src = avatar;
+      img.alt = "";
+      img.draggable = false;
+      els.profileAvatar.appendChild(img);
+    } else {
+      els.profileAvatar.textContent = (nick.charAt(0) || "И").toUpperCase();
+    }
+    els.profileAvatar.disabled = !isOwnProfile;
+    els.profileAvatar.title = isOwnProfile ? "Изменить фото профиля" : "Фото профиля";
+    els.profileAvatar.setAttribute("aria-label", isOwnProfile ? "Изменить фото профиля" : "Фото профиля");
+    if (els.avatarBadge) els.avatarBadge.hidden = !isOwnProfile;
+    if (els.avatarRemoveBtn) els.avatarRemoveBtn.hidden = !(isOwnProfile && !!avatar);
+  }
+  function handleAvatarFile(file) {
+    if (!file || !profileContext || !profileContext.isOwnProfile) return;
+    if (file.type && !/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type)) {
+      setAvatarMessage("Выберите изображение в формате JPG, PNG, WebP или GIF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setAvatarMessage("Фото слишком большое — выберите файл до 10 МБ.");
+      return;
+    }
+    setAvatarMessage("");
+    const reader = new FileReader();
+    reader.onerror = function () { setAvatarMessage("Не удалось прочитать файл."); };
+    reader.onload = function () {
+      const img = new Image();
+      img.onerror = function () { setAvatarMessage("Не удалось открыть изображение."); };
+      img.onload = function () {
+        if (!profileContext || !profileContext.isOwnProfile) return;
+        const dataUrl = createAvatarImageDataUrl(img);
+        if (!isAvatarDataUrl(dataUrl)) {
+          setAvatarMessage("Не удалось подготовить фото.");
+          return;
+        }
+        const key = profileContext.key;
+        const accounts = loadAccounts();
+        const account = accounts[key] && typeof accounts[key] === "object" ? accounts[key] : {};
+        account.avatar = dataUrl;
+        accounts[key] = account;
+        try {
+          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        } catch (err) {
+          setAvatarMessage("Не удалось сохранить фото: недостаточно места в хранилище браузера.");
+          return;
+        }
+        setAvatarMessage("");
+        render();
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
+  function removeProfileAvatar() {
+    if (!profileContext || !profileContext.isOwnProfile) return;
+    const key = profileContext.key;
+    const accounts = loadAccounts();
+    const account = accounts[key];
+    if (account && typeof account === "object" && account.avatar) {
+      delete account.avatar;
+      accounts[key] = account;
+      try {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+      } catch (err) {
+        setAvatarMessage("Не удалось удалить фото.");
+        return;
+      }
+    }
+    setAvatarMessage("");
+    render();
+  }
+
   function render() {
     const session = loadSession();
     const sessionNick = session && session.nick ? session.nick.trim() : "";
@@ -756,7 +894,9 @@
 
     els.profileTitle.textContent = nick;
     if (els.creatorBadge) els.creatorBadge.hidden = !isGameCreator(nick);
-    els.profileAvatar.textContent = (nick.charAt(0) || "И").toUpperCase();
+    const avatar = account && isAvatarDataUrl(account.avatar) ? account.avatar : "";
+    renderProfileAvatar(avatar, nick, isOwnProfile);
+    if (!isOwnProfile) setAvatarMessage("");
     const since = account && account.createdAt ? formatDate(account.createdAt) : "";
     els.profileSince.textContent = since ? "В онлайн-режиме с " + since : (isOwnProfile ? "Аккаунт онлайн-режима" : "Игрок онлайн-режима");
     document.title = "Профиль " + nick + " — Кубики и коварство";
@@ -817,6 +957,28 @@
         ? "Партий пока не было — сыграйте онлайн-партию, и статистика появится здесь."
         : "Партий пока не было — статистика появится после первой завершённой онлайн-партии.";
     }
+  }
+
+  if (els.profileAvatar) {
+    els.profileAvatar.addEventListener("click", function () {
+      if (!profileContext || !profileContext.isOwnProfile) return;
+      if (els.avatarInput) {
+        els.avatarInput.value = "";
+        els.avatarInput.click();
+      }
+    });
+  }
+  if (els.avatarInput) {
+    els.avatarInput.addEventListener("change", function () {
+      const file = els.avatarInput.files && els.avatarInput.files[0];
+      els.avatarInput.value = "";
+      if (file) handleAvatarFile(file);
+    });
+  }
+  if (els.avatarRemoveBtn) {
+    els.avatarRemoveBtn.addEventListener("click", function () {
+      removeProfileAvatar();
+    });
   }
 
   if (els.friendBtn) {
