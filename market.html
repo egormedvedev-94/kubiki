@@ -118,6 +118,9 @@
   .inventory-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .inventory-title { margin: 0 0 4px; font-size: 16px; }
   .inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .inventory-commission-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .inventory-case-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
+  .inventory-case-actions .btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
   .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
   .inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); transition: border-color .2s, box-shadow .2s; }
   [data-theme="light"] .inventory-item { background: #fff; }
@@ -247,8 +250,31 @@
           <div>
             <h2 class="inventory-title" id="inventoryTitle">🎒 Инвентарь игрока</h2>
             <p class="inventory-sub" id="inventorySummary">Купленные предметы будут появляться здесь.</p>
+            <p class="inventory-commission-note">Дубликаты предметов и кейсов можно сдать в комиссионку за 50% цены.</p>
           </div>
         </div>
+        <div class="market-controls inventory-controls" role="search" aria-label="Поиск и фильтры инвентаря">
+          <label class="market-search-field">
+            <span class="market-search-icon" aria-hidden="true">🔍</span>
+            <input class="market-search-input" id="inventorySearch" type="search" placeholder="Поиск по инвентарю…" autocomplete="off" aria-label="Поиск предметов в инвентаре">
+          </label>
+          <select class="market-filter-select" id="inventoryCategoryFilter" aria-label="Фильтр инвентаря по разделу">
+            <option value="all">Все разделы</option>
+            <option value="chips">Игровые фишки</option>
+            <option value="stickers">Стикеры</option>
+            <option value="cases">Круглые кейсы</option>
+            <option value="number_generators">Генераторы чисел</option>
+            <option value="board_themes">Темы игрового поля</option>
+          </select>
+          <select class="market-filter-select" id="inventoryStateFilter" aria-label="Фильтр по использованию">
+            <option value="all">Все предметы</option>
+            <option value="equipped">Используются</option>
+            <option value="unequipped">Не используются</option>
+          </select>
+          <button class="btn btn-ghost market-filter-reset" id="inventoryResetFilters" type="button" hidden>Сбросить</button>
+        </div>
+        <p class="market-filter-status" id="inventoryFilterStatus" role="status" aria-live="polite" hidden></p>
+        <p class="market-filter-status" id="inventoryCommissionStatus" role="status" aria-live="polite" hidden></p>
         <div class="inventory-cases" id="inventoryCases" aria-live="polite" hidden></div>
         <div class="inventory-grid" id="inventoryGrid" aria-live="polite" hidden></div>
         <p class="inventory-empty" id="inventoryEmpty">Пока ничего не куплено — выберите предмет в маркете выше.</p>
@@ -392,6 +418,39 @@
     }
     return true;
   }
+  function inventoryFilterState() {
+    return {
+      query: normalizeFilterText(els.inventorySearch && els.inventorySearch.value || "").trim(),
+      category: els.inventoryCategoryFilter ? els.inventoryCategoryFilter.value : "all",
+      state: els.inventoryStateFilter ? els.inventoryStateFilter.value : "all"
+    };
+  }
+  function inventoryItemMatchesFilters(item, filters, acc) {
+    if (filters.category !== "all" && marketSectionId(item) !== filters.category) return false;
+    if (filters.state !== "all") {
+      const isCase = item.slot === "case";
+      const equippedKey = item.equippedKey || "equippedSkin";
+      const equipped = !isCase && !!(acc && acc[equippedKey] === item.id);
+      if (filters.state === "equipped" && !equipped) return false;
+      if (filters.state === "unequipped" && equipped) return false;
+    }
+    if (filters.query) {
+      const haystack = normalizeFilterText([item.name, item.type, item.desc].join(" "));
+      if (haystack.indexOf(filters.query) === -1) return false;
+    }
+    return true;
+  }
+  function inventoryCaseItem() {
+    return { id: STREAMER_CASE_ID, name: "Кейс «Стример»", type: "Круглый кейс", desc: "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открытие бесплатное.", slot: "case" };
+  }
+  function commissionSellPrice(item) {
+    return Math.floor(Math.max(0, Number(item && item.price) || 0) / 2);
+  }
+  function setInventoryCommissionStatus(message) {
+    if (!els.inventoryCommissionStatus) return;
+    els.inventoryCommissionStatus.hidden = !message;
+    els.inventoryCommissionStatus.textContent = message || "";
+  }
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
     { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
@@ -422,6 +481,12 @@
     inventoryCases: document.getElementById("inventoryCases"),
     inventorySummary: document.getElementById("inventorySummary"),
     inventoryEmpty: document.getElementById("inventoryEmpty"),
+    inventorySearch: document.getElementById("inventorySearch"),
+    inventoryCategoryFilter: document.getElementById("inventoryCategoryFilter"),
+    inventoryStateFilter: document.getElementById("inventoryStateFilter"),
+    inventoryResetFilters: document.getElementById("inventoryResetFilters"),
+    inventoryFilterStatus: document.getElementById("inventoryFilterStatus"),
+    inventoryCommissionStatus: document.getElementById("inventoryCommissionStatus"),
     caseOpenModal: document.getElementById("caseOpenModal"),
     caseOpenCards: document.getElementById("caseOpenCards"),
     caseOpenResult: document.getElementById("caseOpenResult"),
@@ -616,17 +681,21 @@
     if (els.inventoryCases) els.inventoryCases.innerHTML = "";
     const owned = ownedIds(acc);
     const counts = itemCounts(owned);
-    const items = MARKET_ITEMS.filter(function (item) { return counts[item.id] > 0; });
+    const allItems = MARKET_ITEMS.filter(function (item) { return counts[item.id] > 0; });
     const cases = caseIds(acc);
-    const caseCount = cases.filter(function (id) { return id === STREAMER_CASE_ID; }).length;
-    const totalItems = items.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
+    const allCaseCount = cases.filter(function (id) { return id === STREAMER_CASE_ID; }).length;
+    const filters = inventoryFilterState();
+    const filtersActive = filters.query !== "" || filters.category !== "all" || filters.state !== "all";
+    const items = allItems.filter(function (item) { return inventoryItemMatchesFilters(item, filters, acc); });
+    const caseCount = inventoryItemMatchesFilters(inventoryCaseItem(), filters, acc) ? allCaseCount : 0;
+    const totalItems = allItems.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
     if (els.inventorySummary) {
-      if (!totalItems && !caseCount) {
+      if (!totalItems && !allCaseCount) {
         els.inventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";
       } else {
         const parts = [];
         if (totalItems) parts.push("Предметов: " + totalItems);
-        if (caseCount) parts.push("Кейсов: " + caseCount);
+        if (allCaseCount) parts.push("Кейсов: " + allCaseCount);
         els.inventorySummary.textContent = parts.join(" · ");
       }
     }
@@ -654,20 +723,38 @@
         desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открытие бесплатное.";
         info.appendChild(title);
         info.appendChild(desc);
+        const caseActions = document.createElement("div");
+        caseActions.className = "inventory-case-actions";
         const openBtn = document.createElement("button");
         openBtn.type = "button";
         openBtn.className = "btn btn-buy";
         openBtn.dataset.marketCaseOpen = STREAMER_CASE_ID;
         openBtn.textContent = "Открыть бесплатно";
+        caseActions.appendChild(openBtn);
+        if (caseCount > 1) {
+          const caseItem = MARKET_ITEMS.filter(function (x) { return x.id === STREAMER_CASE_ID; })[0];
+          const caseSellPrice = commissionSellPrice(caseItem);
+          caseActions.appendChild(makeButton("Сдать дубликаты (+" + ((caseCount - 1) * caseSellPrice) + " 🪙)", "btn-ghost", "sell", STREAMER_CASE_ID, false, "Сдать лишние копии кейса за монеты"));
+        }
         caseCard.appendChild(thumb);
         caseCard.appendChild(info);
-        caseCard.appendChild(openBtn);
+        caseCard.appendChild(caseActions);
         els.inventoryCases.appendChild(caseCard);
       }
     }
     const hasAny = items.length > 0 || caseCount > 0;
-    if (els.inventoryEmpty) els.inventoryEmpty.hidden = hasAny;
+    if (els.inventoryEmpty) els.inventoryEmpty.hidden = hasAny || filtersActive;
     els.inventoryGrid.hidden = items.length === 0;
+    if (els.inventoryResetFilters) els.inventoryResetFilters.hidden = !filtersActive;
+    if (els.inventoryFilterStatus) {
+      els.inventoryFilterStatus.hidden = !filtersActive;
+      if (filtersActive) {
+        const shownTotal = items.reduce(function (sum, item) { return sum + counts[item.id]; }, 0) + caseCount;
+        els.inventoryFilterStatus.textContent = shownTotal > 0
+          ? "Найдено: " + shownTotal
+          : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
+      }
+    }
     items.forEach(function (item) {
       const equippedKey = item.equippedKey || "equippedSkin";
       const equipped = !!(acc && acc[equippedKey] === item.id);
@@ -712,6 +799,10 @@
         actions.appendChild(makeButton("Снять", "btn-ghost", "unequip", item.id, false));
       } else {
         actions.appendChild(makeButton(item.slot === "sticker" ? "Прикрепить" : "Надеть", "btn-equip", "equip", item.id, false));
+      }
+      if (count > 1) {
+        const sellPrice = commissionSellPrice(item);
+        actions.appendChild(makeButton("Сдать дубликаты (+" + ((count - 1) * sellPrice) + " 🪙)", "btn-ghost", "sell", item.id, false, "Сдать лишние копии предмета за монеты"));
       }
 
       card.appendChild(preview);
@@ -848,6 +939,50 @@
     const creator = isCreator(nick);
     const owned = ownedIds(acc);
     const equippedKey = item.equippedKey || "equippedSkin";
+    if (action === "sell") {
+      const sellPrice = commissionSellPrice(item);
+      if (item.slot === "case") {
+        const caseList = caseIds(acc);
+        const totalCount = caseList.filter(function (id) { return id === item.id; }).length;
+        if (totalCount <= 1) {
+          setInventoryCommissionStatus("В инвентаре нет дубликатов этого кейса.");
+          return;
+        }
+        const sellCount = totalCount - 1;
+        let removed = 0;
+        acc.cases = caseList.filter(function (id) {
+          if (id === item.id && removed < sellCount) { removed++; return false; }
+          return true;
+        });
+        const gained = sellCount * sellPrice;
+        acc.coins = coins + gained;
+        accounts[key] = acc;
+        saveAccounts(accounts);
+        render();
+        setInventoryCommissionStatus("Дубликаты сданы: +" + gained + " 🪙");
+        setStatus("Дубликаты сданы: +" + gained + " 🪙", "ok");
+        return;
+      }
+      const totalCount = owned.filter(function (id) { return id === item.id; }).length;
+      if (totalCount <= 1) {
+        setInventoryCommissionStatus("В инвентаре нет дубликатов этого предмета.");
+        return;
+      }
+      const sellCount = totalCount - 1;
+      let removed = 0;
+      acc.ownedItems = owned.filter(function (id) {
+        if (id === item.id && removed < sellCount) { removed++; return false; }
+        return true;
+      });
+      const gained = sellCount * sellPrice;
+      acc.coins = coins + gained;
+      accounts[key] = acc;
+      saveAccounts(accounts);
+      render();
+      setInventoryCommissionStatus("Дубликаты сданы: +" + gained + " 🪙");
+      setStatus("Дубликаты сданы: +" + gained + " 🪙", "ok");
+      return;
+    }
     if (action === "buy" && item.slot === "case") {
       if (coins < item.price) {
         setStatus("Недостаточно монет: нужно ещё " + (item.price - coins) + " 🪙.", "err");
@@ -955,6 +1090,7 @@
   }
   bindMarketClicks(els.marketGrid);
   bindMarketClicks(els.inventoryGrid);
+  bindMarketClicks(els.inventoryCases);
   function bindMarketFilters() {
     if (els.marketSearch) els.marketSearch.addEventListener("input", render);
     if (els.marketCategoryFilter) els.marketCategoryFilter.addEventListener("change", render);
@@ -970,6 +1106,21 @@
     }
   }
   bindMarketFilters();
+  function bindInventoryFilters() {
+    if (els.inventorySearch) els.inventorySearch.addEventListener("input", render);
+    if (els.inventoryCategoryFilter) els.inventoryCategoryFilter.addEventListener("change", render);
+    if (els.inventoryStateFilter) els.inventoryStateFilter.addEventListener("change", render);
+    if (els.inventoryResetFilters) {
+      els.inventoryResetFilters.addEventListener("click", function () {
+        if (els.inventorySearch) els.inventorySearch.value = "";
+        if (els.inventoryCategoryFilter) els.inventoryCategoryFilter.value = "all";
+        if (els.inventoryStateFilter) els.inventoryStateFilter.value = "all";
+        render();
+        if (els.inventorySearch) els.inventorySearch.focus();
+      });
+    }
+  }
+  bindInventoryFilters();
   if (els.inventoryCases) {
     els.inventoryCases.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("[data-market-case-open]") : null;
