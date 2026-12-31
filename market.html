@@ -206,6 +206,16 @@
       equippedKey: "equippedSkin"
     },
     {
+      id: "viking_vabiske",
+      name: "Викинг Вабиске",
+      type: "Игровая фишка",
+      desc: "Суровый бородатый викинг в наушниках и с рогами. Надевается на вашу фишку в партии.",
+      price: 180,
+      image: "viking-vabiske.png",
+      slot: "skin",
+      equippedKey: "equippedSkin"
+    },
+    {
       id: "friendly_nicky",
       name: "Дружелюбный Ники",
       type: "Стикер",
@@ -279,7 +289,7 @@
       preview.className = "market-item-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
       preview.appendChild(img);
       const meta = document.createElement("div");
       meta.className = "market-item-meta";
@@ -364,7 +374,7 @@
       preview.className = "inventory-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = (item.slot === "sticker" ? "Стикер профиля «" : "Скин фишки «") + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
       preview.appendChild(img);
 
       const info = document.createElement("div");
