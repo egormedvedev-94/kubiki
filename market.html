@@ -88,6 +88,9 @@
   .market-status.ok { color: var(--green); }
   .market-status.err { color: var(--danger); }
   .market-inventory { margin-top: 18px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2); }
+  .market-card.is-guest-inventory > :not(.market-inventory) { display: none; }
+  .market-card.is-guest-inventory { margin-top: 14px; }
+  .market-card.is-guest-inventory .market-inventory { margin-top: 0; }
   .inventory-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .inventory-title { margin: 0 0 4px; font-size: 16px; }
   .inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -175,7 +178,7 @@
     <section class="market-card" id="guestView" hidden aria-labelledby="guestTitle">
       <div class="market-badge">🛍 Маркет</div>
       <h1 class="guest-title" id="guestTitle">Вы пока не вошли в онлайн-режим</h1>
-      <p class="market-sub">Монеты и косметические предметы доступны только в онлайн-режиме. Войдите в лобби, чтобы открыть маркет.</p>
+      <p class="market-sub">Покупки и монеты доступны после входа в лобби. Инвентарь и кейсы, выпавшие в игре с ботами, доступны без регистрации.</p>
       <div class="guest-actions">
         <a class="btn btn-primary" href="online.html">Войти в онлайн <span aria-hidden="true">→</span></a>
         <a class="btn" href="index.html">На главную</a>
@@ -237,6 +240,7 @@
   const THEME_ICONS = { dark: "☀️", light: "🌙", newyear: "🎄", fallout: "☢️", space: "🪐", retrospace: "🛸" };
   const THEME_TITLES = { dark: "Тёмная тема", light: "Светлая тема", newyear: "Новогодняя тема", fallout: "Тема Fallout", space: "Космическая тема", retrospace: "Космо-ретро" };
   const CREATOR_KEY = "егорыч";
+  const GUEST_ACCOUNT_KEY = "__local_guest__";
   const MARKET_ITEMS = [
     {
       id: "nepromokashka",
@@ -305,6 +309,15 @@
   }
   function saveAccounts(accounts) {
     try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (err) {}
+  }
+  function ensureGuestAccount(accounts) {
+    const acc = accounts[GUEST_ACCOUNT_KEY] && typeof accounts[GUEST_ACCOUNT_KEY] === "object" ? accounts[GUEST_ACCOUNT_KEY] : { nick: "Гость", guest: true, createdAt: Date.now(), coins: 0, ownedItems: [] };
+    if (!String(acc.nick || "").trim()) acc.nick = "Гость";
+    if (!Array.isArray(acc.ownedItems)) acc.ownedItems = [];
+    if (!Array.isArray(acc.cases)) acc.cases = [];
+    accounts[GUEST_ACCOUNT_KEY] = acc;
+    saveAccounts(accounts);
+    return acc;
   }
   function ownedIds(acc) {
     return acc && Array.isArray(acc.ownedItems) ? acc.ownedItems.filter(function (id) { return typeof id === "string"; }) : [];
@@ -537,9 +550,13 @@
   }
   function openCaseOpeningModal(caseId) {
     const session = loadSession();
-    if (!session) return;
-    const key = accountKey(session.nick);
     const accounts = loadAccounts();
+    let key;
+    if (session) key = accountKey(session.nick);
+    else {
+      ensureGuestAccount(accounts);
+      key = GUEST_ACCOUNT_KEY;
+    }
     const acc = accounts[key];
     if (!acc || typeof acc !== "object") {
       setStatus("Аккаунт не найден. Войдите в лобби ещё раз.", "err");
@@ -711,8 +728,12 @@
   function render() {
     const session = loadSession();
     if (!session) {
-      els.marketView.hidden = true;
+      const accounts = loadAccounts();
+      const guest = ensureGuestAccount(accounts);
       els.guestView.hidden = false;
+      els.marketView.hidden = false;
+      els.marketView.classList.add("is-guest-inventory");
+      renderInventory(guest);
       return;
     }
     const nick = session.nick.trim();
@@ -721,6 +742,7 @@
     const coins = Math.max(0, Math.floor(Number(acc && acc.coins) || 0));
     els.guestView.hidden = true;
     els.marketView.hidden = false;
+    els.marketView.classList.remove("is-guest-inventory");
     if (els.marketNick) els.marketNick.textContent = nick;
     if (els.marketBalance) els.marketBalance.textContent = String(coins);
     renderItems(acc, nick, coins, isCreator(nick));
@@ -763,6 +785,12 @@
     }
   });
   render();
+  if (window.location.hash === "#inventory") {
+    const invSection = document.querySelector(".market-inventory");
+    if (invSection && typeof invSection.scrollIntoView === "function") {
+      setTimeout(function () { invSection.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+    }
+  }
 })();
 </script>
 </body>
