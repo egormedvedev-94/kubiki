@@ -2185,6 +2185,14 @@
     { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" },
     { id: "pacanchik_che", name: "Пацанчик Че", desc: "Виртуальный персонаж стримера CHE MDCCXXXVI", image: "pacanchik-che.png" },
   ];
+  function shuffleCaseCards(items) {
+    const cards = (items || []).slice();
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = cards[i]; cards[i] = cards[j]; cards[j] = tmp;
+    }
+    return cards;
+  }
   const GIFT_PACKAGINGS = [
     { id: "tree", name: "Лесная сказка", icon: "🎄" },
     { id: "santa", name: "Красный бархат", icon: "🎅" },
@@ -4407,7 +4415,7 @@
     }
     activeCaseOpening = {
       caseId: caseId,
-      cards: STREAMER_CASE_ITEMS.slice(),
+      cards: shuffleCaseCards(STREAMER_CASE_ITEMS),
       resolved: false
     };
     if (els.caseOpenResult) {

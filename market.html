@@ -398,6 +398,14 @@
     { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" },
     { id: "pacanchik_che", name: "Пацанчик Че", desc: "Виртуальный персонаж стримера CHE MDCCXXXVI", image: "pacanchik-che.png" },
   ];
+  function shuffleCaseCards(items) {
+    const cards = (items || []).slice();
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = cards[i]; cards[i] = cards[j]; cards[j] = tmp;
+    }
+    return cards;
+  }
   const els = {
     guestView: document.getElementById("guestView"),
     marketView: document.getElementById("marketView"),
@@ -740,7 +748,7 @@
       setStatus("Кейс не найден в инвентаре.", "err");
       return;
     }
-    activeCaseOpening = { key: key, caseId: caseId, cards: STREAMER_CASE_ITEMS.slice(), resolved: false };
+    activeCaseOpening = { key: key, caseId: caseId, cards: shuffleCaseCards(STREAMER_CASE_ITEMS), resolved: false };
     if (els.caseOpenResult) {
       els.caseOpenResult.className = "case-result";
       els.caseOpenResult.textContent = "Выберите карточку";
