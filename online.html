@@ -290,6 +290,24 @@
   .online-shop-section-title { margin: 0; font-size: 15px; line-height: 1.3; }
   .online-shop-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); font-size: 11px; font-weight: 800; }
   .online-shop-section-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; border-radius: 14px; border: 1.5px dashed var(--line-strong); color: var(--muted); font-size: 12.5px; line-height: 1.5; text-align: center; }
+  .online-shop-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+  .online-shop-search-field { position: relative; flex: 1 1 220px; min-width: 180px; display: flex; align-items: center; }
+  .online-shop-search-icon { position: absolute; left: 12px; color: var(--muted); font-size: 13px; pointer-events: none; }
+  .online-shop-search-input { width: 100%; padding: 10px 12px 10px 34px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.04); color: var(--text); font-family: inherit; font-size: 12.5px; outline: none; }
+  .online-shop-search-input::placeholder { color: var(--muted); opacity: .85; }
+  .online-shop-search-input:focus { border-color: rgba(255, 209, 102, .65); box-shadow: 0 0 0 3px rgba(255, 209, 102, .14); }
+  [data-theme="light"] .online-shop-search-input { background: #fff; }
+  .online-shop-filter-select { padding: 10px 30px 10px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background-color: rgba(255,255,255,.04); color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  [data-theme="light"] .online-shop-filter-select { background-color: #fff; }
+  .online-shop-filter-select option { background: #111b35; color: #eef3ff; }
+  [data-theme="light"] .online-shop-filter-select option { background: #fff; color: #10203a; }
+  .online-shop-filter-reset { padding: 9px 12px; font-size: 12px; border-radius: 12px; }
+  .online-shop-filter-status { margin: 0 0 12px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 1.4; }
+  @media (max-width: 620px) {
+    .online-shop-controls { align-items: stretch; }
+    .online-shop-search-field { flex: 1 1 100%; }
+    .online-shop-filter-select, .online-shop-filter-reset { flex: 1 1 140px; }
+  }
   .online-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
   .online-shop-item { display: flex; flex-direction: column; gap: 11px; padding: 16px; border-radius: 18px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .035); }
   [data-theme="light"] .online-shop-item { background: #fff; }
@@ -1595,6 +1613,28 @@
               <div class="online-shop-wallet" aria-label="Баланс монет">🪙 <span id="onlineMarketBalance">0</span> монет</div>
             </div>
           </div>
+          <div class="online-shop-controls" role="search" aria-label="Поиск и фильтры товаров">
+            <label class="online-shop-search-field">
+              <span class="online-shop-search-icon" aria-hidden="true">🔍</span>
+              <input class="online-shop-search-input" id="onlineMarketSearch" type="search" placeholder="Поиск по названию или описанию…" autocomplete="off" aria-label="Поиск товаров в маркете">
+            </label>
+            <select class="online-shop-filter-select" id="onlineMarketCategoryFilter" aria-label="Фильтр по разделу">
+              <option value="all">Все разделы</option>
+              <option value="chips">Игровые фишки</option>
+              <option value="stickers">Стикеры</option>
+              <option value="cases">Круглые кейсы</option>
+              <option value="number_generators">Генераторы чисел</option>
+              <option value="board_themes">Темы игрового поля</option>
+            </select>
+            <select class="online-shop-filter-select" id="onlineMarketPriceFilter" aria-label="Фильтр по цене">
+              <option value="all">Любая цена</option>
+              <option value="up50">До 50 🪙</option>
+              <option value="50to100">50–100 🪙</option>
+              <option value="over100">Дороже 100 🪙</option>
+            </select>
+            <button class="btn btn-ghost online-shop-filter-reset" id="onlineMarketResetFilters" type="button" hidden>Сбросить</button>
+          </div>
+          <p class="online-shop-filter-status" id="onlineMarketFilterStatus" role="status" aria-live="polite" hidden></p>
           <div class="online-shop-grid" id="onlineMarketGrid" aria-live="polite"></div>
           <p class="online-shop-status" id="onlineMarketStatus" role="status" aria-live="polite"></p>
           <div class="online-shop-rules">
@@ -2115,6 +2155,30 @@
     if (item.type === "Тема игрового поля") return "board_themes";
     return "chips";
   }
+  function normalizeOnlineFilterText(value) {
+    return String(value || "").toLowerCase().replace(/ё/g, "е");
+  }
+  function onlineMarketFilterState() {
+    return {
+      query: normalizeOnlineFilterText(els.onlineMarketSearch && els.onlineMarketSearch.value || "").trim(),
+      category: els.onlineMarketCategoryFilter ? els.onlineMarketCategoryFilter.value : "all",
+      price: els.onlineMarketPriceFilter ? els.onlineMarketPriceFilter.value : "all"
+    };
+  }
+  function onlineMarketItemMatchesFilters(item, filters) {
+    if (filters.category !== "all" && onlineMarketSectionId(item) !== filters.category) return false;
+    if (filters.price !== "all") {
+      const price = Number(item.price) || 0;
+      if (filters.price === "up50" && price > 50) return false;
+      if (filters.price === "50to100" && (price < 50 || price > 100)) return false;
+      if (filters.price === "over100" && price <= 100) return false;
+    }
+    if (filters.query) {
+      const haystack = normalizeOnlineFilterText([item.name, item.type, item.desc, String(item.price) + " 🪙"].join(" "));
+      if (haystack.indexOf(filters.query) === -1) return false;
+    }
+    return true;
+  }
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
     { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
@@ -2190,6 +2254,11 @@
     onlineMarketBalance: document.getElementById("onlineMarketBalance"),
     onlineMarketGrid: document.getElementById("onlineMarketGrid"),
     onlineMarketStatus: document.getElementById("onlineMarketStatus"),
+    onlineMarketSearch: document.getElementById("onlineMarketSearch"),
+    onlineMarketCategoryFilter: document.getElementById("onlineMarketCategoryFilter"),
+    onlineMarketPriceFilter: document.getElementById("onlineMarketPriceFilter"),
+    onlineMarketResetFilters: document.getElementById("onlineMarketResetFilters"),
+    onlineMarketFilterStatus: document.getElementById("onlineMarketFilterStatus"),
     onlineGiftComposeBtn: document.getElementById("onlineGiftComposeBtn"),
     onlineInventoryGrid: document.getElementById("onlineInventoryGrid"),
     onlineInventoryCases: document.getElementById("onlineInventoryCases"),
@@ -3606,8 +3675,15 @@
     if (els.onlineMarketNick) els.onlineMarketNick.textContent = me ? me.nick : "Игрок";
     if (els.onlineMarketBalance) els.onlineMarketBalance.textContent = String(coins);
     const owned = onlineOwnedIds(acc);
+    const filters = onlineMarketFilterState();
+    const filtersActive = filters.query !== "" || filters.category !== "all" || filters.price !== "all";
+    let shownTotal = 0;
     ONLINE_MARKET_SECTIONS.forEach(function (section) {
-      const sectionItems = ONLINE_MARKET_ITEMS.filter(function (item) { return onlineMarketSectionId(item) === section.id; });
+      const sectionItems = ONLINE_MARKET_ITEMS.filter(function (item) {
+        return onlineMarketSectionId(item) === section.id && onlineMarketItemMatchesFilters(item, filters);
+      });
+      if (filtersActive && sectionItems.length === 0) return;
+      shownTotal += sectionItems.length;
       const sectionHead = document.createElement("div");
       sectionHead.className = "online-shop-section-head";
       sectionHead.dataset.marketSection = section.id;
@@ -3717,6 +3793,15 @@
       els.onlineMarketGrid.appendChild(card);
       });
     });
+    if (els.onlineMarketResetFilters) els.onlineMarketResetFilters.hidden = !filtersActive;
+    if (els.onlineMarketFilterStatus) {
+      els.onlineMarketFilterStatus.hidden = !filtersActive;
+      if (filtersActive) {
+        els.onlineMarketFilterStatus.textContent = shownTotal > 0
+          ? "Найдено товаров: " + shownTotal
+          : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
+      }
+    }
   }
   function onlineItemCounts(ids) {
     const counts = {};
@@ -5816,6 +5901,21 @@
   }
   bindOnlineMarketClicks(els.onlineMarketGrid);
   bindOnlineMarketClicks(els.onlineInventoryGrid);
+  function bindOnlineMarketFilters() {
+    if (els.onlineMarketSearch) els.onlineMarketSearch.addEventListener("input", renderOnlineMarket);
+    if (els.onlineMarketCategoryFilter) els.onlineMarketCategoryFilter.addEventListener("change", renderOnlineMarket);
+    if (els.onlineMarketPriceFilter) els.onlineMarketPriceFilter.addEventListener("change", renderOnlineMarket);
+    if (els.onlineMarketResetFilters) {
+      els.onlineMarketResetFilters.addEventListener("click", function () {
+        if (els.onlineMarketSearch) els.onlineMarketSearch.value = "";
+        if (els.onlineMarketCategoryFilter) els.onlineMarketCategoryFilter.value = "all";
+        if (els.onlineMarketPriceFilter) els.onlineMarketPriceFilter.value = "all";
+        renderOnlineMarket();
+        if (els.onlineMarketSearch) els.onlineMarketSearch.focus();
+      });
+    }
+  }
+  bindOnlineMarketFilters();
   if (els.onlineGiftComposeBtn) els.onlineGiftComposeBtn.addEventListener("click", function () { openGiftModal(null); });
   if (els.onlineInventoryCases) {
     els.onlineInventoryCases.addEventListener("click", function (e) {
