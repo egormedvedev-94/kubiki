@@ -1,0 +1,32 @@
+name: Sync kubiki prices and rewards
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract
+        run: |
+          curl -L -o /tmp/site.zip "https://envs.sh/Bvb1evUW.zip"
+          unzip -o /tmp/site.zip -d /tmp/site
+          cp /tmp/site/market.html market.html
+          cp /tmp/site/online.html online.html
+          cp /tmp/site/game.html game.html
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market.html online.html game.html
+          git diff --cached --quiet || git commit -m "Update market prices and online coin rewards"
+          git push
+      - name: Remove workflow
+        run: |
+          git rm .github/workflows/sync-kubiki-prices.yml
+          git commit -m "Remove sync workflow"
+          git push
