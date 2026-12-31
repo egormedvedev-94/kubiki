@@ -106,6 +106,37 @@
   .inventory-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
   .inventory-actions .btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
   .inventory-empty { margin: 0; padding: 18px 12px; border-radius: 14px; border: 1.5px dashed var(--line-strong); color: var(--muted); text-align: center; font-size: 12.5px; line-height: 1.5; }
+  .inventory-count { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; background: rgba(255, 209, 102, .15); border: 1px solid rgba(255, 209, 102, .4); color: var(--gold); font-size: 10px; font-weight: 900; line-height: 1.4; }
+  .inventory-cases { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .inventory-case { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px; border: 1px solid rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .08); }
+  .inventory-case img { width: 68px; height: 68px; flex: none; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+  .inventory-case-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .inventory-case-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 900; color: var(--gold); }
+  .inventory-case-desc { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .case-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(2, 7, 18, .76); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .case-backdrop[hidden] { display: none; }
+  .case-modal-card { position: relative; width: min(100%, 560px); max-height: calc(100vh - 36px); overflow-y: auto; padding: 22px 20px; border-radius: 20px; text-align: center; background: linear-gradient(165deg, #1b1650, #0b1035); border: 1px solid rgba(255, 209, 102, .3); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); color: #eef2ff; }
+  .case-modal-close-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .05); color: #cfe0ff; font-size: 19px; line-height: 1; cursor: pointer; }
+  .case-modal-title { margin: 0 0 4px; font-size: 20px; font-weight: 900; color: #ffe9a6; }
+  .case-modal-sub { margin: 0 0 14px; font-size: 12px; line-height: 1.45; color: #cbd5f5; }
+  .case-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 14px; }
+  .case-card { position: relative; width: min(34vw, 148px); flex: none; aspect-ratio: 0.72; padding: 0; border: none; background: none; cursor: pointer; font-family: inherit; perspective: 800px; }
+  .case-card:disabled { cursor: default; }
+  .case-card-inner { position: absolute; inset: 0; border-radius: 12px; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2, .7, .2, 1); }
+  .case-card.is-flipped .case-card-inner { transform: rotateY(180deg); }
+  .case-card-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; border-radius: 12px; backface-visibility: hidden; overflow: hidden; }
+  .case-card-back { color: #ffe9a6; background: radial-gradient(circle at 30% 25%, #4d43d8, #151442 72%); border: 2px solid #ffd257; box-shadow: inset 0 0 0 3px rgba(255, 210, 87, .16); }
+  .case-card-back::after { content: ""; position: absolute; inset: 5px; border: 1px dashed rgba(255, 233, 166, .45); border-radius: 8px; pointer-events: none; }
+  .case-card-back-logo { font-size: 22px; line-height: 1; }
+  .case-card-back-text { font-size: 8.5px; font-weight: 900; letter-spacing: .06em; line-height: 1.2; text-align: center; text-transform: uppercase; }
+  .case-card-front { color: #2a1700; background: linear-gradient(160deg, #fff7e6, #ffe4ad); border: 2px solid #ffd257; transform: rotateY(180deg); }
+  .case-card-front img { width: 76%; aspect-ratio: 1; object-fit: contain; display: block; border-radius: 10px; }
+  .case-card-front-name { font-size: 9.5px; font-weight: 900; line-height: 1.15; text-align: center; }
+  .case-result { min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 0 0 14px; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 209, 102, .3); background: rgba(255, 209, 102, .08); color: #eef2ff; font-size: 12px; font-weight: 700; line-height: 1.4; text-align: center; }
+  .case-result.is-revealed { border-color: #ffd257; background: rgba(255, 209, 102, .16); }
+  .case-modal-actions { display: flex; justify-content: center; }
+  .case-modal-actions .btn { min-width: 120px; }
+  @media (max-width: 520px) { .case-cards { gap: 5px; } .case-card-back-text { font-size: 7px; } .inventory-case { align-items: flex-start; flex-wrap: wrap; } }
   .market-rules { margin-top: 18px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
   .market-rules h2 { margin: 0 0 8px; font-size: 14px; }
   .market-rules ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
@@ -169,6 +200,7 @@
             <p class="inventory-sub" id="inventorySummary">Купленные предметы будут появляться здесь.</p>
           </div>
         </div>
+        <div class="inventory-cases" id="inventoryCases" aria-live="polite" hidden></div>
         <div class="inventory-grid" id="inventoryGrid" aria-live="polite" hidden></div>
         <p class="inventory-empty" id="inventoryEmpty">Пока ничего не куплено — выберите предмет в маркете выше.</p>
       </section>
@@ -184,6 +216,17 @@
     </section>
   </main>
 </div>
+<div class="case-backdrop" id="caseOpenModal" hidden>
+  <div class="case-modal-card" role="dialog" aria-modal="true" aria-labelledby="caseOpenTitle">
+    <button class="case-modal-close-x" id="caseOpenCloseX" type="button" aria-label="Закрыть кейс">×</button>
+    <div class="market-badge">🎁 Кейс «Стример»</div>
+    <h2 class="case-modal-title" id="caseOpenTitle">Кейс «Стример»</h2>
+    <p class="case-modal-sub">Открытие бесплатное. Выберите одну из карточек, переверните её и получите игровую фишку.</p>
+    <div class="case-cards" id="caseOpenCards"></div>
+    <div class="case-result" id="caseOpenResult">Выберите карточку</div>
+    <div class="case-modal-actions"><button class="btn" id="caseOpenCloseBtn" type="button">Закрыть</button></div>
+  </div>
+</div>
 <script>
 (function () {
   "use strict";
@@ -197,9 +240,9 @@
   const MARKET_ITEMS = [
     {
       id: "nepromokashka",
-      name: "Непромокашка",
+      name: "Непромакашка",
       type: "Игровая фишка",
-      desc: "Жёлтый непромокаемый герой в капюшоне. Надевается на вашу фишку в партии.",
+      desc: "Смайл twitch-канала NIKIVANILA. Надевается на вашу фишку в партии.",
       price: 150,
       image: "nepromokashka.png",
       slot: "skin",
@@ -209,7 +252,7 @@
       id: "viking_vabiske",
       name: "Викинг Вабиске",
       type: "Игровая фишка",
-      desc: "Суровый бородатый викинг в наушниках и с рогами. Надевается на вашу фишку в партии.",
+      desc: "Виртуальный образ стримера Vab1ske. Надевается на вашу фишку в партии.",
       price: 180,
       image: "viking-vabiske.png",
       slot: "skin",
@@ -226,6 +269,11 @@
       equippedKey: "equippedSticker"
     }
   ];
+  const STREAMER_CASE_ID = "streamer_case";
+  const STREAMER_CASE_ITEMS = [
+    { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
+    { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" }
+  ];
   const els = {
     guestView: document.getElementById("guestView"),
     marketView: document.getElementById("marketView"),
@@ -234,8 +282,14 @@
     marketGrid: document.getElementById("marketGrid"),
     marketStatus: document.getElementById("marketStatus"),
     inventoryGrid: document.getElementById("inventoryGrid"),
+    inventoryCases: document.getElementById("inventoryCases"),
     inventorySummary: document.getElementById("inventorySummary"),
-    inventoryEmpty: document.getElementById("inventoryEmpty")
+    inventoryEmpty: document.getElementById("inventoryEmpty"),
+    caseOpenModal: document.getElementById("caseOpenModal"),
+    caseOpenCards: document.getElementById("caseOpenCards"),
+    caseOpenResult: document.getElementById("caseOpenResult"),
+    caseOpenCloseBtn: document.getElementById("caseOpenCloseBtn"),
+    caseOpenCloseX: document.getElementById("caseOpenCloseX")
   };
   function accountKey(nick) { return String(nick || "").replace(/\s+/g, " ").trim().toLowerCase(); }
   function isCreator(nick) { return accountKey(nick) === CREATOR_KEY; }
@@ -353,19 +407,76 @@
       els.marketGrid.appendChild(card);
     });
   }
+  function itemCounts(ids) {
+    const counts = {};
+    (ids || []).forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+    return counts;
+  }
+  function caseIds(acc) {
+    return acc && Array.isArray(acc.cases) ? acc.cases.filter(function (id) { return typeof id === "string"; }) : [];
+  }
   function renderInventory(acc) {
     if (!els.inventoryGrid) return;
     els.inventoryGrid.innerHTML = "";
+    if (els.inventoryCases) els.inventoryCases.innerHTML = "";
     const owned = ownedIds(acc);
-    const items = MARKET_ITEMS.filter(function (item) { return owned.indexOf(item.id) !== -1; });
+    const counts = itemCounts(owned);
+    const items = MARKET_ITEMS.filter(function (item) { return counts[item.id] > 0; });
+    const cases = caseIds(acc);
+    const caseCount = cases.filter(function (id) { return id === STREAMER_CASE_ID; }).length;
+    const totalItems = items.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
     if (els.inventorySummary) {
-      els.inventorySummary.textContent = items.length ? "Куплено предметов: " + items.length : "Купленные предметы будут появляться здесь.";
+      if (!totalItems && !caseCount) {
+        els.inventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";
+      } else {
+        const parts = [];
+        if (totalItems) parts.push("Предметов: " + totalItems);
+        if (caseCount) parts.push("Кейсов: " + caseCount);
+        els.inventorySummary.textContent = parts.join(" · ");
+      }
     }
-    if (els.inventoryEmpty) els.inventoryEmpty.hidden = items.length > 0;
+    if (els.inventoryCases) {
+      els.inventoryCases.hidden = caseCount === 0;
+      if (caseCount > 0) {
+        const caseCard = document.createElement("article");
+        caseCard.className = "inventory-case";
+        const thumb = document.createElement("img");
+        thumb.src = "streamer-case.svg";
+        thumb.alt = "Круглый кейс «Стример»";
+        const info = document.createElement("div");
+        info.className = "inventory-case-info";
+        const title = document.createElement("div");
+        title.className = "inventory-case-title";
+        title.appendChild(document.createTextNode("🎁 Кейс «Стример»"));
+        if (caseCount > 1) {
+          const countTag = document.createElement("span");
+          countTag.className = "inventory-count";
+          countTag.textContent = "×" + caseCount;
+          title.appendChild(countTag);
+        }
+        const desc = document.createElement("p");
+        desc.className = "inventory-case-desc";
+        desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка и Викинг Вабиске. Открытие бесплатное.";
+        info.appendChild(title);
+        info.appendChild(desc);
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "btn btn-buy";
+        openBtn.dataset.marketCaseOpen = STREAMER_CASE_ID;
+        openBtn.textContent = "Открыть бесплатно";
+        caseCard.appendChild(thumb);
+        caseCard.appendChild(info);
+        caseCard.appendChild(openBtn);
+        els.inventoryCases.appendChild(caseCard);
+      }
+    }
+    const hasAny = items.length > 0 || caseCount > 0;
+    if (els.inventoryEmpty) els.inventoryEmpty.hidden = hasAny;
     els.inventoryGrid.hidden = items.length === 0;
     items.forEach(function (item) {
       const equippedKey = item.equippedKey || "equippedSkin";
       const equipped = !!(acc && acc[equippedKey] === item.id);
+      const count = counts[item.id];
       const card = document.createElement("article");
       card.className = "inventory-item" + (equipped ? " is-equipped" : "");
       card.id = "inventory-item-" + item.id;
@@ -387,6 +498,12 @@
       name.textContent = item.name;
       info.appendChild(type);
       info.appendChild(name);
+      if (count > 1) {
+        const countTag = document.createElement("span");
+        countTag.className = "inventory-count";
+        countTag.textContent = "×" + count;
+        info.appendChild(countTag);
+      }
       if (equipped) {
         const tag = document.createElement("span");
         tag.className = "market-owned-tag";
@@ -407,6 +524,102 @@
       card.appendChild(actions);
       els.inventoryGrid.appendChild(card);
     });
+  }
+  let activeCaseOpening = null;
+  function pickCaseItem() {
+    return STREAMER_CASE_ITEMS[Math.floor(Math.random() * STREAMER_CASE_ITEMS.length)];
+  }
+  function closeCaseOpeningModal() {
+    if (!els.caseOpenModal || els.caseOpenModal.hidden) return;
+    els.caseOpenModal.hidden = true;
+    activeCaseOpening = null;
+    render();
+  }
+  function openCaseOpeningModal(caseId) {
+    const session = loadSession();
+    if (!session) return;
+    const key = accountKey(session.nick);
+    const accounts = loadAccounts();
+    const acc = accounts[key];
+    if (!acc || typeof acc !== "object") {
+      setStatus("Аккаунт не найден. Войдите в лобби ещё раз.", "err");
+      return;
+    }
+    if (caseIds(acc).indexOf(caseId) === -1) {
+      setStatus("Кейс не найден в инвентаре.", "err");
+      return;
+    }
+    activeCaseOpening = { key: key, caseId: caseId, cards: STREAMER_CASE_ITEMS.slice(), resolved: false };
+    if (els.caseOpenResult) {
+      els.caseOpenResult.className = "case-result";
+      els.caseOpenResult.textContent = "Выберите карточку";
+    }
+    if (els.caseOpenCards) {
+      els.caseOpenCards.innerHTML = "";
+      activeCaseOpening.cards.forEach(function (item, index) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "case-card";
+        btn.dataset.caseCard = String(index);
+        btn.setAttribute("aria-label", "Перевернуть карточку " + (index + 1));
+        const inner = document.createElement("span");
+        inner.className = "case-card-inner";
+        const back = document.createElement("span");
+        back.className = "case-card-face case-card-back";
+        const logo = document.createElement("span");
+        logo.className = "case-card-back-logo";
+        logo.textContent = "🎲";
+        const backText = document.createElement("span");
+        backText.className = "case-card-back-text";
+        backText.textContent = "Кубики 💣 коварство";
+        back.appendChild(logo);
+        back.appendChild(backText);
+        const front = document.createElement("span");
+        front.className = "case-card-face case-card-front";
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = item.name;
+        const nm = document.createElement("span");
+        nm.className = "case-card-front-name";
+        nm.textContent = item.name;
+        front.appendChild(img);
+        front.appendChild(nm);
+        inner.appendChild(back);
+        inner.appendChild(front);
+        btn.appendChild(inner);
+        btn.addEventListener("click", function () { chooseCaseCard(index); });
+        els.caseOpenCards.appendChild(btn);
+      });
+    }
+    if (els.caseOpenModal) els.caseOpenModal.hidden = false;
+    if (els.caseOpenCloseBtn) els.caseOpenCloseBtn.focus();
+  }
+  function chooseCaseCard(index) {
+    if (!activeCaseOpening || activeCaseOpening.resolved) return;
+    const item = activeCaseOpening.cards[index];
+    if (!item) return;
+    const accounts = loadAccounts();
+    const acc = accounts[activeCaseOpening.key];
+    if (!acc || typeof acc !== "object") return;
+    const list = caseIds(acc);
+    const idx = list.indexOf(activeCaseOpening.caseId);
+    if (idx === -1) { closeCaseOpeningModal(); return; }
+    list.splice(idx, 1);
+    acc.cases = list;
+    acc.ownedItems = ownedIds(acc).concat(item.id);
+    accounts[activeCaseOpening.key] = acc;
+    saveAccounts(accounts);
+    activeCaseOpening.resolved = true;
+    if (els.caseOpenCards) {
+      Array.from(els.caseOpenCards.querySelectorAll(".case-card")).forEach(function (b) { b.disabled = true; });
+      const chosen = els.caseOpenCards.querySelector('[data-case-card="' + index + '"]');
+      if (chosen) chosen.classList.add("is-flipped");
+    }
+    if (els.caseOpenResult) {
+      els.caseOpenResult.className = "case-result is-revealed";
+      els.caseOpenResult.textContent = "Вам выпала фишка «" + item.name + "» — " + item.desc + ". Она добавлена в инвентарь.";
+    }
+    render();
   }
   function handleMarketAction(action, itemId) {
     const session = loadSession();
@@ -523,6 +736,26 @@
   }
   bindMarketClicks(els.marketGrid);
   bindMarketClicks(els.inventoryGrid);
+  if (els.inventoryCases) {
+    els.inventoryCases.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-market-case-open]") : null;
+      if (!btn) return;
+      openCaseOpeningModal(btn.dataset.marketCaseOpen);
+    });
+  }
+  if (els.caseOpenCloseX) els.caseOpenCloseX.addEventListener("click", closeCaseOpeningModal);
+  if (els.caseOpenCloseBtn) els.caseOpenCloseBtn.addEventListener("click", closeCaseOpeningModal);
+  if (els.caseOpenModal) {
+    els.caseOpenModal.addEventListener("click", function (e) {
+      if (e.target === els.caseOpenModal) closeCaseOpeningModal();
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && els.caseOpenModal && !els.caseOpenModal.hidden) {
+      e.preventDefault();
+      closeCaseOpeningModal();
+    }
+  });
   window.addEventListener("storage", function (e) {
     if (e.key === null || e.key === SESSION_KEY || e.key === ACCOUNTS_KEY || e.key === THEME_KEY) {
       if (e.key === null || e.key === THEME_KEY) applyStoredTheme();
