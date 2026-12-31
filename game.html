@@ -3262,7 +3262,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const eliminations = Math.max(0, Number(prev.eliminations) || 0) + killedThisGame;
     stats[key] = { nick: nick, games: games, wins: wins, eliminations: eliminations, lastGameAt: Date.now() };
     saveOnlineStats(stats);
-    const baseReward = (won ? 25 : 0) + killedThisGame * 10;
+    const baseReward = (won ? 50 : 0) + killedThisGame * 25;
     let result = { newly: [], coins: 0 };
     if (window.KubikiAchievements) {
       KubikiAchievements.touchDay(nick);
