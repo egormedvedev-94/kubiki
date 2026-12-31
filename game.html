@@ -1326,6 +1326,40 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .results-score { flex: none; text-align: right; font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.3; }
   .results-score small { display: block; font-size: 10px; font-weight: 700; color: var(--modal-text); }
   .results-note { margin: 0 0 12px; font-size: 11.5px; color: var(--modal-text); text-align: center; line-height: 1.45; }
+  .results-case { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .1); text-align: left; }
+  .results-case img { width: 66px; height: 66px; flex: none; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+  .results-case-info { flex: 1; min-width: 0; }
+  .results-case-title { margin: 0 0 3px; font-size: 13px; font-weight: 800; color: var(--gold); }
+  .results-case-desc { margin: 0; font-size: 11px; color: var(--modal-text); line-height: 1.4; }
+  .results-case-btn { flex: none; border: none; border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; color: #2a1000; background: linear-gradient(180deg, #ffe49a, #ffb638); box-shadow: 0 3px 0 #b45309; }
+  .results-case-btn:hover { filter: brightness(1.08); }
+  .modal-overlay.case-overlay { z-index: 1300; }
+  .case-modal { max-width: min(94vw, 560px); background: linear-gradient(165deg, #1b1650, #0b1035); }
+  .case-modal-title { margin: 0 0 4px; font-size: 20px; font-weight: 900; color: #ffe9a6; }
+  .case-modal-sub { margin: 0 0 16px; font-size: 12px; line-height: 1.45; color: var(--modal-text); }
+  .case-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 14px; }
+  .case-card { position: relative; width: min(34vw, 148px); flex: none; aspect-ratio: 0.72; padding: 0; border: none; background: none; cursor: pointer; font-family: inherit; perspective: 800px; }
+  .case-card:disabled { cursor: default; }
+  .case-card-inner { position: absolute; inset: 0; border-radius: 12px; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2, .7, .2, 1); }
+  .case-card.is-flipped .case-card-inner { transform: rotateY(180deg); }
+  .case-card-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; border-radius: 12px; backface-visibility: hidden; overflow: hidden; }
+  .case-card-back { color: #ffe9a6; background: radial-gradient(circle at 30% 25%, #4d43d8, #151442 72%); border: 2px solid #ffd257; box-shadow: inset 0 0 0 3px rgba(255, 210, 87, .16), 0 6px 14px rgba(0, 0, 0, .35); }
+  .case-card-back::after { content: ""; position: absolute; inset: 5px; border: 1px dashed rgba(255, 233, 166, .45); border-radius: 8px; pointer-events: none; }
+  .case-card-back-logo { font-size: 22px; line-height: 1; }
+  .case-card-back-text { font-size: 8.5px; font-weight: 900; letter-spacing: .06em; line-height: 1.2; text-align: center; text-transform: uppercase; }
+  .case-card-front { color: #2a1700; background: linear-gradient(160deg, #fff7e6, #ffe4ad); border: 2px solid #ffd257; transform: rotateY(180deg); }
+  .case-card-front img { width: 76%; aspect-ratio: 1; object-fit: contain; display: block; border-radius: 10px; }
+  .case-card-front-name { font-size: 9.5px; font-weight: 900; line-height: 1.15; text-align: center; }
+  .case-result { min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 0 0 14px; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255, 209, 102, .3); background: rgba(255, 209, 102, .08); color: var(--text); font-size: 12px; line-height: 1.4; text-align: center; }
+  .case-result.is-revealed { border-color: var(--gold); background: rgba(255, 209, 102, .16); }
+  .case-modal-actions { display: flex; justify-content: center; }
+  .modal-btn.case-modal-close-btn { background: linear-gradient(180deg, #8b9bc0, #6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
+  @media (max-width: 520px) {
+    .case-cards { gap: 5px; }
+    .case-card-back-text { font-size: 7px; }
+    .results-case { flex-wrap: wrap; }
+    .results-case-btn { width: 100%; }
+  }
   .modal-btn.results-btn-new { background: linear-gradient(180deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
   .modal-btn.results-btn-close { background: linear-gradient(180deg,#8b9bc0,#6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
   .modal-btn.leave { background: linear-gradient(180deg,#8b9bc0,#6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
@@ -2962,6 +2996,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     { id: "games_10", title: "Постоялец лобби", reward: 40, test: s => s.games >= 10 }
   ];
   let onlineLastReward = null;
+  let winnerCaseAwarded = false;
+  let lastWinnerCaseAwarded = false;
+  let lastWinnerCaseNick = "";
+  let gameCaseState = null;
   function loadOnlineAccounts() {
     try {
       const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -2973,6 +3011,11 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (e) {}
   }
   const MARKET_SKINS = ["nepromokashka", "viking_vabiske"];
+  const STREAMER_CASE_ID = "streamer_case";
+  const STREAMER_CASE_ITEMS = [
+    { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
+    { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" }
+  ];
   const CREATOR_ACCOUNT_KEY = "егорыч";
   function getEquippedSkinForNick(nick) {
     const key = onlineAccountKey(nick);
@@ -2996,6 +3039,153 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   function getActiveAccountSkin() {
     const nick = getSessionNick();
     return nick ? getEquippedSkinForNick(nick) : "";
+  }
+  function rewardAccountNick() {
+    const myIdx = netMode === 'guest' ? netMyIndex : 0;
+    const localPlayer = players[myIdx];
+    if (netMode === 'local') {
+      const sessionNick = getSessionNick();
+      if (sessionNick) return sessionNick;
+      return (localPlayer && !localPlayer.isBot && localPlayer.name) || "";
+    }
+    return (localPlayer && localPlayer.name) || netNickname || getSessionNick() || "";
+  }
+  function awardWinnerCaseIfNeeded() {
+    if (winnerCaseAwarded || !gameOver) return false;
+    const myIdx = netMode === 'guest' ? netMyIndex : 0;
+    if (!Array.isArray(gameWinnerIdxs) || gameWinnerIdxs.indexOf(myIdx) === -1) return false;
+    const nick = rewardAccountNick();
+    const key = onlineAccountKey(nick);
+    if (!key) return false;
+    const accounts = loadOnlineAccounts();
+    let acc = accounts[key] && typeof accounts[key] === 'object' ? accounts[key] : { nick: nick, createdAt: Date.now(), coins: 0, ownedItems: [] };
+    if (!String(acc.nick || "").trim()) acc.nick = nick;
+    if (!Array.isArray(acc.cases)) acc.cases = [];
+    acc.cases.push(STREAMER_CASE_ID);
+    accounts[key] = acc;
+    saveOnlineAccounts(accounts);
+    winnerCaseAwarded = true;
+    lastWinnerCaseAwarded = true;
+    lastWinnerCaseNick = nick;
+    logEvent("🎁 Победителю выпал круглый кейс «Стример»!", "success");
+    return true;
+  }
+  function closeGameCaseModal() {
+    const overlay = document.getElementById("caseOpenOverlay");
+    if (overlay && overlay.parentNode) overlay.remove();
+    gameCaseState = null;
+  }
+  function chooseGameCaseCard(index) {
+    if (!gameCaseState || gameCaseState.resolved) return;
+    const item = gameCaseState.cards[index];
+    if (!item) return;
+    const accounts = loadOnlineAccounts();
+    const acc = accounts[gameCaseState.key];
+    if (!acc || typeof acc !== "object" || !Array.isArray(acc.cases) || acc.cases.indexOf(STREAMER_CASE_ID) === -1) {
+      closeGameCaseModal();
+      return;
+    }
+    const pos = acc.cases.indexOf(STREAMER_CASE_ID);
+    acc.cases.splice(pos, 1);
+    acc.ownedItems = Array.isArray(acc.ownedItems) ? acc.ownedItems.concat(item.id) : [item.id];
+    accounts[gameCaseState.key] = acc;
+    saveOnlineAccounts(accounts);
+    gameCaseState.resolved = true;
+    const overlay = document.getElementById("caseOpenOverlay");
+    if (!overlay) return;
+    const cardsEl = overlay.querySelector("#caseCards");
+    const chosen = cardsEl ? cardsEl.querySelector('[data-case-card="' + index + '"]') : null;
+    if (chosen) chosen.classList.add("is-flipped");
+    if (cardsEl) Array.from(cardsEl.querySelectorAll(".case-card")).forEach(function (b) { b.disabled = true; });
+    const resEl = overlay.querySelector("#caseResult");
+    if (resEl) {
+      resEl.className = "case-result is-revealed";
+      resEl.textContent = "Вам выпала фишка «" + item.name + "» — " + item.desc + ". Она добавлена в инвентарь.";
+    }
+  }
+  function openGameCaseModal() {
+    if (document.getElementById("caseOpenOverlay")) return;
+    const nick = lastWinnerCaseNick || rewardAccountNick();
+    const key = onlineAccountKey(nick);
+    const accounts = loadOnlineAccounts();
+    const acc = key && accounts[key] && typeof accounts[key] === "object" ? accounts[key] : null;
+    const hasCase = acc && Array.isArray(acc.cases) && acc.cases.indexOf(STREAMER_CASE_ID) !== -1;
+    if (!nick || !key || !hasCase) {
+      alert("В инвентаре нет кейса «Стример».");
+      return;
+    }
+    const cards = STREAMER_CASE_ITEMS.slice();
+    gameCaseState = { key: key, nick: nick, cards: cards, resolved: false };
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay case-overlay";
+    overlay.id = "caseOpenOverlay";
+    const modal = document.createElement("div");
+    modal.className = "modal-card case-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    const title = document.createElement("h2");
+    title.className = "case-modal-title";
+    title.textContent = "🎁 Кейс «Стример»";
+    const sub = document.createElement("p");
+    sub.className = "case-modal-sub";
+    sub.textContent = "Открытие бесплатное. Выберите одну из карточек, переверните её и получите игровую фишку.";
+    const cardsWrap = document.createElement("div");
+    cardsWrap.className = "case-cards";
+    cardsWrap.id = "caseCards";
+    cards.forEach(function (item, i) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "case-card";
+      btn.dataset.caseCard = String(i);
+      btn.setAttribute("aria-label", "Перевернуть карточку " + (i + 1));
+      const inner = document.createElement("span");
+      inner.className = "case-card-inner";
+      const back = document.createElement("span");
+      back.className = "case-card-face case-card-back";
+      const logo = document.createElement("span");
+      logo.className = "case-card-back-logo";
+      logo.textContent = "🎲";
+      const backText = document.createElement("span");
+      backText.className = "case-card-back-text";
+      backText.textContent = "Кубики 💣 коварство";
+      back.appendChild(logo);
+      back.appendChild(backText);
+      const front = document.createElement("span");
+      front.className = "case-card-face case-card-front";
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = item.name;
+      const nm = document.createElement("span");
+      nm.className = "case-card-front-name";
+      nm.textContent = item.name;
+      front.appendChild(img);
+      front.appendChild(nm);
+      inner.appendChild(back);
+      inner.appendChild(front);
+      btn.appendChild(inner);
+      btn.addEventListener("click", function () { chooseGameCaseCard(i); });
+      cardsWrap.appendChild(btn);
+    });
+    const res = document.createElement("div");
+    res.className = "case-result";
+    res.id = "caseResult";
+    res.textContent = "Выберите карточку";
+    const actions = document.createElement("div");
+    actions.className = "case-modal-actions";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "modal-btn case-modal-close-btn";
+    closeBtn.textContent = "Закрыть";
+    closeBtn.addEventListener("click", closeGameCaseModal);
+    actions.appendChild(closeBtn);
+    modal.appendChild(title);
+    modal.appendChild(sub);
+    modal.appendChild(cardsWrap);
+    modal.appendChild(res);
+    modal.appendChild(actions);
+    overlay.appendChild(modal);
+    overlay.addEventListener("mousedown", function (ev) { if (ev.target === overlay) closeGameCaseModal(); });
+    document.body.appendChild(overlay);
   }
   function isOwnPlayerIndex(idx) {
     if (netMode === 'guest') return idx === netMyIndex;
@@ -3114,12 +3304,14 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
     const totalReward = baseReward + (Number(result.coins) || 0);
     onlineLastReward = { coins: totalReward, achievements: (result.newly || []).map(a => a.title) };
+    awardWinnerCaseIfNeeded();
     logEvent(`📊 Онлайн-статистика обновлена: партий — ${games}, побед — ${wins}${won ? ' (+1 победа)' : ''}, выведено соперников — ${eliminations}` + (totalReward > 0 ? ` · 🪙 +${totalReward} монет` : ""), 'system');
   }
 
   function maybeShowGameResultsModal() {
     if (!gameOver || gameResultsShown) return;
     if (gameResultsOverlayEl && document.body.contains(gameResultsOverlayEl)) return;
+    awardWinnerCaseIfNeeded();
     gameResultsShown = true;
     showGameResultsModal();
   }
@@ -3235,6 +3427,33 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
     note.textContent = noteText;
     card.appendChild(note);
+
+    if (lastWinnerCaseAwarded) {
+      const caseBox = document.createElement("div");
+      caseBox.className = "results-case";
+      const caseImg = document.createElement("img");
+      caseImg.src = "streamer-case.svg";
+      caseImg.alt = "Круглый кейс «Стример»";
+      const caseInfo = document.createElement("div");
+      caseInfo.className = "results-case-info";
+      const caseTitle = document.createElement("div");
+      caseTitle.className = "results-case-title";
+      caseTitle.textContent = "Вам выпал круглый кейс «Стример»";
+      const caseDesc = document.createElement("p");
+      caseDesc.className = "results-case-desc";
+      caseDesc.textContent = "Внутри — игровые фишки: Непромакашка и Викинг Вабиске. Открытие бесплатное.";
+      caseInfo.appendChild(caseTitle);
+      caseInfo.appendChild(caseDesc);
+      const caseOpenBtn = document.createElement("button");
+      caseOpenBtn.type = "button";
+      caseOpenBtn.className = "results-case-btn";
+      caseOpenBtn.textContent = "Открыть кейс";
+      caseOpenBtn.addEventListener("click", openGameCaseModal);
+      caseBox.appendChild(caseImg);
+      caseBox.appendChild(caseInfo);
+      caseBox.appendChild(caseOpenBtn);
+      card.appendChild(caseBox);
+    }
 
     const buttons = document.createElement("div");
     buttons.className = "modal-buttons";
@@ -9438,6 +9657,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     showcaseCountdown = SHOWCASE_INTERVAL_ROUNDS;
     gameWinnerIdxs = [];
     onlineStatsRecorded = false;
+    winnerCaseAwarded = false;
+    lastWinnerCaseAwarded = false;
+    lastWinnerCaseNick = "";
+    gameCaseState = null;
     gameResultsShown = false;
     gameResultsOverlayEl = null;
     teamMode = !!teamModeFlag;
