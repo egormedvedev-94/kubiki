@@ -2050,6 +2050,25 @@
       equippedKey: "equippedSkin"
     },
     {
+      id: "pacanchik_che",
+      name: "Пацанчик Че",
+      type: "Игровая фишка",
+      desc: "Виртуальный персонаж стримера CHE MDCCXXXVI. Надевается на вашу фишку в партии.",
+      price: 200,
+      image: "pacanchik-che.png",
+      slot: "skin",
+      equippedKey: "equippedSkin"
+    },
+    {
+      id: "streamer_case",
+      name: "Кейс «Стример»",
+      type: "Круглый кейс",
+      desc: "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открывается бесплатно.",
+      price: 200,
+      image: "streamer-case.svg",
+      slot: "case"
+    },
+    {
       id: "friendly_nicky",
       name: "Дружелюбный Ники",
       type: "Стикер",
@@ -2063,7 +2082,8 @@
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
     { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
-    { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" }
+    { id: "viking_vabiske", name: "Викинг Вабиске", desc: "Виртуальный образ стримера Vab1ske", image: "viking-vabiske.png" },
+    { id: "pacanchik_che", name: "Пацанчик Че", desc: "Виртуальный персонаж стримера CHE MDCCXXXVI", image: "pacanchik-che.png" },
   ];
   const GIFT_PACKAGINGS = [
     { id: "tree", name: "Лесная сказка", icon: "🎄" },
@@ -3553,7 +3573,9 @@
     ONLINE_MARKET_ITEMS.forEach(function (item) {
       const equippedKey = item.equippedKey || "equippedSkin";
       const equippedId = acc && typeof acc[equippedKey] === "string" ? acc[equippedKey] : "";
-      const ownedItem = owned.indexOf(item.id) !== -1;
+      const isCase = item.slot === "case";
+      const caseCount = isCase ? onlineCaseIds(acc).filter(function (id) { return id === item.id; }).length : 0;
+      const ownedItem = isCase ? caseCount > 0 : owned.indexOf(item.id) !== -1;
       const equipped = equippedId === item.id;
       const card = document.createElement("article");
       card.className = "online-shop-item" + (equipped ? " is-equipped" : "");
@@ -3564,7 +3586,7 @@
       preview.className = "online-shop-preview" + (item.slot === "sticker" ? " is-sticker" : "");
       const img = document.createElement("img");
       img.src = item.image;
-      img.alt = (item.slot === "sticker" ? "Стикер «" : "Игровая фишка «") + item.name + "»";
+      img.alt = (item.slot === "sticker" ? "Стикер «" : item.slot === "case" ? "Кейс «" : "Игровая фишка «") + item.name + "»";
       preview.appendChild(img);
       const meta = document.createElement("div");
       meta.className = "online-shop-meta";
@@ -3576,7 +3598,12 @@
       name.textContent = item.name;
       meta.appendChild(type);
       meta.appendChild(name);
-      if (ownedItem) {
+      if (isCase && caseCount > 0) {
+        const tag = document.createElement("span");
+        tag.className = "online-shop-tag";
+        tag.textContent = "В инвентаре: " + caseCount;
+        meta.appendChild(tag);
+      } else if (ownedItem) {
         const tag = document.createElement("span");
         tag.className = "online-shop-tag";
         tag.textContent = "Куплено";
@@ -3597,7 +3624,7 @@
       desc.textContent = item.desc;
       card.appendChild(desc);
 
-      if (creator && !ownedItem) {
+      if (creator && !ownedItem && !isCase) {
         const note = document.createElement("p");
         note.className = "online-shop-note";
         note.textContent = "Вы создатель игры: этот предмет можно использовать бесплатно для теста или купить за монеты.";
@@ -3614,7 +3641,10 @@
 
       const actions = document.createElement("div");
       actions.className = "online-shop-actions";
-      if (ownedItem) {
+      if (isCase) {
+        actions.appendChild(makeOnlineShopButton("Купить за " + item.price + " 🪙", "buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить кейс"));
+        if (caseCount > 0) actions.appendChild(makeOnlineShopButton("В инвентаре", "ghost", "locate", item.id, false));
+      } else if (ownedItem) {
         actions.appendChild(makeOnlineShopButton("В инвентаре", "ghost", "locate", item.id, false));
       } else if (equipped) {
         actions.appendChild(makeOnlineShopButton("Снять", "ghost", "unequip", item.id, false));
@@ -3623,7 +3653,7 @@
         actions.appendChild(makeOnlineShopButton("Купить за " + item.price + " 🪙", "buy", "buy", item.id, !acc || coins < item.price, coins < item.price ? "Не хватает монет" : "Купить предмет"));
         if (creator) actions.appendChild(makeOnlineShopButton("Использовать бесплатно", "equip", "equip", item.id, false));
       }
-      if (creator) actions.appendChild(makeOnlineShopButton("🎁 Подарить", "gift", "gift", item.id, false));
+      if (creator && !isCase) actions.appendChild(makeOnlineShopButton("🎁 Подарить", "gift", "gift", item.id, false));
       footer.appendChild(actions);
       card.appendChild(footer);
       els.onlineMarketGrid.appendChild(card);
@@ -3679,7 +3709,7 @@
         }
         const desc = document.createElement("p");
         desc.className = "online-inventory-case-desc";
-        desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка и Викинг Вабиске. Открытие бесплатное.";
+        desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открытие бесплатное.";
         info.appendChild(title);
         info.appendChild(desc);
         const openBtn = document.createElement("button");
@@ -3762,7 +3792,7 @@
     }
     if (action === "locate") {
       setOnlineTab("inventory");
-      const target = document.getElementById("online-inventory-item-" + itemId);
+      const target = document.getElementById("online-inventory-item-" + itemId) || (item.slot === "case" ? document.getElementById("onlineInventoryCases") : null);
       if (target) {
         if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.classList.remove("is-highlighted");
@@ -3782,6 +3812,23 @@
     const creator = isGameCreator(me.nick);
     const owned = onlineOwnedIds(acc);
     const equippedKey = item.equippedKey || "equippedSkin";
+    if (action === "buy" && item.slot === "case") {
+      if (coins < item.price) {
+        setOnlineMarketStatus("Недостаточно монет: нужно ещё " + (item.price - coins) + " 🪙.", "err");
+        return;
+      }
+      acc.coins = coins - item.price;
+      const caseList = onlineCaseIds(acc);
+      caseList.push(item.id);
+      acc.cases = caseList;
+      st.accounts[st.key] = acc;
+      saveAccounts(st.accounts);
+      renderWallet();
+      renderOnlineMarket();
+      renderOnlineInventory();
+      setOnlineMarketStatus("«" + item.name + "» куплен и добавлен в инвентарь.", "ok");
+      return;
+    }
     if (action === "buy") {
       if (owned.indexOf(item.id) !== -1) {
         setOnlineMarketStatus("Этот предмет уже куплен.", "ok");
@@ -3884,6 +3931,7 @@
     const owned = recipient ? recipient.owned : [];
     els.giftItemList.innerHTML = "";
     ONLINE_MARKET_ITEMS.forEach(function (item) {
+      if (item.slot === "case") return;
       const selected = giftItemIds.indexOf(item.id) !== -1;
       const already = owned.indexOf(item.id) !== -1;
       const label = document.createElement("label");
