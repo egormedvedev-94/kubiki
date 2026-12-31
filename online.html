@@ -284,6 +284,12 @@
   .online-shop-title { margin: 0 0 5px; font-size: clamp(20px, 2.5vw, 26px); line-height: 1.2; }
   .online-shop-sub { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
   .online-shop-wallet { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 209, 102, .4); background: rgba(255, 209, 102, .1); color: var(--gold); font-size: 13px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .online-shop-section-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+  [data-theme="light"] .online-shop-section-head { background: rgba(16, 32, 58, .035); }
+  .online-shop-section-head:first-child { margin-top: 0; }
+  .online-shop-section-title { margin: 0; font-size: 15px; line-height: 1.3; }
+  .online-shop-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); font-size: 11px; font-weight: 800; }
+  .online-shop-section-empty { grid-column: 1 / -1; margin: 0; padding: 14px 16px; border-radius: 14px; border: 1.5px dashed var(--line-strong); color: var(--muted); font-size: 12.5px; line-height: 1.5; text-align: center; }
   .online-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
   .online-shop-item { display: flex; flex-direction: column; gap: 11px; padding: 16px; border-radius: 18px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .035); }
   [data-theme="light"] .online-shop-item { background: #fff; }
@@ -2089,6 +2095,26 @@
       equippedKey: "equippedSticker"
     }
   ];
+  const ONLINE_MARKET_SECTIONS = [
+    { id: "chips", title: "🎮 Игровые фишки", empty: "Игровые фишки скоро появятся." },
+    { id: "stickers", title: "🖼 Стикеры", empty: "Стикеры скоро появятся." },
+    { id: "cases", title: "🎁 Круглые кейсы", empty: "Круглые кейсы скоро появятся." },
+    { id: "number_generators", title: "🔢 Генераторы чисел", empty: "Генераторы чисел скоро появятся." },
+    { id: "board_themes", title: "🎨 Темы игрового поля", empty: "Темы игрового поля скоро появятся." }
+  ];
+  function onlineMarketSectionId(item) {
+    if (!item) return "chips";
+    if (item.section) return item.section;
+    if (item.category) return item.category;
+    if (item.slot === "skin") return "chips";
+    if (item.slot === "sticker") return "stickers";
+    if (item.slot === "case") return "cases";
+    if (item.slot === "generator" || item.slot === "number_generator") return "number_generators";
+    if (item.slot === "theme" || item.slot === "board_theme") return "board_themes";
+    if (item.type === "Генератор чисел") return "number_generators";
+    if (item.type === "Тема игрового поля") return "board_themes";
+    return "chips";
+  }
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
     { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
@@ -3580,7 +3606,29 @@
     if (els.onlineMarketNick) els.onlineMarketNick.textContent = me ? me.nick : "Игрок";
     if (els.onlineMarketBalance) els.onlineMarketBalance.textContent = String(coins);
     const owned = onlineOwnedIds(acc);
-    ONLINE_MARKET_ITEMS.forEach(function (item) {
+    ONLINE_MARKET_SECTIONS.forEach(function (section) {
+      const sectionItems = ONLINE_MARKET_ITEMS.filter(function (item) { return onlineMarketSectionId(item) === section.id; });
+      const sectionHead = document.createElement("div");
+      sectionHead.className = "online-shop-section-head";
+      sectionHead.dataset.marketSection = section.id;
+      const sectionTitle = document.createElement("h2");
+      sectionTitle.className = "online-shop-section-title";
+      sectionTitle.textContent = section.title;
+      const sectionCount = document.createElement("span");
+      sectionCount.className = "online-shop-section-count";
+      sectionCount.textContent = String(sectionItems.length);
+      sectionCount.setAttribute("aria-label", "Товаров: " + sectionItems.length);
+      sectionHead.appendChild(sectionTitle);
+      sectionHead.appendChild(sectionCount);
+      els.onlineMarketGrid.appendChild(sectionHead);
+      if (sectionItems.length === 0) {
+        const sectionEmpty = document.createElement("p");
+        sectionEmpty.className = "online-shop-section-empty";
+        sectionEmpty.textContent = section.empty;
+        els.onlineMarketGrid.appendChild(sectionEmpty);
+        return;
+      }
+      sectionItems.forEach(function (item) {
       const equippedKey = item.equippedKey || "equippedSkin";
       const equippedId = acc && typeof acc[equippedKey] === "string" ? acc[equippedKey] : "";
       const isCase = item.slot === "case";
@@ -3667,6 +3715,7 @@
       footer.appendChild(actions);
       card.appendChild(footer);
       els.onlineMarketGrid.appendChild(card);
+      });
     });
   }
   function onlineItemCounts(ids) {
