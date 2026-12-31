@@ -3011,6 +3011,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (e) {}
   }
   const MARKET_SKINS = ["nepromokashka", "viking_vabiske"];
+  const GUEST_ACCOUNT_KEY = "__local_guest__";
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
     { id: "nepromokashka", name: "Непромакашка", desc: "Смайл twitch-канала NIKIVANILA", image: "nepromokashka.png" },
@@ -3046,7 +3047,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (netMode === 'local') {
       const sessionNick = getSessionNick();
       if (sessionNick) return sessionNick;
-      return (localPlayer && !localPlayer.isBot && localPlayer.name) || "";
+      return GUEST_ACCOUNT_KEY;
     }
     return (localPlayer && localPlayer.name) || netNickname || getSessionNick() || "";
   }
@@ -3058,8 +3059,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     const key = onlineAccountKey(nick);
     if (!key) return false;
     const accounts = loadOnlineAccounts();
-    let acc = accounts[key] && typeof accounts[key] === 'object' ? accounts[key] : { nick: nick, createdAt: Date.now(), coins: 0, ownedItems: [] };
-    if (!String(acc.nick || "").trim()) acc.nick = nick;
+    const displayNick = nick === GUEST_ACCOUNT_KEY ? "Гость" : nick;
+    let acc = accounts[key] && typeof accounts[key] === 'object' ? accounts[key] : { nick: displayNick, createdAt: Date.now(), coins: 0, ownedItems: [] };
+    if (!String(acc.nick || "").trim()) acc.nick = displayNick;
     if (!Array.isArray(acc.cases)) acc.cases = [];
     acc.cases.push(STREAMER_CASE_ID);
     accounts[key] = acc;
