@@ -121,11 +121,15 @@
   .inventory-commission-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
   .inventory-case-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
   .inventory-case-actions .btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
-  .inventory-craft { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
-  .inventory-craft-info { min-width: 0; flex: 1 1 260px; }
+  .inventory-craft { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
+  .inventory-craft-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .inventory-craft-title { font-size: 14px; font-weight: 800; }
-  .inventory-craft-desc { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
-  .inventory-craft-btn { padding: 9px 14px; font-size: 12px; border-radius: 12px; flex: none; }
+  .inventory-craft-desc { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .inventory-craft-recipes { display: flex; flex-direction: column; gap: 6px; }
+  .inventory-craft-recipe { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+  .inventory-craft-recipe-text { flex: 1 1 220px; min-width: 0; font-size: 12px; line-height: 1.4; }
+  .inventory-craft-count { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .inventory-craft-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; flex: none; }
   .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
   .inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); transition: border-color .2s, box-shadow .2s; }
   [data-theme="light"] .inventory-item { background: #fff; }
@@ -281,11 +285,11 @@
         <p class="market-filter-status" id="inventoryFilterStatus" role="status" aria-live="polite" hidden></p>
         <p class="market-filter-status" id="inventoryCommissionStatus" role="status" aria-live="polite" hidden></p>
         <div class="inventory-craft" id="inventoryCraft">
-          <div class="inventory-craft-info">
-            <div class="inventory-craft-title">⚗️ Крафт дубликатов 3→1</div>
-            <p class="inventory-craft-desc" id="inventoryCraftHint">Доступно дубликатов: 0. Нужно ещё 3 для крафта 3→1.</p>
+          <div class="inventory-craft-head">
+            <div class="inventory-craft-title">⚗️ Крафт</div>
+            <p class="inventory-craft-desc">Обменивайте фишки на стикеры по рецептам.</p>
           </div>
-          <button class="btn btn-primary inventory-craft-btn" id="inventoryCraftBtn" type="button" disabled>Скрафтить 3→1</button>
+          <div class="inventory-craft-recipes" id="inventoryCraftRecipes"></div>
         </div>
         <div class="inventory-cases" id="inventoryCases" aria-live="polite" hidden></div>
         <div class="inventory-grid" id="inventoryGrid" aria-live="polite" hidden></div>
@@ -384,6 +388,17 @@
       image: "korol-che.png",
       slot: "sticker",
       equippedKey: "equippedSticker"
+    },
+    {
+      id: "streamer_sticker",
+      name: "Стример",
+      type: "Стикер",
+      desc: "Стикер стримера с меткой LIVE, микрофоном и чатом. Закрепляется справа в вашем профиле.",
+      price: 50,
+      image: "streamer-sticker.svg",
+      slot: "sticker",
+      equippedKey: "equippedSticker",
+      craftOnly: true
     }
   ];
   const MARKET_SECTIONS = [
@@ -463,58 +478,89 @@
     els.inventoryCommissionStatus.hidden = !message;
     els.inventoryCommissionStatus.textContent = message || "";
   }
-  function inventoryCraftDuplicates(acc) {
-    const list = [];
-    if (!acc || typeof acc !== "object") return list;
-    const items = MARKET_ITEMS.filter(function (item) { return item.slot !== "case"; });
-    const counts = itemCounts(ownedIds(acc));
-    items.forEach(function (item) {
-      const extra = Math.max(0, (counts[item.id] || 0) - 1);
-      for (let i = 0; i < extra; i++) list.push({ id: item.id, name: item.name, price: Number(item.price) || 0, slot: item.slot });
-    });
-    const caseItem = MARKET_ITEMS.filter(function (x) { return x.id === STREAMER_CASE_ID; })[0];
-    const caseCount = caseIds(acc).filter(function (id) { return id === STREAMER_CASE_ID; }).length;
-    const caseExtra = Math.max(0, caseCount - 1);
-    for (let i = 0; i < caseExtra; i++) list.push({ id: STREAMER_CASE_ID, name: caseItem ? caseItem.name : "Кейс «Стример»", price: caseItem ? Number(caseItem.price) || 0 : 0, slot: "case" });
-    return list;
+  const CRAFT_RECIPE_DEFS = [
+    { id: "nepromokashka_nicky", title: "3 × Непромакашка → Дружелюбный Ники", inputs: ["nepromokashka"], count: 3, output: "friendly_nicky" },
+    { id: "pacanchik_korol", title: "3 × Пацанчик Че → Король Че", inputs: ["pacanchik_che"], count: 3, output: "korol_che" },
+    { id: "streamer_chips_sticker", title: "3 любые фишки из кейса «Стример» → Стикер «Стример»", inputs: ["nepromokashka", "viking_vabiske", "pacanchik_che"], count: 3, output: "streamer_sticker" }
+  ];
+  function craftRecipeCount(recipe, counts) {
+    return recipe.inputs.reduce(function (sum, id) { return sum + (counts[id] || 0); }, 0);
   }
-  function craftInventoryItems() {
+  function renderCraftRecipes(acc) {
+    if (!els.inventoryCraftRecipes) return;
+    els.inventoryCraftRecipes.innerHTML = "";
+    const counts = itemCounts(ownedIds(acc));
+    CRAFT_RECIPE_DEFS.forEach(function (recipe) {
+      const have = craftRecipeCount(recipe, counts);
+      const row = document.createElement("div");
+      row.className = "inventory-craft-recipe";
+      row.dataset.craftRecipeRow = recipe.id;
+      const text = document.createElement("span");
+      text.className = "inventory-craft-recipe-text";
+      text.textContent = recipe.title;
+      const state = document.createElement("span");
+      state.className = "inventory-craft-count";
+      state.textContent = have + " / " + recipe.count;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost inventory-craft-btn";
+      btn.dataset.craftRecipe = recipe.id;
+      btn.textContent = "Скрафтить";
+      btn.disabled = have < recipe.count;
+      row.appendChild(text);
+      row.appendChild(state);
+      row.appendChild(btn);
+      els.inventoryCraftRecipes.appendChild(row);
+    });
+  }
+  function craftInventoryRecipe(recipeId) {
     const session = loadSession();
     if (!session) return;
+    const recipe = CRAFT_RECIPE_DEFS.filter(function (r) { return r.id === recipeId; })[0];
+    if (!recipe) return;
     const key = accountKey(session.nick.trim());
     const accounts = loadAccounts();
     const acc = accounts[key];
     if (!acc || typeof acc !== "object") return;
-    const duplicates = inventoryCraftDuplicates(acc).sort(function (a, b) { return a.price - b.price; });
-    if (duplicates.length < 3) {
-      setInventoryCommissionStatus("Для крафта нужно 3 дубликата.");
+    const owned = ownedIds(acc);
+    const counts = itemCounts(owned);
+    if (craftRecipeCount(recipe, counts) < recipe.count) {
+      setInventoryCommissionStatus("Недостаточно предметов для крафта.");
       return;
     }
-    const selected = duplicates.slice(0, 3);
-    const maxPrice = Math.max.apply(null, selected.map(function (d) { return d.price; }));
-    const pool = MARKET_ITEMS.filter(function (item) { return (Number(item.price) || 0) >= maxPrice; });
-    if (!pool.length) return;
-    const output = pool[Math.floor(Math.random() * pool.length)];
+    const output = MARKET_ITEMS.filter(function (item) { return item.id === recipe.output; })[0];
+    if (!output) return;
     const removeMap = {};
-    selected.forEach(function (d) { removeMap[d.id] = (removeMap[d.id] || 0) + 1; });
-    function removeCopies(list) {
-      const left = Object.assign({}, removeMap);
-      return list.filter(function (id) {
-        if (left[id] > 0) { left[id]--; return false; }
-        return true;
-      });
-    }
-    let ownedList = removeCopies(ownedIds(acc));
-    let caseList = removeCopies(caseIds(acc));
-    if (output.slot === "case") caseList.push(output.id);
-    else ownedList.push(output.id);
-    acc.ownedItems = ownedList;
-    acc.cases = caseList;
+    let remaining = recipe.count;
+    recipe.inputs.forEach(function (id) {
+      if (remaining <= 0) return;
+      const extra = Math.max(0, (counts[id] || 0) - 1);
+      const take = Math.min(extra, remaining);
+      if (take > 0) { removeMap[id] = (removeMap[id] || 0) + take; remaining -= take; }
+    });
+    recipe.inputs.forEach(function (id) {
+      if (remaining <= 0) return;
+      const taken = removeMap[id] || 0;
+      const available = Math.max(0, (counts[id] || 0) - taken);
+      const take = Math.min(available, remaining);
+      if (take > 0) { removeMap[id] = (removeMap[id] || 0) + take; remaining -= take; }
+    });
+    if (remaining > 0) return;
+    const removalLeft = Object.assign({}, removeMap);
+    const nextOwned = owned.filter(function (id) {
+      if (removalLeft[id] > 0) { removalLeft[id]--; return false; }
+      return true;
+    });
+    if (acc.equippedSkin && nextOwned.indexOf(acc.equippedSkin) === -1) delete acc.equippedSkin;
+    if (acc.equippedSticker && nextOwned.indexOf(acc.equippedSticker) === -1) delete acc.equippedSticker;
+    if (output.slot === "case") acc.cases = caseIds(acc).concat(output.id);
+    else nextOwned.push(output.id);
+    acc.ownedItems = nextOwned;
     accounts[key] = acc;
     saveAccounts(accounts);
     render();
-    setInventoryCommissionStatus("Крафт: получен предмет «" + output.name + "».");
-    setStatus("Крафт: получен предмет «" + output.name + "».", "ok");
+    setInventoryCommissionStatus("Крафт: получен " + (output.slot === "sticker" ? "стикер" : "предмет") + " «" + output.name + "».");
+    setStatus("Крафт: получен " + (output.slot === "sticker" ? "стикер" : "предмет") + " «" + output.name + "».", "ok");
   }
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
@@ -552,8 +598,7 @@
     inventoryResetFilters: document.getElementById("inventoryResetFilters"),
     inventoryFilterStatus: document.getElementById("inventoryFilterStatus"),
     inventoryCommissionStatus: document.getElementById("inventoryCommissionStatus"),
-    inventoryCraftBtn: document.getElementById("inventoryCraftBtn"),
-    inventoryCraftHint: document.getElementById("inventoryCraftHint"),
+    inventoryCraftRecipes: document.getElementById("inventoryCraftRecipes"),
     caseOpenModal: document.getElementById("caseOpenModal"),
     caseOpenCards: document.getElementById("caseOpenCards"),
     caseOpenResult: document.getElementById("caseOpenResult"),
@@ -612,7 +657,7 @@
     let shownTotal = 0;
     MARKET_SECTIONS.forEach(function (section) {
       const sectionItems = MARKET_ITEMS.filter(function (item) {
-        return marketSectionId(item) === section.id && marketItemMatchesFilters(item, filters);
+        return !item.craftOnly && marketSectionId(item) === section.id && marketItemMatchesFilters(item, filters);
       });
       if (filtersActive && sectionItems.length === 0) return;
       shownTotal += sectionItems.length;
@@ -756,13 +801,7 @@
     const items = allItems.filter(function (item) { return inventoryItemMatchesFilters(item, filters, acc); });
     const caseCount = inventoryItemMatchesFilters(inventoryCaseItem(), filters, acc) ? allCaseCount : 0;
     const totalItems = allItems.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
-    const craftDupes = inventoryCraftDuplicates(acc).length;
-    if (els.inventoryCraftHint) {
-      els.inventoryCraftHint.textContent = craftDupes >= 3
-        ? "Доступно дубликатов: " + craftDupes + ". Будет потрачено 3 лишние копии, результат — случайный предмет того же или более дорогого раздела."
-        : "Доступно дубликатов: " + craftDupes + ". Нужно ещё " + Math.max(0, 3 - craftDupes) + " для крафта 3→1.";
-    }
-    if (els.inventoryCraftBtn) els.inventoryCraftBtn.disabled = craftDupes < 3;
+    renderCraftRecipes(acc);
     if (els.inventorySummary) {
       if (!totalItems && !allCaseCount) {
         els.inventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";
@@ -1195,7 +1234,13 @@
     }
   }
   bindInventoryFilters();
-  if (els.inventoryCraftBtn) els.inventoryCraftBtn.addEventListener("click", craftInventoryItems);
+  if (els.inventoryCraftRecipes) {
+    els.inventoryCraftRecipes.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-craft-recipe]") : null;
+      if (!btn || btn.disabled) return;
+      craftInventoryRecipe(btn.dataset.craftRecipe);
+    });
+  }
   if (els.inventoryCases) {
     els.inventoryCases.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("[data-market-case-open]") : null;

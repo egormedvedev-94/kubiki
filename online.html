@@ -453,11 +453,15 @@
   .online-inventory-commission-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
   .online-inventory-case-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
   .online-inventory-case-actions .online-shop-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
-  .online-inventory-craft { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
-  .online-inventory-craft-info { min-width: 0; flex: 1 1 260px; }
+  .online-inventory-craft { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
+  .online-inventory-craft-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .online-inventory-craft-title { font-size: 14px; font-weight: 800; }
-  .online-inventory-craft-desc { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
-  .online-inventory-craft-btn { padding: 9px 14px; font-size: 12px; border-radius: 12px; flex: none; }
+  .online-inventory-craft-desc { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .online-inventory-craft-recipes { display: flex; flex-direction: column; gap: 6px; }
+  .online-inventory-craft-recipe { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+  .online-inventory-craft-recipe-text { flex: 1 1 220px; min-width: 0; font-size: 12px; line-height: 1.4; }
+  .online-inventory-craft-count { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .online-inventory-craft-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; flex: none; }
   .online-inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
   .online-inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); transition: border-color .2s, box-shadow .2s; }
   [data-theme="light"] .online-inventory-item { background: #fff; }
@@ -1688,11 +1692,11 @@
           <p class="online-shop-filter-status" id="onlineInventoryFilterStatus" role="status" aria-live="polite" hidden></p>
           <p class="online-shop-filter-status" id="onlineInventoryCommissionStatus" role="status" aria-live="polite" hidden></p>
           <div class="online-inventory-craft" id="onlineInventoryCraft">
-            <div class="online-inventory-craft-info">
-              <div class="online-inventory-craft-title">⚗️ Крафт дубликатов 3→1</div>
-              <p class="online-inventory-craft-desc" id="onlineInventoryCraftHint">Доступно дубликатов: 0. Нужно ещё 3 для крафта 3→1.</p>
+            <div class="online-inventory-craft-head">
+              <div class="online-inventory-craft-title">⚗️ Крафт</div>
+              <p class="online-inventory-craft-desc">Обменивайте фишки на стикеры по рецептам.</p>
             </div>
-            <button class="btn btn-primary online-inventory-craft-btn" id="onlineInventoryCraftBtn" type="button" disabled>Скрафтить 3→1</button>
+            <div class="online-inventory-craft-recipes" id="onlineInventoryCraftRecipes"></div>
           </div>
           <div class="online-inventory-cases" id="onlineInventoryCases" aria-live="polite" hidden></div>
           <div class="online-inventory-grid" id="onlineInventoryGrid" aria-live="polite" hidden></div>
@@ -2171,6 +2175,17 @@
       image: "korol-che.png",
       slot: "sticker",
       equippedKey: "equippedSticker"
+    },
+    {
+      id: "streamer_sticker",
+      name: "Стример",
+      type: "Стикер",
+      desc: "Стикер стримера с меткой LIVE, микрофоном и чатом. Закрепляется справа в вашем профиле.",
+      price: 50,
+      image: "streamer-sticker.svg",
+      slot: "sticker",
+      equippedKey: "equippedSticker",
+      craftOnly: true
     }
   ];
   const ONLINE_MARKET_SECTIONS = [
@@ -2250,58 +2265,89 @@
     els.onlineInventoryCommissionStatus.hidden = !message;
     els.onlineInventoryCommissionStatus.textContent = message || "";
   }
-  function onlineInventoryCraftDuplicates(acc) {
-    const list = [];
-    if (!acc || typeof acc !== "object") return list;
-    const items = ONLINE_MARKET_ITEMS.filter(function (item) { return item.slot !== "case"; });
-    const counts = onlineItemCounts(onlineOwnedIds(acc));
-    items.forEach(function (item) {
-      const extra = Math.max(0, (counts[item.id] || 0) - 1);
-      for (let i = 0; i < extra; i++) list.push({ id: item.id, name: item.name, price: Number(item.price) || 0, slot: item.slot });
-    });
-    const caseItem = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === STREAMER_CASE_ID; })[0];
-    const caseCount = onlineCaseIds(acc).filter(function (id) { return id === STREAMER_CASE_ID; }).length;
-    const caseExtra = Math.max(0, caseCount - 1);
-    for (let i = 0; i < caseExtra; i++) list.push({ id: STREAMER_CASE_ID, name: caseItem ? caseItem.name : "Кейс «Стример»", price: caseItem ? Number(caseItem.price) || 0 : 0, slot: "case" });
-    return list;
+  const ONLINE_CRAFT_RECIPE_DEFS = [
+    { id: "nepromokashka_nicky", title: "3 × Непромакашка → Дружелюбный Ники", inputs: ["nepromokashka"], count: 3, output: "friendly_nicky" },
+    { id: "pacanchik_korol", title: "3 × Пацанчик Че → Король Че", inputs: ["pacanchik_che"], count: 3, output: "korol_che" },
+    { id: "streamer_chips_sticker", title: "3 любые фишки из кейса «Стример» → Стикер «Стример»", inputs: ["nepromokashka", "viking_vabiske", "pacanchik_che"], count: 3, output: "streamer_sticker" }
+  ];
+  function onlineCraftRecipeCount(recipe, counts) {
+    return recipe.inputs.reduce(function (sum, id) { return sum + (counts[id] || 0); }, 0);
   }
-  function craftOnlineInventoryItems() {
+  function renderOnlineCraftRecipes(acc) {
+    if (!els.onlineInventoryCraftRecipes) return;
+    els.onlineInventoryCraftRecipes.innerHTML = "";
+    const counts = onlineItemCounts(onlineOwnedIds(acc));
+    ONLINE_CRAFT_RECIPE_DEFS.forEach(function (recipe) {
+      const have = onlineCraftRecipeCount(recipe, counts);
+      const row = document.createElement("div");
+      row.className = "online-inventory-craft-recipe";
+      row.dataset.craftRecipeRow = recipe.id;
+      const text = document.createElement("span");
+      text.className = "online-inventory-craft-recipe-text";
+      text.textContent = recipe.title;
+      const state = document.createElement("span");
+      state.className = "online-inventory-craft-count";
+      state.textContent = have + " / " + recipe.count;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost online-inventory-craft-btn";
+      btn.dataset.craftRecipe = recipe.id;
+      btn.textContent = "Скрафтить";
+      btn.disabled = have < recipe.count;
+      row.appendChild(text);
+      row.appendChild(state);
+      row.appendChild(btn);
+      els.onlineInventoryCraftRecipes.appendChild(row);
+    });
+  }
+  function craftOnlineInventoryRecipe(recipeId) {
     if (!me) return;
+    const recipe = ONLINE_CRAFT_RECIPE_DEFS.filter(function (r) { return r.id === recipeId; })[0];
+    if (!recipe) return;
     const st = onlineAccountState();
     const acc = st.acc;
     if (!acc || typeof acc !== "object") return;
-    const duplicates = onlineInventoryCraftDuplicates(acc).sort(function (a, b) { return a.price - b.price; });
-    if (duplicates.length < 3) {
-      setOnlineInventoryCommissionStatus("Для крафта нужно 3 дубликата.");
+    const owned = onlineOwnedIds(acc);
+    const counts = onlineItemCounts(owned);
+    if (onlineCraftRecipeCount(recipe, counts) < recipe.count) {
+      setOnlineInventoryCommissionStatus("Недостаточно предметов для крафта.");
       return;
     }
-    const selected = duplicates.slice(0, 3);
-    const maxPrice = Math.max.apply(null, selected.map(function (d) { return d.price; }));
-    const pool = ONLINE_MARKET_ITEMS.filter(function (item) { return (Number(item.price) || 0) >= maxPrice; });
-    if (!pool.length) return;
-    const output = pool[Math.floor(Math.random() * pool.length)];
+    const output = ONLINE_MARKET_ITEMS.filter(function (item) { return item.id === recipe.output; })[0];
+    if (!output) return;
     const removeMap = {};
-    selected.forEach(function (d) { removeMap[d.id] = (removeMap[d.id] || 0) + 1; });
-    function removeCopies(list) {
-      const left = Object.assign({}, removeMap);
-      return list.filter(function (id) {
-        if (left[id] > 0) { left[id]--; return false; }
-        return true;
-      });
-    }
-    let ownedList = removeCopies(onlineOwnedIds(acc));
-    let caseList = removeCopies(onlineCaseIds(acc));
-    if (output.slot === "case") caseList.push(output.id);
-    else ownedList.push(output.id);
-    acc.ownedItems = ownedList;
-    acc.cases = caseList;
+    let remaining = recipe.count;
+    recipe.inputs.forEach(function (id) {
+      if (remaining <= 0) return;
+      const extra = Math.max(0, (counts[id] || 0) - 1);
+      const take = Math.min(extra, remaining);
+      if (take > 0) { removeMap[id] = (removeMap[id] || 0) + take; remaining -= take; }
+    });
+    recipe.inputs.forEach(function (id) {
+      if (remaining <= 0) return;
+      const taken = removeMap[id] || 0;
+      const available = Math.max(0, (counts[id] || 0) - taken);
+      const take = Math.min(available, remaining);
+      if (take > 0) { removeMap[id] = (removeMap[id] || 0) + take; remaining -= take; }
+    });
+    if (remaining > 0) return;
+    const removalLeft = Object.assign({}, removeMap);
+    const nextOwned = owned.filter(function (id) {
+      if (removalLeft[id] > 0) { removalLeft[id]--; return false; }
+      return true;
+    });
+    if (acc.equippedSkin && nextOwned.indexOf(acc.equippedSkin) === -1) delete acc.equippedSkin;
+    if (acc.equippedSticker && nextOwned.indexOf(acc.equippedSticker) === -1) delete acc.equippedSticker;
+    if (output.slot === "case") acc.cases = onlineCaseIds(acc).concat(output.id);
+    else nextOwned.push(output.id);
+    acc.ownedItems = nextOwned;
     st.accounts[st.key] = acc;
     saveAccounts(st.accounts);
     renderWallet();
     renderOnlineMarket();
     renderOnlineInventory();
-    setOnlineInventoryCommissionStatus("Крафт: получен предмет «" + output.name + "».");
-    setOnlineMarketStatus("Крафт: получен предмет «" + output.name + "».", "ok");
+    setOnlineInventoryCommissionStatus("Крафт: получен " + (output.slot === "sticker" ? "стикер" : "предмет") + " «" + output.name + "».");
+    setOnlineMarketStatus("Крафт: получен " + (output.slot === "sticker" ? "стикер" : "предмет") + " «" + output.name + "».", "ok");
   }
   const STREAMER_CASE_ID = "streamer_case";
   const STREAMER_CASE_ITEMS = [
@@ -2402,8 +2448,7 @@
     onlineInventoryResetFilters: document.getElementById("onlineInventoryResetFilters"),
     onlineInventoryFilterStatus: document.getElementById("onlineInventoryFilterStatus"),
     onlineInventoryCommissionStatus: document.getElementById("onlineInventoryCommissionStatus"),
-    onlineInventoryCraftBtn: document.getElementById("onlineInventoryCraftBtn"),
-    onlineInventoryCraftHint: document.getElementById("onlineInventoryCraftHint"),
+    onlineInventoryCraftRecipes: document.getElementById("onlineInventoryCraftRecipes"),
     caseOpenModal: document.getElementById("caseOpenModal"),
     caseOpenCards: document.getElementById("caseOpenCards"),
     caseOpenResult: document.getElementById("caseOpenResult"),
@@ -3820,7 +3865,7 @@
     let shownTotal = 0;
     ONLINE_MARKET_SECTIONS.forEach(function (section) {
       const sectionItems = ONLINE_MARKET_ITEMS.filter(function (item) {
-        return onlineMarketSectionId(item) === section.id && onlineMarketItemMatchesFilters(item, filters);
+        return !item.craftOnly && onlineMarketSectionId(item) === section.id && onlineMarketItemMatchesFilters(item, filters);
       });
       if (filtersActive && sectionItems.length === 0) return;
       shownTotal += sectionItems.length;
@@ -3966,13 +4011,7 @@
     const items = allItems.filter(function (item) { return onlineInventoryItemMatchesFilters(item, filters, st.acc); });
     const caseCount = onlineInventoryItemMatchesFilters(onlineInventoryCaseItem(), filters, st.acc) ? allCaseCount : 0;
     const totalItems = allItems.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
-    const craftDupes = onlineInventoryCraftDuplicates(st.acc).length;
-    if (els.onlineInventoryCraftHint) {
-      els.onlineInventoryCraftHint.textContent = craftDupes >= 3
-        ? "Доступно дубликатов: " + craftDupes + ". Будет потрачено 3 лишние копии, результат — случайный предмет того же или более дорогого раздела."
-        : "Доступно дубликатов: " + craftDupes + ". Нужно ещё " + Math.max(0, 3 - craftDupes) + " для крафта 3→1.";
-    }
-    if (els.onlineInventoryCraftBtn) els.onlineInventoryCraftBtn.disabled = craftDupes < 3;
+    renderOnlineCraftRecipes(st.acc);
     if (els.onlineInventorySummary) {
       if (!totalItems && !allCaseCount) {
         els.onlineInventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";
@@ -4234,7 +4273,7 @@
   }
 
   function getGiftItems() {
-    return ONLINE_MARKET_ITEMS.filter(function (item) { return giftItemIds.indexOf(item.id) !== -1; });
+    return ONLINE_MARKET_ITEMS.filter(function (item) { return !item.craftOnly && giftItemIds.indexOf(item.id) !== -1; });
   }
   function getGiftPackaging(id) {
     return GIFT_PACKAGINGS.filter(function (pack) { return pack.id === id; })[0] || GIFT_PACKAGINGS[0];
@@ -4294,7 +4333,7 @@
     const owned = recipient ? recipient.owned : [];
     els.giftItemList.innerHTML = "";
     ONLINE_MARKET_ITEMS.forEach(function (item) {
-      if (item.slot === "case") return;
+      if (item.slot === "case" || item.craftOnly) return;
       const selected = giftItemIds.indexOf(item.id) !== -1;
       const already = owned.indexOf(item.id) !== -1;
       const label = document.createElement("label");
@@ -6151,7 +6190,13 @@
     }
   }
   bindOnlineInventoryFilters();
-  if (els.onlineInventoryCraftBtn) els.onlineInventoryCraftBtn.addEventListener("click", craftOnlineInventoryItems);
+  if (els.onlineInventoryCraftRecipes) {
+    els.onlineInventoryCraftRecipes.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-craft-recipe]") : null;
+      if (!btn || btn.disabled) return;
+      craftOnlineInventoryRecipe(btn.dataset.craftRecipe);
+    });
+  }
   if (els.onlineGiftComposeBtn) els.onlineGiftComposeBtn.addEventListener("click", function () { openGiftModal(null); });
   if (els.onlineInventoryCases) {
     els.onlineInventoryCases.addEventListener("click", function (e) {

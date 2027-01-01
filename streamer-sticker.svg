@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Стикер Стример: LIVE, микрофон и чат">
+  <defs>
+    <radialGradient id="ssBg" cx="36%" cy="28%" r="74%">
+      <stop offset="0" stop-color="#6d5cff"/>
+      <stop offset="0.5" stop-color="#2b2d8f"/>
+      <stop offset="1" stop-color="#0b1035"/>
+    </radialGradient>
+    <linearGradient id="ssRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4b8"/>
+      <stop offset="0.45" stop-color="#ffd257"/>
+      <stop offset="1" stop-color="#b87900"/>
+    </linearGradient>
+    <linearGradient id="ssRibbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7bd5"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="78" r="72" fill="#000" opacity=".22"/>
+  <circle cx="80" cy="74" r="70" fill="url(#ssRing)"/>
+  <circle cx="80" cy="74" r="62" fill="url(#ssBg)"/>
+  <circle cx="80" cy="74" r="55" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.6" stroke-dasharray="3 6"/>
+
+  <!-- логотип кейса: кубик и бомба -->
+  <g transform="translate(76 66) scale(0.6) translate(-110 -110)">
+    <rect x="76" y="60" width="42" height="42" rx="10" transform="rotate(-12 97 81)" fill="#fff8e7" stroke="#ffd257" stroke-width="4"/>
+    <circle cx="88" cy="73" r="4" fill="#1c1740"/>
+    <circle cx="105" cy="78" r="4" fill="#1c1740"/>
+    <circle cx="95" cy="91" r="4" fill="#1c1740"/>
+    <circle cx="130" cy="87" r="19" fill="#17122e" stroke="#ffd257" stroke-width="4"/>
+    <path d="M141 72c5-9 13-8 17-16" fill="none" stroke="#ffd257" stroke-width="4" stroke-linecap="round"/>
+    <path d="M154 49l5-7m-1 11l8-2" stroke="#ffb84d" stroke-width="3" stroke-linecap="round"/>
+    <path d="M118 82l6 6m0-6l-6 6" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- волны трансляции -->
+  <g fill="none" stroke="#8be9fd" stroke-width="2.4" stroke-linecap="round" opacity=".9">
+    <path d="M35 44c-6 6-6 15 0 21"/>
+    <path d="M28 37c-11 11-11 28 0 39"/>
+    <path d="M125 44c6 6 6 15 0 21"/>
+    <path d="M132 37c11 11 11 28 0 39"/>
+  </g>
+
+  <!-- плашка LIVE -->
+  <g>
+    <rect x="12" y="10" width="50" height="20" rx="10" fill="#ff2d55" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/>
+    <circle cx="22" cy="20" r="3" fill="#fff"/>
+    <text x="28" y="23.4" font-family="Arial, sans-serif" font-size="9.5" font-weight="900" letter-spacing=".7" fill="#fff">LIVE</text>
+  </g>
+
+  <!-- чат -->
+  <g>
+    <rect x="111" y="9" width="40" height="24" rx="10" fill="#fff8e7" stroke="#ffd257" stroke-width="2"/>
+    <path d="M123 32l-5 8 10-5z" fill="#fff8e7" stroke="#ffd257" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="121" cy="21" r="2.2" fill="#6d5cff"/>
+    <circle cx="131" cy="21" r="2.2" fill="#6d5cff"/>
+    <circle cx="141" cy="21" r="2.2" fill="#6d5cff"/>
+  </g>
+
+  <!-- микрофон -->
+  <g>
+    <circle cx="133" cy="90" r="17" fill="#17122e" stroke="#ffd257" stroke-width="3"/>
+    <rect x="128" y="80" width="10" height="15" rx="5" fill="#ffd257"/>
+    <path d="M124 89a9 9 0 0 0 18 0" fill="none" stroke="#ffd257" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M133 98v5M128 103h10" fill="none" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- лента с названием -->
+  <rect x="22" y="104" width="116" height="25" rx="12.5" fill="url(#ssRibbon)" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
+  <text x="80" y="121" text-anchor="middle" font-family="Arial, sans-serif" font-size="12.5" font-weight="900" letter-spacing="1.7" fill="#fff">СТРИМЕР</text>
+  <circle cx="25" cy="70" r="4" fill="#fff" opacity=".85"/>
+  <path d="M135 45l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe9a6" opacity=".92"/>
+  <path d="M39 125l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd257" opacity=".85"/>
+</svg>
