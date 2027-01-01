@@ -3008,6 +3008,29 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   let voiceCalls = new Map();
   let voiceAudioEls = new Map();
   let voicePendingCalls = new Set();
+  let netHostMaxPlayers = 4;
+
+  /* ==================== СОХРАНЕНИЕ АКТИВНОЙ ОНЛАЙН-ПАРТИИ ==================== */
+  const ACTIVE_ONLINE_GAME_KEY = "kubiki_online_v2_active_game";
+  let onlineMatchActive = false;
+  function saveActiveOnlineGame(info) {
+    try {
+      localStorage.setItem(ACTIVE_ONLINE_GAME_KEY, JSON.stringify(Object.assign({ ts: Date.now() }, info)));
+    } catch (e) {}
+  }
+  function clearActiveOnlineGame() {
+    try { localStorage.removeItem(ACTIVE_ONLINE_GAME_KEY); } catch (e) {}
+  }
+  function handleGuestConnectionLost() {
+    if (netMode !== 'guest') return;
+    netStatusEl.classList.remove('active');
+    netMode = 'local';
+    netHostConn = null;
+    resetOnlineChatAndVoice();
+    alert("Соединение с хостом потеряно. Партия сохранена — нажмите «Переподключиться» в онлайн-лобби.");
+    window.location.href = "online.html";
+  }
+
 
   /* ==================== ОНЛАЙН-СТАТИСТИКА (ПРОФИЛЬ) ==================== */
   const ONLINE_STATS_KEY = "kubiki_online_v2_stats";
@@ -4277,6 +4300,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
       maxPlayersSelect.value = String(presetMax);
     }
     let hostMaxPlayers = Math.max(2, Math.min(4, Number(maxPlayersSelect?.value) || 4));
+    netHostMaxPlayers = hostMaxPlayers;
     const rejectWithRoomFull = (conn) => {
       let closingStarted = false;
       const sendAndClose = () => {
@@ -4299,6 +4323,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     };
     const applyHostMaxPlayers = () => {
       hostMaxPlayers = Math.max(2, Math.min(4, Number(maxPlayersSelect?.value) || 4));
+      netHostMaxPlayers = hostMaxPlayers;
       while (netGuestConns.length > hostMaxPlayers - 1) {
         const extra = netGuestConns.pop();
         rejectWithRoomFull(extra.conn);
@@ -4375,7 +4400,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           updateLobbyList();
           broadcastRoster();
           updateOnlineChatStatus();
-          if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
+          if (onlineMatchActive && players.length > 0) logEvent(`⏸ ${samePeerEntry.nickname} отключился — место в партии сохранено, можно переподключиться`, 'warning');
+          else if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
         });
         conn.on('error', (err) => console.warn("Conn error:", err));
         updateLobbyList(); broadcastRoster(); updateOnlineChatStatus();
@@ -4385,7 +4411,9 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         rejectWithRoomFull(conn);
         return;
       }
-      const guestIdx = netGuestConns.length + 1;
+      const usedIdx = new Set(netGuestConns.map(e => e.index));
+      let guestIdx = 1;
+      while (usedIdx.has(guestIdx) && guestIdx < 4) guestIdx++;
       const entry = { conn, nickname: "Гость", index: guestIdx };
       netGuestConns.push(entry);
 
@@ -4400,7 +4428,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         updateLobbyList();
         broadcastRoster();
         updateOnlineChatStatus();
-        if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
+        if (onlineMatchActive && players.length > 0) logEvent(`⏸ ${entry.nickname} отключился — место в партии сохранено, можно переподключиться`, 'warning');
+        else if (players.length > 0) logEvent(`❌ Гость отключился`, 'danger');
       });
       conn.on('error', (err) => console.warn("Conn error:", err));
     };
@@ -4720,13 +4749,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           conn.on('close', () => {
             if (netHostConn !== conn || !connected) return;
             connected = false;
-            if (!gameOver) {
-              alert("Соединение с хостом потеряно");
-              netStatusEl.classList.remove('active');
-              netMode = 'local';
-              netHostConn = null;
-              resetOnlineChatAndVoice();
-            }
+            if (!gameOver) handleGuestConnectionLost();
           });
           conn.on('error', (err) => { if (!connected) failRelay(err); });
         });
@@ -4806,13 +4829,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           conn.on('close', () => {
             if (netHostConn !== conn || !connected) return;
             connected = false;
-            if (!gameOver) {
-              alert("Соединение с хостом потеряно");
-              netStatusEl.classList.remove('active');
-              netMode = 'local';
-              netHostConn = null;
-              resetOnlineChatAndVoice();
-            }
+            if (!gameOver) handleGuestConnectionLost();
           });
 
           conn.on('error', (err) => {
@@ -4900,11 +4917,16 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
     logEvent(`🌐 Онлайн-игра начата. Игроков: ${totalPlayers}${netTeamMode ? ' · 2 на 2' : ''}${netGameMode === 'boss' ? ' · Босс на Финише' : ''}`, 'system');
     startGameOnline({ count: totalPlayers, names, teams, teamMode: netTeamMode, bossMode: netGameMode === 'boss' });
+    saveActiveOnlineGame({
+      role: 'host', code: netRoomCode, nick: netNickname,
+      gmode: netGameMode, max: netHostMaxPlayers, expected: totalPlayers
+    });
     broadcastState();
   }
 
   function startGameOnline(setup) {
     init(setup.count, setup.names, setup.teams, setup.teamMode, !!setup.bossMode);
+    onlineMatchActive = true;
   }
 
   function handleGuestMessage(conn, data) {
@@ -4934,17 +4956,56 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
     if (data.type === 'join') {
       const entry = netGuestConns.find(e => e.conn === conn);
-      if (entry) {
-        entry.nickname = (data.nickname || "Гость").substring(0, 16);
-        entry.conn.send({ type: 'welcome', index: entry.index, nickname: entry.nickname });
-        try { entry.conn.send({ type: 'chat_history', messages: onlineChatHistory }); } catch (e) {}
-        for (const [peerId, enabled] of voiceStates.entries()) {
-          if (enabled) { try { entry.conn.send({ type: 'voice_state', peerId, enabled: true }); } catch (e) {} }
+      if (!entry) return;
+      const wantedNick = String(data.nickname || "Гость").trim().slice(0, 16) || "Гость";
+      entry.nickname = wantedNick;
+      let resumedIndex = -1;
+      if (onlineMatchActive && players.length > 1) {
+        const wantedKey = wantedNick.toLowerCase();
+        const matchedIdx = players.findIndex((p, idx) => idx > 0 && !p.isBot && String(p.name || "").toLowerCase() === wantedKey);
+        if (matchedIdx > 0 && !netGuestConns.some(g => g !== entry && g.index === matchedIdx)) {
+          entry.index = matchedIdx;
+          resumedIndex = matchedIdx;
+        } else {
+          try { entry.conn.send({ type: "room_full", max: netHostMaxPlayers }); } catch (e) {}
+          netGuestConns = netGuestConns.filter(e => e !== entry);
+          updateLobbyList();
+          broadcastRoster();
+          updateOnlineChatStatus();
+          setTimeout(() => { try { entry.conn.close(); } catch (e) {} }, 1200);
+          return;
         }
+      }
+      entry.conn.send({ type: 'welcome', index: entry.index, nickname: entry.nickname });
+      try { entry.conn.send({ type: 'chat_history', messages: onlineChatHistory }); } catch (e) {}
+      for (const [peerId, enabled] of voiceStates.entries()) {
+        if (enabled) { try { entry.conn.send({ type: 'voice_state', peerId, enabled: true }); } catch (e) {} }
+      }
+      if (resumedIndex > 0) {
+        const resumedPlayer = players[resumedIndex];
+        const resumedTeam = netTeamMode ? (resumedPlayer && resumedPlayer.team != null ? resumedPlayer.team : (resumedIndex % 2)) : -1;
+        try {
+          entry.conn.send({
+            type: 'game_start',
+            playerIndex: resumedIndex,
+            playerCount: players.length,
+            names: players.map(p => p.name),
+            teamMode: netTeamMode,
+            gameMode: netGameMode,
+            team: resumedTeam,
+            ticketPrice
+          });
+        } catch (e) {}
+        logEvent(`🔄 ${entry.nickname} переподключился к партии`, 'success');
         updateLobbyList();
         broadcastRoster();
-        logEvent(`👋 ${entry.nickname} присоединился к лобби`, 'system');
+        updateOnlineChatStatus();
+        setTimeout(() => { if (netMode === 'host' && onlineMatchActive) broadcastState(); }, 350);
+        return;
       }
+      updateLobbyList();
+      broadcastRoster();
+      logEvent(`👋 ${entry.nickname} присоединился к лобби`, 'system');
       return;
     }
 
@@ -5078,6 +5139,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         teams: netTeamMode ? [0, 1, 0, 1] : null,
         teamMode: netTeamMode,
         bossMode: netGameMode === 'boss'
+      });
+      saveActiveOnlineGame({
+        role: 'guest', code: netRoomCode, nick: netNickname,
+        gmode: netGameMode, playerIndex: netMyIndex
       });
       logEvent(`🌐 Игра начата. Вы — игрок #${netMyIndex + 1}${netTeamMode ? ` (команда ${netMyTeam + 1})` : ''}${netGameMode === 'boss' ? ' · Босс на Финише' : ''}`, 'system');
       return;
@@ -5507,13 +5572,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
         conn.on('close', () => {
           if (netHostConn !== conn || !connected) return;
           connected = false;
-          if (!gameOver) {
-            alert("Соединение с хостом потеряно");
-            netStatusEl.classList.remove('active');
-            netMode = 'local';
-            netHostConn = null;
-            resetOnlineChatAndVoice();
-          }
+          if (!gameOver) handleGuestConnectionLost();
         });
         conn.on('error', (err) => { if (!connected) failRelay(err); });
       });
@@ -6487,6 +6546,10 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     }
     updateNoviceHint();
     if (gameOver) maybeShowGameResultsModal();
+    if (gameOver && onlineMatchActive) {
+      onlineMatchActive = false;
+      clearActiveOnlineGame();
+    }
     scheduleBroadcast();
   }
 
@@ -9726,6 +9789,7 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
 
   function init(gameMode, customNames, customTeams, teamModeFlag, bossModeFlag) {
     generation++;
+    onlineMatchActive = false;
     ticketPrice = Number(ticketSel.value);
     ticketHolder = null;
     bossMode = (typeof gameMode === "string" && gameMode.startsWith("boss")) || !!bossModeFlag;
@@ -10665,6 +10729,8 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
         netMyIndex = -1;
         netStatusEl.classList.remove('active');
         resetOnlineChatAndVoice();
+        onlineMatchActive = false;
+        clearActiveOnlineGame();
         init(getSelectedGameCode());
       }
       return;
@@ -10682,6 +10748,8 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
       netMyIndex = -1;
       netStatusEl.classList.remove('active');
       resetOnlineChatAndVoice();
+      onlineMatchActive = false;
+      clearActiveOnlineGame();
     }
     init(getSelectedGameCode());
   });

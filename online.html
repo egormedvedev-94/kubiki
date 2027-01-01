@@ -278,6 +278,15 @@
   .lobby-tab:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
   [data-theme="light"] .lobby-tab:hover { background: rgba(16, 32, 58, .06); }
   .online-tab-panel[hidden] { display: none !important; }
+  .online-reconnect-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 209, 102, .45); background: linear-gradient(135deg, rgba(255, 209, 102, .16), rgba(255, 159, 28, .08)); color: var(--text); box-shadow: 0 10px 24px rgba(0, 0, 0, .2); }
+  .online-reconnect-text { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.4; }
+  .online-reconnect-text b { font-size: 14px; color: #ffe49a; }
+  .online-reconnect-info { color: var(--muted); font-size: 12px; }
+  .btn-online-reconnect { padding: 9px 16px; border-radius: 12px; border: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; color: #231300; background: linear-gradient(135deg, #ffe49a, #ffb638); box-shadow: 0 4px 0 #a65a12; }
+  .btn-online-reconnect:active { transform: translateY(2px); box-shadow: 0 2px 0 #a65a12; }
+  .btn-online-reconnect:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  [data-theme="light"] .online-reconnect-banner { background: linear-gradient(135deg, rgba(255, 193, 7, .2), rgba(255, 166, 0, .12)); border-color: rgba(184, 116, 0, .4); }
+  [data-theme="light"] .online-reconnect-text b { color: #8a5200; }
 
   .online-shop-panel, .online-inventory-panel { margin-top: 0; }
   .online-shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -1550,6 +1559,13 @@
     </div>
 
     <main class="lobby-main">
+      <div class="online-reconnect-banner" id="onlineReconnectBanner" role="status" hidden>
+        <div class="online-reconnect-text">
+          <b>Вы вышли из игры</b>
+          <span class="online-reconnect-info" id="onlineReconnectInfo">Партия ещё идёт — можно вернуться.</span>
+        </div>
+        <button class="btn-online-reconnect" id="onlineReconnectBtn" type="button">🔁 Переподключиться</button>
+      </div>
       <div class="lobby-tabs" role="tablist" aria-label="Разделы онлайн-режима">
         <button class="lobby-tab is-active" id="onlineTabLobby" type="button" role="tab" aria-selected="true" aria-controls="onlineTabPanelLobby" data-online-tab="lobby">🏠 Лобби</button>
         <button class="lobby-tab" id="onlineTabMarket" type="button" role="tab" aria-selected="false" aria-controls="onlineTabPanelMarket" data-online-tab="market">🛍 Маркет</button>
@@ -5944,6 +5960,47 @@
     } catch (err) { return null; }
   }
 
+  function readActiveOnlineGame() {
+    try {
+      const raw = localStorage.getItem("kubiki_online_v2_active_game");
+      if (!raw) return null;
+      const g = JSON.parse(raw);
+      if (!g || typeof g !== "object") return null;
+      const role = g.role === "host" ? "host" : (g.role === "guest" ? "guest" : "");
+      const code = String(g.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      const nick = String(g.nick || "").trim().slice(0, 20);
+      if (!role || code.length !== 6 || !nick) return null;
+      if (g.ts && Date.now() - Number(g.ts) > 12 * 60 * 60 * 1000) return null;
+      return {
+        role: role, code: code, nick: nick,
+        gmode: g.gmode === "boss" ? "boss" : "normal",
+        max: Math.max(2, Math.min(4, Number(g.max) || 4)),
+        expected: Math.max(2, Math.min(4, Number(g.expected) || 2))
+      };
+    } catch (err) { return null; }
+  }
+  function buildReconnectUrl(g) {
+    const params = new URLSearchParams();
+    params.set("online", g.role);
+    params.set("code", g.code);
+    params.set("nick", g.nick);
+    params.set("gmode", g.gmode);
+    if (g.role === "host") {
+      params.set("max", String(g.max));
+      params.set("expected", String(g.expected));
+    }
+    return "game.html?" + params.toString();
+  }
+  function renderOnlineReconnectBanner() {
+    const banner = document.getElementById("onlineReconnectBanner");
+    const info = document.getElementById("onlineReconnectInfo");
+    if (!banner) return;
+    const g = readActiveOnlineGame();
+    if (!me || !g || accountKey(g.nick) !== accountKey(me.nick)) { banner.hidden = true; return; }
+    if (info) info.textContent = "Игра в комнате " + g.code + " ещё идёт. Нажмите, чтобы вернуться в партию.";
+    banner.hidden = false;
+  }
+
   function enterLobby(session) {
     const banUntil = getActiveBanUntil(session.nick);
     if (banUntil) {
@@ -5964,6 +6021,7 @@
     renderUser();
     const entryTab = (window.location.hash || "").replace("#", "");
     setOnlineTab(entryTab === "market" || entryTab === "inventory" ? entryTab : "lobby");
+    renderOnlineReconnectBanner();
     loadState();
     renderChat();
     renderRooms();
@@ -6004,6 +6062,8 @@
     closeUserActionMenu();
     els.lobbyView.hidden = true;
     els.loginView.hidden = false;
+    const reconnectBanner = document.getElementById("onlineReconnectBanner");
+    if (reconnectBanner) reconnectBanner.hidden = true;
     els.loginForm.reset();
     setFieldError(els.nickInput, els.nickError, "");
     setFieldError(els.codeInput, els.codeError, "");
@@ -6621,6 +6681,17 @@
   }
 
   /* ==================== Старт ==================== */
+  const onlineReconnectBtn = document.getElementById("onlineReconnectBtn");
+  if (onlineReconnectBtn) {
+    onlineReconnectBtn.addEventListener("click", function () {
+      const g = readActiveOnlineGame();
+      if (!g) { renderOnlineReconnectBanner(); return; }
+      window.location.href = buildReconnectUrl(g);
+    });
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key === "kubiki_online_v2_active_game") renderOnlineReconnectBanner();
+  });
   const savedSession = readSession();
   if (savedSession) {
     enterLobby(savedSession);
