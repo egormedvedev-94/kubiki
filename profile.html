@@ -410,6 +410,17 @@
     border: 1px solid rgba(139, 92, 246, .45); background: rgba(139, 92, 246, .14);
     color: #ddd6fe; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
   }
+  .collection-badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(239, 68, 68, .55); background: rgba(239, 68, 68, .14);
+    color: #fecaca; font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  }
+  [data-theme="light"] .collection-badge { color: #b91c1c; border-color: rgba(220, 38, 38, .4); background: rgba(239, 68, 68, .14); }
+  .collection-items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .collection-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); font-size: 11px; font-weight: 700; color: var(--muted); }
+  .collection-item.is-owned { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .1); color: var(--text); }
+  .collection-item img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; }
+  .collection-item.is-sticker img { border-radius: 5px; object-fit: contain; background: #fff7e6; }
   .achievements-box { margin: 0 0 18px; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
   .ach-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .ach-title { margin: 0 0 4px; font-size: 14px; font-weight: 900; letter-spacing: -.01em; }
@@ -486,6 +497,7 @@
             <h1 id="profileTitle">Игрок</h1>
             <span class="creator-badge" id="creatorBadge" hidden title="Создатель игры">👑 Создатель игры</span>
             <span class="profile-title-badge" id="profileTitleBadge" hidden></span>
+            <span class="collection-badge" id="profileCollectionBadge" hidden></span>
           </div>
           <p class="profile-since" id="profileSince"></p>
           <button class="avatar-remove-btn" id="avatarRemoveBtn" type="button" hidden>Удалить фото</button>
@@ -533,6 +545,15 @@
                 </div>
               </div>
               <div class="ach-list" id="achievementsList"></div>
+            </section>
+            <section class="achievements-box" id="collectionsBox" aria-labelledby="collectionsTitle">
+              <div class="ach-head">
+                <div>
+                  <h2 class="ach-title" id="collectionsTitle">🔴 Коллекции</h2>
+                  <p class="ach-summary" id="collectionsSummary">Соберите все предметы коллекции — получите значок профиля.</p>
+                </div>
+              </div>
+              <div class="ach-list" id="collectionsList"></div>
             </section>
           </div>
         </div>
@@ -779,6 +800,23 @@
     korol_che: { name: "Король Че", image: "korol-che.png" },
     streamer_sticker: { name: "Стример", image: "streamer-sticker.svg" }
   };
+  const PROFILE_COLLECTIONS = [
+    {
+      id: "on_air",
+      title: "В эфире",
+      icon: "🔴",
+      badge: "В эфире",
+      desc: "Собрать стикеры «Стример», «Дружелюбный Ники» и «Король Че», а также все игровые фишки из кейса «Стример».",
+      items: [
+        { id: "nepromokashka", name: "Непромакашка", image: "nepromokashka.png", sticker: false },
+        { id: "viking_vabiske", name: "Викинг Вабиске", image: "viking-vabiske.png", sticker: false },
+        { id: "pacanchik_che", name: "Пацанчик Че", image: "pacanchik-che.png", sticker: false },
+        { id: "streamer_sticker", name: "Стример", image: "streamer-sticker.svg", sticker: true },
+        { id: "friendly_nicky", name: "Дружелюбный Ники", image: "friendly-nicky-animated.svg", sticker: true },
+        { id: "korol_che", name: "Король Че", image: "korol-che.png", sticker: true }
+      ]
+    }
+  ];
 
   const THEME_KEY = "perimeter-race-theme";
   const THEME_ORDER = ["dark", "light", "newyear", "fallout", "space", "retrospace"];
@@ -801,6 +839,8 @@
     profileTitle: document.getElementById("profileTitle"),
     creatorBadge: document.getElementById("creatorBadge"),
     profileTitleBadge: document.getElementById("profileTitleBadge"),
+    profileCollectionBadge: document.getElementById("profileCollectionBadge"),
+    collectionsList: document.getElementById("collectionsList"),
     achievementsBox: document.getElementById("achievementsBox"),
     achievementsSummary: document.getElementById("achievementsSummary"),
     achievementsList: document.getElementById("achievementsList"),
@@ -1267,6 +1307,63 @@
     render();
   }
 
+  function ensureProfileCollections(account) {
+    if (!account || typeof account !== "object") return [];
+    if (!account.collections || typeof account.collections !== "object" || Array.isArray(account.collections)) account.collections = {};
+    const owned = Array.isArray(account.ownedItems) ? account.ownedItems : [];
+    const newly = [];
+    PROFILE_COLLECTIONS.forEach(function (col) {
+      if (account.collections[col.id]) return;
+      const complete = col.items.every(function (it) { return owned.indexOf(it.id) !== -1; });
+      if (complete) { account.collections[col.id] = Date.now(); newly.push(col); }
+    });
+    return newly;
+  }
+  function renderCollections(account) {
+    if (!els.collectionsList) return;
+    els.collectionsList.innerHTML = "";
+    const owned = account && Array.isArray(account.ownedItems) ? account.ownedItems : [];
+    PROFILE_COLLECTIONS.forEach(function (col) {
+      const have = col.items.filter(function (it) { return owned.indexOf(it.id) !== -1; }).length;
+      const unlocked = !!(account && account.collections && account.collections[col.id]);
+      const card = document.createElement("div");
+      card.className = "ach-card rarity-epic" + (unlocked ? " is-unlocked" : " is-locked");
+      card.dataset.collectionId = col.id;
+      const name = document.createElement("div");
+      name.className = "ach-card-name";
+      name.textContent = col.icon + " «" + col.title + "»";
+      const desc = document.createElement("p");
+      desc.className = "ach-card-desc";
+      desc.textContent = col.desc;
+      const items = document.createElement("div");
+      items.className = "collection-items";
+      col.items.forEach(function (it) {
+        const chip = document.createElement("span");
+        chip.className = "collection-item" + (owned.indexOf(it.id) !== -1 ? " is-owned" : "") + (it.sticker ? " is-sticker" : "");
+        const img = document.createElement("img");
+        img.src = it.image;
+        img.alt = "";
+        chip.appendChild(img);
+        chip.appendChild(document.createTextNode(it.name));
+        items.appendChild(chip);
+      });
+      const meta = document.createElement("div");
+      meta.className = "ach-meta";
+      const prog = document.createElement("span");
+      prog.textContent = "Собрано " + have + " из " + col.items.length;
+      meta.appendChild(prog);
+      const reward = document.createElement("div");
+      reward.className = "ach-reward";
+      reward.textContent = unlocked ? "Значок профиля «" + col.badge + "» получен ✓" : "Награда: значок профиля «" + col.badge + "»";
+      card.appendChild(name);
+      card.appendChild(desc);
+      card.appendChild(items);
+      card.appendChild(meta);
+      card.appendChild(reward);
+      els.collectionsList.appendChild(card);
+    });
+  }
+
   function renderAchievements(nick, isOwnProfile) {
     if (!els.achievementsBox || !window.KubikiAchievements) return;
     const statuses = KubikiAchievements.getStatus(nick);
@@ -1388,6 +1485,10 @@
       return;
     }
     profileContext = { requestedNick: requestedNick, nick: nick, key: key, sessionNick: sessionNick, isOwnProfile: isOwnProfile, viewingOther: viewingOther };
+    if (account) {
+      const newlyCollections = ensureProfileCollections(account);
+      if (newlyCollections.length) { accounts[key] = account; saveAccounts(accounts); }
+    }
     const statsDb = readJson(STATS_KEY);
     const stats = statsDb[key] && typeof statsDb[key] === "object" ? statsDb[key] : {};
 
@@ -1402,6 +1503,20 @@
 
     els.profileTitle.textContent = nick;
     if (els.creatorBadge) els.creatorBadge.hidden = !isGameCreator(nick);
+    if (els.profileCollectionBadge) {
+      const unlockedCols = account && account.collections && typeof account.collections === "object"
+        ? PROFILE_COLLECTIONS.filter(function (col) { return !!account.collections[col.id]; })
+        : [];
+      if (unlockedCols.length) {
+        els.profileCollectionBadge.textContent = unlockedCols.map(function (col) { return col.icon + " " + col.badge; }).join(" · ");
+        els.profileCollectionBadge.title = "Значок профиля за коллекцию: " + unlockedCols.map(function (col) { return "«" + col.title + "»"; }).join(", ");
+        els.profileCollectionBadge.hidden = false;
+      } else {
+        els.profileCollectionBadge.hidden = true;
+        els.profileCollectionBadge.textContent = "";
+        els.profileCollectionBadge.removeAttribute("title");
+      }
+    }
     const avatar = account && isAvatarDataUrl(account.avatar) ? account.avatar : "";
     renderProfileAvatar(avatar, nick, isOwnProfile);
     renderProfileSticker(account);
@@ -1478,6 +1593,7 @@
         : "Партий пока не было — статистика появится после первой завершённой онлайн-партии.";
     }
     renderAchievements(nick, isOwnProfile);
+    renderCollections(account);
   }
 
   if (els.profileAvatar) {

@@ -462,6 +462,19 @@
   .online-inventory-craft-recipe-text { flex: 1 1 220px; min-width: 0; font-size: 12px; line-height: 1.4; }
   .online-inventory-craft-count { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
   .online-inventory-craft-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; flex: none; }
+  .online-inventory-collections { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
+  .online-inventory-collection { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+  .online-inventory-collection.is-complete { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .08); }
+  .online-inventory-collection-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .online-inventory-collection-title { font-size: 13px; font-weight: 800; }
+  .online-inventory-collection-progress { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .online-inventory-collection-items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .online-inventory-collection-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); font-size: 11px; font-weight: 700; color: var(--muted); }
+  .online-inventory-collection-item.is-owned { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .1); color: var(--text); }
+  .online-inventory-collection-item img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; }
+  .online-inventory-collection-item.is-sticker img { border-radius: 5px; object-fit: contain; background: #fff7e6; }
+  .online-inventory-collection-reward { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .online-inventory-collection.is-complete .online-inventory-collection-reward { color: var(--green); font-weight: 700; }
   .online-inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
   .online-inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); transition: border-color .2s, box-shadow .2s; }
   [data-theme="light"] .online-inventory-item { background: #fff; }
@@ -1699,6 +1712,13 @@
             </div>
             <div class="online-inventory-craft-recipes" id="onlineInventoryCraftRecipes"></div>
           </div>
+          <div class="online-inventory-collections" id="onlineInventoryCollections">
+            <div class="online-inventory-craft-head">
+              <div class="online-inventory-craft-title">🔴 Коллекции</div>
+              <p class="online-inventory-craft-desc">Соберите все предметы коллекции — получите значок профиля.</p>
+            </div>
+            <div class="online-inventory-craft-recipes" id="onlineInventoryCollectionList"></div>
+          </div>
           <div class="online-inventory-cases" id="onlineInventoryCases" aria-live="polite" hidden></div>
           <div class="online-inventory-grid" id="onlineInventoryGrid" aria-live="polite" hidden></div>
           <p class="online-inventory-empty" id="onlineInventoryEmpty"><b>Пока ничего не куплено</b>Выберите предмет в маркете выше — он появится здесь.</p>
@@ -2196,6 +2216,75 @@
     { id: "number_generators", title: "🔢 Генераторы чисел", empty: "Генераторы чисел скоро появятся." },
     { id: "board_themes", title: "🎨 Темы игрового поля", empty: "Темы игрового поля скоро появятся." }
   ];
+  const ONLINE_COLLECTIONS = [
+    {
+      id: "on_air",
+      title: "В эфире",
+      icon: "🔴",
+      badge: "В эфире",
+      items: ["nepromokashka", "viking_vabiske", "pacanchik_che", "streamer_sticker", "friendly_nicky", "korol_che"]
+    }
+  ];
+  function onlineCollectionItem(id) {
+    return ONLINE_MARKET_ITEMS.filter(function (item) { return item.id === id; })[0] || { id: id, name: id, image: "", slot: "skin" };
+  }
+  function checkOnlineCollections(acc) {
+    if (!acc || typeof acc !== "object") return [];
+    if (!acc.collections || typeof acc.collections !== "object" || Array.isArray(acc.collections)) acc.collections = {};
+    const owned = onlineOwnedIds(acc);
+    const newly = [];
+    ONLINE_COLLECTIONS.forEach(function (col) {
+      if (acc.collections[col.id]) return;
+      const complete = col.items.every(function (id) { return owned.indexOf(id) !== -1; });
+      if (complete) { acc.collections[col.id] = Date.now(); newly.push(col); }
+    });
+    return newly;
+  }
+  function renderOnlineCollections(acc) {
+    if (!els.onlineInventoryCollectionList) return;
+    els.onlineInventoryCollectionList.innerHTML = "";
+    const owned = onlineOwnedIds(acc);
+    ONLINE_COLLECTIONS.forEach(function (col) {
+      const have = col.items.filter(function (id) { return owned.indexOf(id) !== -1; }).length;
+      const unlocked = !!(acc && acc.collections && acc.collections[col.id]);
+      const card = document.createElement("div");
+      card.className = "online-inventory-collection" + (unlocked ? " is-complete" : "");
+      card.dataset.collectionId = col.id;
+      const head = document.createElement("div");
+      head.className = "online-inventory-collection-head";
+      const title = document.createElement("span");
+      title.className = "online-inventory-collection-title";
+      title.textContent = col.icon + " «" + col.title + "»";
+      const progress = document.createElement("span");
+      progress.className = "online-inventory-collection-progress";
+      progress.textContent = "Собрано " + have + " из " + col.items.length;
+      head.appendChild(title);
+      head.appendChild(progress);
+      card.appendChild(head);
+      const items = document.createElement("div");
+      items.className = "online-inventory-collection-items";
+      col.items.forEach(function (id) {
+        const item = onlineCollectionItem(id);
+        const has = owned.indexOf(id) !== -1;
+        const chip = document.createElement("span");
+        chip.className = "online-inventory-collection-item" + (has ? " is-owned" : "") + (item.slot === "sticker" ? " is-sticker" : "");
+        if (item.image) {
+          const img = document.createElement("img");
+          img.src = item.image;
+          img.alt = "";
+          chip.appendChild(img);
+        }
+        chip.appendChild(document.createTextNode(item.name));
+        items.appendChild(chip);
+      });
+      card.appendChild(items);
+      const reward = document.createElement("span");
+      reward.className = "online-inventory-collection-reward";
+      reward.textContent = unlocked ? "✓ Значок профиля «" + col.badge + "» получен" : "Награда: значок профиля «" + col.badge + "»";
+      card.appendChild(reward);
+      els.onlineInventoryCollectionList.appendChild(card);
+    });
+  }
   function onlineMarketSectionId(item) {
     if (!item) return "chips";
     if (item.section) return item.section;
@@ -2451,6 +2540,7 @@
     onlineInventoryFilterStatus: document.getElementById("onlineInventoryFilterStatus"),
     onlineInventoryCommissionStatus: document.getElementById("onlineInventoryCommissionStatus"),
     onlineInventoryCraftRecipes: document.getElementById("onlineInventoryCraftRecipes"),
+    onlineInventoryCollectionList: document.getElementById("onlineInventoryCollectionList"),
     caseOpenModal: document.getElementById("caseOpenModal"),
     caseOpenCards: document.getElementById("caseOpenCards"),
     caseOpenResult: document.getElementById("caseOpenResult"),
@@ -4003,6 +4093,14 @@
     els.onlineInventoryGrid.innerHTML = "";
     if (els.onlineInventoryCases) els.onlineInventoryCases.innerHTML = "";
     const st = onlineAccountState();
+    const newlyCollections = checkOnlineCollections(st.acc);
+    if (newlyCollections.length) {
+      st.accounts[st.key] = st.acc;
+      saveAccounts(st.accounts);
+      newlyCollections.forEach(function (col) {
+        if (typeof showToast === "function") showToast("🔴 Коллекция «" + col.title + "» собрана! Получен значок профиля «" + col.badge + "»");
+      });
+    }
     const owned = onlineOwnedIds(st.acc);
     const counts = onlineItemCounts(owned);
     const allItems = ONLINE_MARKET_ITEMS.filter(function (item) { return counts[item.id] > 0; });
@@ -4014,6 +4112,7 @@
     const caseCount = onlineInventoryItemMatchesFilters(onlineInventoryCaseItem(), filters, st.acc) ? allCaseCount : 0;
     const totalItems = allItems.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
     renderOnlineCraftRecipes(st.acc);
+    renderOnlineCollections(st.acc);
     if (els.onlineInventorySummary) {
       if (!totalItems && !allCaseCount) {
         els.onlineInventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";

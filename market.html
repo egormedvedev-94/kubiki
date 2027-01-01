@@ -130,6 +130,18 @@
   .inventory-craft-recipe-text { flex: 1 1 220px; min-width: 0; font-size: 12px; line-height: 1.4; }
   .inventory-craft-count { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
   .inventory-craft-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; flex: none; }
+  .inventory-collection { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); }
+  .inventory-collection.is-complete { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .08); }
+  .inventory-collection-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .inventory-collection-title { font-size: 13px; font-weight: 800; }
+  .inventory-collection-progress { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .inventory-collection-items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .inventory-collection-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); font-size: 11px; font-weight: 700; color: var(--muted); }
+  .inventory-collection-item.is-owned { border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .1); color: var(--text); }
+  .inventory-collection-item img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; }
+  .inventory-collection-item.is-sticker img { border-radius: 5px; object-fit: contain; background: #fff7e6; }
+  .inventory-collection-reward { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .inventory-collection.is-complete .inventory-collection-reward { color: var(--green); font-weight: 700; }
   .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
   .inventory-item { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); transition: border-color .2s, box-shadow .2s; }
   [data-theme="light"] .inventory-item { background: #fff; }
@@ -291,6 +303,13 @@
           </div>
           <div class="inventory-craft-recipes" id="inventoryCraftRecipes"></div>
         </div>
+        <div class="inventory-craft" id="inventoryCollections">
+          <div class="inventory-craft-head">
+            <div class="inventory-craft-title">🔴 Коллекции</div>
+            <p class="inventory-craft-desc">Соберите все предметы коллекции — получите значок профиля.</p>
+          </div>
+          <div class="inventory-craft-recipes" id="inventoryCollectionList"></div>
+        </div>
         <div class="inventory-cases" id="inventoryCases" aria-live="polite" hidden></div>
         <div class="inventory-grid" id="inventoryGrid" aria-live="polite" hidden></div>
         <p class="inventory-empty" id="inventoryEmpty">Пока ничего не куплено — выберите предмет в маркете выше.</p>
@@ -408,6 +427,75 @@
     { id: "number_generators", title: "🔢 Генераторы чисел", empty: "Генераторы чисел скоро появятся." },
     { id: "board_themes", title: "🎨 Темы игрового поля", empty: "Темы игрового поля скоро появятся." }
   ];
+  const MARKET_COLLECTIONS = [
+    {
+      id: "on_air",
+      title: "В эфире",
+      icon: "🔴",
+      badge: "В эфире",
+      items: ["nepromokashka", "viking_vabiske", "pacanchik_che", "streamer_sticker", "friendly_nicky", "korol_che"]
+    }
+  ];
+  function marketCollectionItem(id) {
+    return MARKET_ITEMS.filter(function (item) { return item.id === id; })[0] || { id: id, name: id, image: "", slot: "skin" };
+  }
+  function checkMarketCollections(acc) {
+    if (!acc || typeof acc !== "object") return [];
+    if (!acc.collections || typeof acc.collections !== "object" || Array.isArray(acc.collections)) acc.collections = {};
+    const owned = ownedIds(acc);
+    const newly = [];
+    MARKET_COLLECTIONS.forEach(function (col) {
+      if (acc.collections[col.id]) return;
+      const complete = col.items.every(function (id) { return owned.indexOf(id) !== -1; });
+      if (complete) { acc.collections[col.id] = Date.now(); newly.push(col); }
+    });
+    return newly;
+  }
+  function renderMarketCollections(acc) {
+    if (!els.inventoryCollectionList) return;
+    els.inventoryCollectionList.innerHTML = "";
+    const owned = ownedIds(acc);
+    MARKET_COLLECTIONS.forEach(function (col) {
+      const have = col.items.filter(function (id) { return owned.indexOf(id) !== -1; }).length;
+      const unlocked = !!(acc && acc.collections && acc.collections[col.id]);
+      const card = document.createElement("div");
+      card.className = "inventory-collection" + (unlocked ? " is-complete" : "");
+      card.dataset.collectionId = col.id;
+      const head = document.createElement("div");
+      head.className = "inventory-collection-head";
+      const title = document.createElement("span");
+      title.className = "inventory-collection-title";
+      title.textContent = col.icon + " «" + col.title + "»";
+      const progress = document.createElement("span");
+      progress.className = "inventory-collection-progress";
+      progress.textContent = "Собрано " + have + " из " + col.items.length;
+      head.appendChild(title);
+      head.appendChild(progress);
+      card.appendChild(head);
+      const items = document.createElement("div");
+      items.className = "inventory-collection-items";
+      col.items.forEach(function (id) {
+        const item = marketCollectionItem(id);
+        const has = owned.indexOf(id) !== -1;
+        const chip = document.createElement("span");
+        chip.className = "inventory-collection-item" + (has ? " is-owned" : "") + (item.slot === "sticker" ? " is-sticker" : "");
+        if (item.image) {
+          const img = document.createElement("img");
+          img.src = item.image;
+          img.alt = "";
+          chip.appendChild(img);
+        }
+        chip.appendChild(document.createTextNode(item.name));
+        items.appendChild(chip);
+      });
+      card.appendChild(items);
+      const reward = document.createElement("span");
+      reward.className = "inventory-collection-reward";
+      reward.textContent = unlocked ? "✓ Значок профиля «" + col.badge + "» получен" : "Награда: значок профиля «" + col.badge + "»";
+      card.appendChild(reward);
+      els.inventoryCollectionList.appendChild(card);
+    });
+  }
   function marketSectionId(item) {
     if (!item) return "chips";
     if (item.section) return item.section;
@@ -599,6 +687,7 @@
     inventoryFilterStatus: document.getElementById("inventoryFilterStatus"),
     inventoryCommissionStatus: document.getElementById("inventoryCommissionStatus"),
     inventoryCraftRecipes: document.getElementById("inventoryCraftRecipes"),
+    inventoryCollectionList: document.getElementById("inventoryCollectionList"),
     caseOpenModal: document.getElementById("caseOpenModal"),
     caseOpenCards: document.getElementById("caseOpenCards"),
     caseOpenResult: document.getElementById("caseOpenResult"),
@@ -802,6 +891,7 @@
     const caseCount = inventoryItemMatchesFilters(inventoryCaseItem(), filters, acc) ? allCaseCount : 0;
     const totalItems = allItems.reduce(function (sum, item) { return sum + counts[item.id]; }, 0);
     renderCraftRecipes(acc);
+    renderMarketCollections(acc);
     if (els.inventorySummary) {
       if (!totalItems && !allCaseCount) {
         els.inventorySummary.textContent = "Купленные предметы и выпавшие кейсы будут появляться здесь.";
@@ -1174,6 +1264,7 @@
     if (!session) {
       const accounts = loadAccounts();
       const guest = ensureGuestAccount(accounts);
+      if (checkMarketCollections(guest).length) saveAccounts(accounts);
       els.guestView.hidden = false;
       els.marketView.hidden = false;
       els.marketView.classList.add("is-guest-inventory");
@@ -1183,6 +1274,7 @@
     const nick = session.nick.trim();
     const accounts = loadAccounts();
     const acc = accounts[accountKey(nick)];
+    if (acc && checkMarketCollections(acc).length) { accounts[accountKey(nick)] = acc; saveAccounts(accounts); }
     const coins = Math.max(0, Math.floor(Number(acc && acc.coins) || 0));
     els.guestView.hidden = true;
     els.marketView.hidden = false;
