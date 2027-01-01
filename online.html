@@ -460,6 +460,12 @@
   .online-inventory-title { margin: 0 0 4px; font-size: clamp(20px, 2.5vw, 26px); line-height: 1.2; }
   .online-inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
   .online-inventory-commission-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .online-inventory-section-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); }
+  .online-inventory-section-tab { flex: 1 1 160px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+  .online-inventory-section-tab:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+  .online-inventory-section-tab.is-active { color: #231300; background: linear-gradient(135deg, #ffe49a, #ffb638); box-shadow: 0 5px 14px rgba(255, 182, 56, .25); }
+  .online-inventory-section-tab:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  [data-theme="light"] .online-inventory-section-tab:hover { background: rgba(16, 32, 58, .06); }
   .online-inventory-case-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
   .online-inventory-case-actions .online-shop-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
   .online-inventory-craft { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
@@ -1721,16 +1727,20 @@
           </div>
           <p class="online-shop-filter-status" id="onlineInventoryFilterStatus" role="status" aria-live="polite" hidden></p>
           <p class="online-shop-filter-status" id="onlineInventoryCommissionStatus" role="status" aria-live="polite" hidden></p>
-          <div class="online-inventory-craft" id="onlineInventoryCraft">
+          <div class="online-inventory-section-tabs" role="tablist" aria-label="Разделы инвентаря">
+            <button class="online-inventory-section-tab is-active" id="onlineInventoryCraftTab" type="button" role="tab" aria-selected="true" aria-controls="onlineInventoryCraft" data-online-inventory-section="craft">⚗️ Крафт</button>
+            <button class="online-inventory-section-tab" id="onlineInventoryCollectionsTab" type="button" role="tab" aria-selected="false" aria-controls="onlineInventoryCollections" data-online-inventory-section="collections">🔴 Коллекционирование</button>
+          </div>
+          <div class="online-inventory-craft" id="onlineInventoryCraft" role="tabpanel" aria-labelledby="onlineInventoryCraftTab">
             <div class="online-inventory-craft-head">
               <div class="online-inventory-craft-title">⚗️ Крафт</div>
               <p class="online-inventory-craft-desc">Обменивайте фишки на стикеры по рецептам.</p>
             </div>
             <div class="online-inventory-craft-recipes" id="onlineInventoryCraftRecipes"></div>
           </div>
-          <div class="online-inventory-collections" id="onlineInventoryCollections">
+          <div class="online-inventory-collections" id="onlineInventoryCollections" role="tabpanel" aria-labelledby="onlineInventoryCollectionsTab" hidden>
             <div class="online-inventory-craft-head">
-              <div class="online-inventory-craft-title">🔴 Коллекции</div>
+              <div class="online-inventory-craft-title">🔴 Коллекционирование</div>
               <p class="online-inventory-craft-desc">Соберите все предметы коллекции — получите значок профиля.</p>
             </div>
             <div class="online-inventory-craft-recipes" id="onlineInventoryCollectionList"></div>
@@ -6420,6 +6430,21 @@
     }
   }
   bindOnlineInventoryFilters();
+  function setOnlineInventorySection(section) {
+    const isCollections = section === "collections";
+    const craftPanel = document.getElementById("onlineInventoryCraft");
+    const collectionsPanel = document.getElementById("onlineInventoryCollections");
+    if (craftPanel) craftPanel.hidden = isCollections;
+    if (collectionsPanel) collectionsPanel.hidden = !isCollections;
+    Array.from(document.querySelectorAll(".online-inventory-section-tab[data-online-inventory-section]")).forEach(function (tab) {
+      const active = tab.dataset.onlineInventorySection === (isCollections ? "collections" : "craft");
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+  Array.from(document.querySelectorAll(".online-inventory-section-tab[data-online-inventory-section]")).forEach(function (tab) {
+    tab.addEventListener("click", function () { setOnlineInventorySection(tab.dataset.onlineInventorySection); });
+  });
   if (els.onlineInventoryCraftRecipes) {
     els.onlineInventoryCraftRecipes.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("[data-craft-recipe]") : null;

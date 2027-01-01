@@ -119,6 +119,12 @@
   .inventory-title { margin: 0 0 4px; font-size: 16px; }
   .inventory-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
   .inventory-commission-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .inventory-section-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); }
+  .inventory-section-tab { flex: 1 1 160px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+  .inventory-section-tab:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+  .inventory-section-tab.is-active { color: #231300; background: linear-gradient(135deg, #ffe49a, #ffb638); box-shadow: 0 5px 14px rgba(255, 182, 56, .25); }
+  .inventory-section-tab:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+  [data-theme="light"] .inventory-section-tab:hover { background: rgba(16, 32, 58, .06); }
   .inventory-case-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
   .inventory-case-actions .btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
   .inventory-craft { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
@@ -296,16 +302,20 @@
         </div>
         <p class="market-filter-status" id="inventoryFilterStatus" role="status" aria-live="polite" hidden></p>
         <p class="market-filter-status" id="inventoryCommissionStatus" role="status" aria-live="polite" hidden></p>
-        <div class="inventory-craft" id="inventoryCraft">
+        <div class="inventory-section-tabs" role="tablist" aria-label="Разделы инвентаря">
+          <button class="inventory-section-tab is-active" id="inventoryCraftTab" type="button" role="tab" aria-selected="true" aria-controls="inventoryCraft" data-market-inventory-section="craft">⚗️ Крафт</button>
+          <button class="inventory-section-tab" id="inventoryCollectionsTab" type="button" role="tab" aria-selected="false" aria-controls="inventoryCollections" data-market-inventory-section="collections">🔴 Коллекционирование</button>
+        </div>
+        <div class="inventory-craft" id="inventoryCraft" role="tabpanel" aria-labelledby="inventoryCraftTab">
           <div class="inventory-craft-head">
             <div class="inventory-craft-title">⚗️ Крафт</div>
             <p class="inventory-craft-desc">Обменивайте фишки на стикеры по рецептам.</p>
           </div>
           <div class="inventory-craft-recipes" id="inventoryCraftRecipes"></div>
         </div>
-        <div class="inventory-craft" id="inventoryCollections">
+        <div class="inventory-craft" id="inventoryCollections" role="tabpanel" aria-labelledby="inventoryCollectionsTab" hidden>
           <div class="inventory-craft-head">
-            <div class="inventory-craft-title">🔴 Коллекции</div>
+            <div class="inventory-craft-title">🔴 Коллекционирование</div>
             <p class="inventory-craft-desc">Соберите все предметы коллекции — получите значок профиля.</p>
           </div>
           <div class="inventory-craft-recipes" id="inventoryCollectionList"></div>
@@ -1325,6 +1335,21 @@
     }
   }
   bindInventoryFilters();
+  function setMarketInventorySection(section) {
+    const isCollections = section === "collections";
+    const craftPanel = document.getElementById("inventoryCraft");
+    const collectionsPanel = document.getElementById("inventoryCollections");
+    if (craftPanel) craftPanel.hidden = isCollections;
+    if (collectionsPanel) collectionsPanel.hidden = !isCollections;
+    Array.from(document.querySelectorAll(".inventory-section-tab[data-market-inventory-section]")).forEach(function (tab) {
+      const active = tab.dataset.marketInventorySection === (isCollections ? "collections" : "craft");
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+  Array.from(document.querySelectorAll(".inventory-section-tab[data-market-inventory-section]")).forEach(function (tab) {
+    tab.addEventListener("click", function () { setMarketInventorySection(tab.dataset.marketInventorySection); });
+  });
   if (els.inventoryCraftRecipes) {
     els.inventoryCraftRecipes.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("[data-craft-recipe]") : null;
