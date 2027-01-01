@@ -1666,8 +1666,9 @@
             <div>
               <h2 class="online-inventory-title" id="onlineInventoryTitle">🎒 Инвентарь игрока</h2>
               <p class="online-inventory-sub" id="onlineInventorySummary">Купленные предметы будут появляться здесь.</p>
-              <p class="online-inventory-commission-note">Дубликаты предметов и кейсов можно сдать в комиссионку за 50% цены.</p>
+              <p class="online-inventory-commission-note">Дубликаты предметов и кейсов можно сдать в комиссионку за 50% цены или подарить другому игроку.</p>
             </div>
+            <button class="btn btn-primary online-gift-compose-btn" id="onlineInventoryGiftBtn" type="button">🎁 Собрать подарок</button>
           </div>
           <div class="online-shop-controls online-inventory-controls" role="search" aria-label="Поиск и фильтры инвентаря">
             <label class="online-shop-search-field">
@@ -2438,6 +2439,7 @@
     onlineMarketResetFilters: document.getElementById("onlineMarketResetFilters"),
     onlineMarketFilterStatus: document.getElementById("onlineMarketFilterStatus"),
     onlineGiftComposeBtn: document.getElementById("onlineGiftComposeBtn"),
+    onlineInventoryGiftBtn: document.getElementById("onlineInventoryGiftBtn"),
     onlineInventoryGrid: document.getElementById("onlineInventoryGrid"),
     onlineInventoryCases: document.getElementById("onlineInventoryCases"),
     onlineInventorySummary: document.getElementById("onlineInventorySummary"),
@@ -4326,13 +4328,31 @@
     if (!acc || typeof acc !== "object") return null;
     return { key: giftRecipientKey, nick: String(acc.nick || giftRecipientKey), owned: onlineOwnedIds(acc) };
   }
+  function giftSenderContext() {
+    const creator = !!(me && isGameCreator(me.nick));
+    const st = onlineAccountState();
+    const counts = onlineItemCounts(onlineOwnedIds(st.acc));
+    return { creator: creator, key: st.key, counts: counts };
+  }
+  function giftItemAvailableForSender(item, ctx) {
+    if (!item) return false;
+    if (item.slot === "case" || item.craftOnly) return false;
+    if (ctx.creator) return true;
+    return (ctx.counts[item.id] || 0) >= 2;
+  }
   function renderGiftItems() {
     if (!els.giftItemList) return;
     const recipient = getSelectedGiftRecipient();
     const owned = recipient ? recipient.owned : [];
+    const ctx = giftSenderContext();
+    giftItemIds = giftItemIds.filter(function (id) {
+      return giftItemAvailableForSender(ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === id; })[0], ctx);
+    });
     els.giftItemList.innerHTML = "";
+    let shown = 0;
     ONLINE_MARKET_ITEMS.forEach(function (item) {
-      if (item.slot === "case" || item.craftOnly) return;
+      if (!giftItemAvailableForSender(item, ctx)) return;
+      shown++;
       const selected = giftItemIds.indexOf(item.id) !== -1;
       const already = owned.indexOf(item.id) !== -1;
       const label = document.createElement("label");
@@ -4361,6 +4381,12 @@
       label.appendChild(checkbox);
       label.appendChild(thumb);
       label.appendChild(meta);
+      if (!ctx.creator) {
+        const mine = document.createElement("span");
+        mine.className = "gift-option-owned";
+        mine.textContent = "У вас ×" + (ctx.counts[item.id] || 0);
+        label.appendChild(mine);
+      }
       if (already) {
         const mark = document.createElement("span");
         mark.className = "gift-option-owned";
@@ -4369,6 +4395,14 @@
       }
       els.giftItemList.appendChild(label);
     });
+    if (!shown) {
+      const empty = document.createElement("div");
+      empty.className = "gift-recipient-empty";
+      empty.textContent = ctx.creator
+        ? "В маркете пока нет предметов для подарка."
+        : "У вас нет дубликатов для подарка. Дубликат — второй или следующий экземпляр предмета: одну копию вы оставляете себе.";
+      els.giftItemList.appendChild(empty);
+    }
     if (els.giftSelectedCount) {
       els.giftSelectedCount.textContent = giftItemIds.length ? "Выбрано: " + giftItemIds.length : "Выберите подарки";
     }
@@ -4403,8 +4437,11 @@
   function updateGiftConfirmState() {
     const items = getGiftItems();
     const recipient = getSelectedGiftRecipient();
+    const ctx = giftSenderContext();
+    const notDuplicate = items.filter(function (item) { return !giftItemAvailableForSender(item, ctx); });
     const ownedSelected = recipient ? items.filter(function (item) { return recipient.owned.indexOf(item.id) !== -1; }) : [];
-    const canGift = !!(items.length && recipient && !ownedSelected.length);
+    const canGift = !!(items.length && recipient && !ownedSelected.length && !notDuplicate.length);
+    const hasAnyGiftable = ctx.creator || ONLINE_MARKET_ITEMS.some(function (item) { return giftItemAvailableForSender(item, ctx); });
     const pack = getGiftPackaging(giftPackagingId);
     if (els.giftConfirmBtn) {
       els.giftConfirmBtn.disabled = !canGift;
@@ -4412,8 +4449,11 @@
     }
     if (!els.giftHint) return;
     if (!items.length) {
+      els.giftHint.className = hasAnyGiftable ? "gift-hint err" : "gift-hint";
+      els.giftHint.textContent = hasAnyGiftable ? "Выберите хотя бы один подарок." : "У вас нет дубликатов для подарка. Дубликат — лишняя копия предмета сверх одной.";
+    } else if (notDuplicate.length) {
       els.giftHint.className = "gift-hint err";
-      els.giftHint.textContent = "Выберите хотя бы один подарок.";
+      els.giftHint.textContent = "Подарить можно только дубликаты — лишние копии предметов (одна копия остаётся у вас).";
     } else if (!recipient) {
       els.giftHint.className = "gift-hint";
       els.giftHint.textContent = "Выберите игрока из списка.";
@@ -4475,7 +4515,7 @@
     updateGiftConfirmState();
   }
   function openGiftModal(itemId) {
-    if (!me || !isGameCreator(me.nick)) return;
+    if (!me) return;
     const initial = itemId ? ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === itemId; })[0] : null;
     if ((itemId && !initial) || !els.giftModal) return;
     giftItemIds = initial ? [initial.id] : [];
@@ -4504,7 +4544,7 @@
     giftModalPrevFocus = null;
   }
   function confirmGift() {
-    if (!me || !isGameCreator(me.nick)) return;
+    if (!me) return;
     const items = getGiftItems();
     if (!items.length || !giftRecipientKey) return;
     const accounts = loadAccounts();
@@ -4512,6 +4552,22 @@
     if (!recipient || typeof recipient !== "object") {
       updateGiftConfirmState();
       return;
+    }
+    const creator = isGameCreator(me.nick);
+    const senderKey = accountKey(me.nick);
+    if (!senderKey || senderKey === giftRecipientKey) return;
+    const senderAcc = accounts[senderKey];
+    const senderOwned = onlineOwnedIds(senderAcc);
+    if (!creator) {
+      const senderCounts = onlineItemCounts(senderOwned);
+      const allDuplicates = senderAcc && typeof senderAcc === "object" && items.every(function (item) {
+        return item.slot !== "case" && !item.craftOnly && (senderCounts[item.id] || 0) >= 2;
+      });
+      if (!allDuplicates) {
+        renderGiftItems();
+        updateGiftConfirmState();
+        return;
+      }
     }
     const owned = onlineOwnedIds(recipient);
     const missingItems = items.filter(function (item) { return owned.indexOf(item.id) === -1; });
@@ -4524,6 +4580,17 @@
     const note = els.giftNote
       ? String(els.giftNote.value || "").replace(/\r\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, GIFT_NOTE_MAX)
       : "";
+    if (!creator) {
+      const remaining = senderOwned.slice();
+      missingItems.forEach(function (item) {
+        const idx = remaining.indexOf(item.id);
+        if (idx !== -1) remaining.splice(idx, 1);
+      });
+      if (senderAcc.equippedSkin && remaining.indexOf(senderAcc.equippedSkin) === -1) delete senderAcc.equippedSkin;
+      if (senderAcc.equippedSticker && remaining.indexOf(senderAcc.equippedSticker) === -1) delete senderAcc.equippedSticker;
+      senderAcc.ownedItems = remaining;
+      accounts[senderKey] = senderAcc;
+    }
     recipient.ownedItems = owned.concat(missingItems.map(function (item) { return item.id; }));
     accounts[giftRecipientKey] = recipient;
     saveAccounts(accounts);
@@ -4544,6 +4611,11 @@
     const label = missingItems.length > 1 ? "Набор из " + missingItems.length + " подарков" : "Подарок «" + missingItems[0].name + "»";
     showToast("🎁 " + label + " в упаковке «" + pack.name + "» отправлен игроку " + recipientNick);
     closeGiftModal();
+    if (!creator) {
+      renderOnlineMarket();
+      renderOnlineInventory();
+      setOnlineMarketStatus("Подарок отправлен игроку " + recipientNick + ".", "ok");
+    }
   }
   function bindGiftModal() {
     if (els.giftItemList) {
@@ -6197,6 +6269,7 @@
     });
   }
   if (els.onlineGiftComposeBtn) els.onlineGiftComposeBtn.addEventListener("click", function () { openGiftModal(null); });
+  if (els.onlineInventoryGiftBtn) els.onlineInventoryGiftBtn.addEventListener("click", function () { openGiftModal(null); });
   if (els.onlineInventoryCases) {
     els.onlineInventoryCases.addEventListener("click", function (e) {
       const btn = e.target && e.target.closest ? e.target.closest("[data-online-case-open]") : null;
