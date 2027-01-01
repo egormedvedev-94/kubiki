@@ -4025,44 +4025,41 @@
     if (els.onlineInventoryCases) {
       els.onlineInventoryCases.hidden = caseCount === 0;
       if (caseCount > 0) {
-        const caseCard = document.createElement("article");
-        caseCard.className = "online-inventory-case";
-        const thumb = document.createElement("img");
-        thumb.src = "streamer-case.svg";
-        thumb.alt = "Круглый кейс «Стример»";
-        const info = document.createElement("div");
-        info.className = "online-inventory-case-info";
-        const title = document.createElement("div");
-        title.className = "online-inventory-case-title";
-        title.appendChild(document.createTextNode("🎁 Кейс «Стример»"));
-        if (caseCount > 1) {
-          const countTag = document.createElement("span");
-          countTag.className = "online-inventory-count";
-          countTag.textContent = "×" + caseCount;
-          title.appendChild(countTag);
+        const caseItem = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === STREAMER_CASE_ID; })[0];
+        const caseSellPrice = onlineCommissionSellPrice(caseItem);
+        for (let copyIdx = 0; copyIdx < caseCount; copyIdx++) {
+          const caseCard = document.createElement("article");
+          caseCard.className = "online-inventory-case";
+          caseCard.dataset.inventoryCopy = String(copyIdx);
+          const thumb = document.createElement("img");
+          thumb.src = "streamer-case.svg";
+          thumb.alt = "Круглый кейс «Стример»";
+          const info = document.createElement("div");
+          info.className = "online-inventory-case-info";
+          const title = document.createElement("div");
+          title.className = "online-inventory-case-title";
+          title.appendChild(document.createTextNode("🎁 Кейс «Стример»"));
+          const desc = document.createElement("p");
+          desc.className = "online-inventory-case-desc";
+          desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открытие бесплатное.";
+          info.appendChild(title);
+          info.appendChild(desc);
+          const caseActions = document.createElement("div");
+          caseActions.className = "online-inventory-case-actions";
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "online-shop-btn buy";
+          openBtn.dataset.onlineCaseOpen = STREAMER_CASE_ID;
+          openBtn.textContent = "Открыть бесплатно";
+          caseActions.appendChild(openBtn);
+          if (copyIdx === 0 && caseCount > 1) {
+            caseActions.appendChild(makeOnlineShopButton("Сдать дубликаты (+" + ((caseCount - 1) * caseSellPrice) + " 🪙)", "ghost", "sell", STREAMER_CASE_ID, false, "Сдать лишние копии кейса за монеты"));
+          }
+          caseCard.appendChild(thumb);
+          caseCard.appendChild(info);
+          caseCard.appendChild(caseActions);
+          els.onlineInventoryCases.appendChild(caseCard);
         }
-        const desc = document.createElement("p");
-        desc.className = "online-inventory-case-desc";
-        desc.textContent = "Круглый кейс с игровыми фишками: Непромакашка, Викинг Вабиске и Пацанчик Че. Открытие бесплатное.";
-        info.appendChild(title);
-        info.appendChild(desc);
-        const caseActions = document.createElement("div");
-        caseActions.className = "online-inventory-case-actions";
-        const openBtn = document.createElement("button");
-        openBtn.type = "button";
-        openBtn.className = "online-shop-btn buy";
-        openBtn.dataset.onlineCaseOpen = STREAMER_CASE_ID;
-        openBtn.textContent = "Открыть бесплатно";
-        caseActions.appendChild(openBtn);
-        if (caseCount > 1) {
-          const caseItem = ONLINE_MARKET_ITEMS.filter(function (x) { return x.id === STREAMER_CASE_ID; })[0];
-          const caseSellPrice = onlineCommissionSellPrice(caseItem);
-          caseActions.appendChild(makeOnlineShopButton("Сдать дубликаты (+" + ((caseCount - 1) * caseSellPrice) + " 🪙)", "ghost", "sell", STREAMER_CASE_ID, false, "Сдать лишние копии кейса за монеты"));
-        }
-        caseCard.appendChild(thumb);
-        caseCard.appendChild(info);
-        caseCard.appendChild(caseActions);
-        els.onlineInventoryCases.appendChild(caseCard);
       }
     }
     const hasAny = items.length > 0 || caseCount > 0;
@@ -4078,13 +4075,21 @@
           : "Ничего не найдено. Измените запрос или сбросьте фильтры.";
       }
     }
+    const itemCopies = [];
     items.forEach(function (item) {
+      const count = counts[item.id] || 0;
+      for (let copyIdx = 0; copyIdx < count; copyIdx++) itemCopies.push({ item: item, copyIdx: copyIdx });
+    });
+    itemCopies.forEach(function (entry) {
+      const item = entry.item;
+      const count = counts[item.id] || 0;
       const equippedKey = item.equippedKey || "equippedSkin";
-      const equipped = !!(st.acc && st.acc[equippedKey] === item.id);
-      const count = counts[item.id];
+      const equipped = !!(st.acc && st.acc[equippedKey] === item.id) && entry.copyIdx === 0;
       const card = document.createElement("article");
       card.className = "online-inventory-item" + (equipped ? " is-equipped" : "");
-      card.id = "online-inventory-item-" + item.id;
+      card.dataset.inventoryItem = item.id;
+      card.dataset.inventoryCopy = String(entry.copyIdx);
+      if (entry.copyIdx === 0) card.id = "online-inventory-item-" + item.id;
 
       const preview = document.createElement("div");
       preview.className = "online-inventory-preview" + (item.slot === "sticker" ? " is-sticker" : "");
@@ -4103,12 +4108,6 @@
       name.textContent = item.name;
       info.appendChild(type);
       info.appendChild(name);
-      if (count > 1) {
-        const countTag = document.createElement("span");
-        countTag.className = "online-inventory-count";
-        countTag.textContent = "×" + count;
-        info.appendChild(countTag);
-      }
       if (equipped) {
         const tag = document.createElement("span");
         tag.className = "online-shop-tag";
@@ -4123,7 +4122,7 @@
       } else {
         actions.appendChild(makeOnlineShopButton(item.slot === "sticker" ? "Прикрепить" : "Надеть", "equip", "equip", item.id, false));
       }
-      if (count > 1) {
+      if (count > 1 && entry.copyIdx === 0) {
         const sellPrice = onlineCommissionSellPrice(item);
         actions.appendChild(makeOnlineShopButton("Сдать дубликаты (+" + ((count - 1) * sellPrice) + " 🪙)", "ghost", "sell", item.id, false, "Сдать лишние копии предмета за монеты"));
       }

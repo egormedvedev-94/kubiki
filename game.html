@@ -527,7 +527,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 <style>
   * { box-sizing: border-box; }
   :root {
-    --board-size: max(300px, min(92vmin, 900px, calc(100vw - 580px), calc(100vh - 260px)));
+    --board-size: max(300px, min(92vmin, 900px, calc(100vw - 570px), calc(100vh - 205px)));
     --bg: radial-gradient(circle at 50% 0%, #1c2947 0%, #0a0e18 70%);
     --text: #e8eefc; --title: #7f97c9;
     --board-bg: #101827; --board-ring: #2a3a5e; --board-shadow: rgba(0,0,0,.7);
@@ -1045,24 +1045,47 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .log-danger { color: var(--log-danger); } .log-warning { color: var(--log-warning); }
   .log-ability { color: var(--log-ability); } .log-system { color: var(--log-system); font-style: italic; }
   .log-entry b { font-weight: 800; }
-  .shop {
-    flex: 0 0 260px; width: 260px; height: var(--board-size);
-    background: var(--shop-bg); border-radius: 14px; padding: 10px 8px;
+  .showcase-panel {
+    flex: 0 0 260px; width: 260px; height: auto; min-height: var(--board-size); align-self: flex-start;
+    background: var(--shop-bg); border-radius: 14px; padding: 7px 8px;
     box-shadow: 0 0 0 1px var(--shop-ring), 0 8px 20px rgba(0,0,0,.2);
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column; gap: 6px;
     transition: background .35s ease, box-shadow .35s ease;
-    overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--log-ring) transparent;
+    overflow-y: visible; scrollbar-width: none;
   }
-  .shop::-webkit-scrollbar { width: 4px; }
-  .shop::-webkit-scrollbar-thumb { background: var(--log-ring); border-radius: 2px; }
+  .showcase-panel::-webkit-scrollbar { width: 4px; }
+  .showcase-panel::-webkit-scrollbar-thumb { background: var(--log-ring); border-radius: 2px; }
   .shop-header { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--title); transition: color .35s ease; }
   .shop-balance { font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--score); font-variant-numeric: tabular-nums; }
   .shop-balance.blocked { color: #ff7a7a; } .shop-balance.inpolice { color: #60a5fa; }
+  .btn-open-shop { width: 100%; padding: 9px 10px; border-radius: 10px; font-size: clamp(11px, 1.3vmin, 13px); background: linear-gradient(180deg,#ffd76e,#ff9f43); color: #2a1000; box-shadow: 0 4px 0 #b85a1e, 0 8px 16px rgba(255,159,67,.35); }
+  .btn-open-shop:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-open-shop:active:not(:disabled) { box-shadow: 0 1px 0 #b85a1e; transform: translateY(3px); }
   .showcase-banner { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 8px; border-radius: 9px; background: var(--ticket-bg); box-shadow: inset 0 0 0 1px var(--ticket-ring); color: var(--score); font-size: 10.5px; font-weight: 800; text-align: center; line-height: 1.3; }
   .showcase-banner[hidden] { display: none; }
-  .shop-grid button.showcase-sale { outline: 2px solid var(--score); outline-offset: 1px; }
-  .shop-grid { display: flex; flex-direction: column; gap: 5px; }
-    .shop-grid button { flex: none; width: 100%; font-size: clamp(9px,1.25vmin,11px); padding: 9px 6px; letter-spacing: .02em; white-space: normal; line-height: 1.15; }
+  .showcase-offers { display: flex; flex-direction: column; gap: 4px; }
+  .showcase-offers-title { font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--title); }
+  .showcase-offer { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 5px 8px; border-radius: 9px; background: var(--ticket-bg); box-shadow: inset 0 0 0 1px var(--ticket-ring); color: var(--text); font-family: inherit; font-size: 10.5px; font-weight: 700; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; line-height: 1.25; cursor: pointer; }
+  .showcase-offer:hover:not(:disabled) { filter: brightness(1.1); }
+  .showcase-offer:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--ticket-ring); }
+  .showcase-offer b { color: var(--score); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .showcase-offer-note { padding: 5px 8px; border-radius: 9px; background: var(--ticket-bg); box-shadow: inset 0 0 0 1px var(--ticket-ring); color: var(--status); font-size: 10.5px; font-weight: 600; line-height: 1.35; }
+  .showcase-offer-note b { color: var(--score); }
+  .showcase-offers[hidden] { display: none; }
+  .showcase-panel .btn-open-shop + .showcase-banner:not([hidden]) { margin-top: 0; }
+  .modal-overlay.shop-overlay { z-index: 1100; align-items: flex-start; padding: 4vh 16px; overflow-y: auto; }
+  .modal-overlay.shop-overlay[hidden] { display: none !important; }
+  .modal-card.shop-card { max-width: min(94vw, 640px); width: 100%; padding: 18px 16px; text-align: left; }
+  .shop-card .shop-header { margin-bottom: 10px; font-size: 12px; letter-spacing: 1.2px; }
+  .shop-card .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shop-card .shop-grid button { flex: none; width: 100%; font-size: clamp(10px, 1.25vmin, 12px); padding: 7px 9px; letter-spacing: .02em; white-space: normal; line-height: 1.2; text-align: left; }
+  .shop-card .shop-grid button.showcase-sale { outline: 2px solid var(--score); outline-offset: 1px; }
+  .shop-card .shop-desc { font-size: clamp(9.5px, 1.2vmin, 11px); }
+  .shop-modal-actions { margin-top: 12px; }
+  .modal-btn.shop-close-btn { background: linear-gradient(180deg,#8b9bc0,#6b7fa3); color: #fff; box-shadow: 0 4px 0 #3a4a6e; }
+  @media (max-width: 560px) {
+    .shop-card .shop-grid { grid-template-columns: 1fr; }
+  }
    .shop-hint {
     display: block;
     font-size: 9px;
@@ -1080,14 +1103,14 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   .shop-main { display: block; }
   .shop-desc {
     display: block;
-    font-size: clamp(10px, 1.4vmin, 12px);
+    font-size: clamp(9px, 1.2vmin, 10.5px);
     font-weight: 600;
     opacity: 1;
-    margin-top: 3px;
+    margin-top: 1px;
     letter-spacing: 0;
     text-transform: none;
     white-space: normal;
-    line-height: 1.28;
+    line-height: 1.15;
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0,0,0,.55);
   }
@@ -1152,10 +1175,10 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 .board.targeting-teleport .cell.valid:hover { background: rgba(167,139,250,.4); color: #2a0040; box-shadow: inset 0 0 0 2px #a78bfa,0 0 18px rgba(167,139,250,.8); animation: none; }
 .puppet-card { box-shadow: 0 0 0 2px rgba(236,72,153,.7),0 0 40px rgba(236,72,153,.5),0 24px 60px rgba(0,0,0,.6) !important; }
   @keyframes antiviralPulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.15);} }
-  .piece { position: absolute; width: calc(100%/13*0.55); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%); transition: left .12s linear, top .12s linear, width .15s ease; pointer-events: none; z-index: 5; border: 2px solid var(--piece-ring); box-shadow: var(--piece-shadow); }
-  .piece[data-pile="2"] { width: calc(100%/13*0.39); }
-  .piece[data-pile="3"] { width: calc(100%/13*0.38); }
-  .piece[data-pile="4"] { width: calc(100%/13*0.38); }
+  .piece { position: absolute; width: calc(100%/13*0.70); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%); transition: left .12s linear, top .12s linear, width .15s ease; pointer-events: none; z-index: 5; border: 2px solid var(--piece-ring); box-shadow: var(--piece-shadow); }
+  .piece[data-pile="2"] { width: calc(100%/13*0.44); }
+  .piece[data-pile="3"] { width: calc(100%/13*0.42); }
+  .piece[data-pile="4"] { width: calc(100%/13*0.42); }
   .piece.bot { border-color: var(--bot-ring); box-shadow: 0 0 0 2px var(--bot-glow), var(--piece-shadow); }
   .piece.frozen-piece { filter: hue-rotate(160deg) brightness(1.25); border-color: #a5f3fc; box-shadow: 0 0 0 3px rgba(165,243,252,.8),0 0 20px rgba(165,243,252,.9),var(--piece-shadow); }
   .piece.blocked-piece { filter: grayscale(.4) brightness(.8); border-color: #ff7a7a; box-shadow: 0 0 0 3px rgba(255,122,122,.8),0 0 20px rgba(255,122,122,.9),var(--piece-shadow); }
@@ -1270,24 +1293,20 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   body.fullscreen-mode .logo { display: flex; flex: none; font-size: clamp(16px, 2.6vmin, 26px); letter-spacing: 3px; gap: 8px; line-height: 1.1; }
   body.fullscreen-mode .game-area { flex: 1 1 auto; width: 100%; max-width: 100vw; }
   body.fullscreen-mode .log-panel { flex: 0 0 300px; width: 300px; }
-  body.fullscreen-mode .shop { flex: 0 0 260px; width: 260px; }
+  body.fullscreen-mode .showcase-panel { flex: 0 0 260px; width: 260px; }
   @media (max-width: 900px) {
     :root { --board-size: max(260px, min(94vmin, calc(100vh - 500px))); }
     .game-area { flex-direction: column; align-items: center; }
     .board-column { order: 1; }
     .board { order: 1; }
     .log-panel { order: 2; width: 100%; max-width: 480px; flex: 0 0 auto; height: 140px; }
-    .shop { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; padding: 8px 12px; }
-    .shop-grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-    .shop-grid button { flex: 1 1 78px; width: auto; min-width: 0; }
+    .showcase-panel { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; min-height: 0; align-self: center; padding: 8px 12px; }
     body.fullscreen-mode { --board-size: max(260px, min(96vmin, calc(100vh - 295px))); }
     body.fullscreen-mode .game-area { flex-direction: column; align-items: center; }
     body.fullscreen-mode .board-column { order: 1; }
     body.fullscreen-mode .board { order: 1; }
     body.fullscreen-mode .log-panel { order: 2; flex: 0 0 auto; width: 100%; max-width: 480px; height: 100px; }
-    body.fullscreen-mode .shop { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; }
-    body.fullscreen-mode .shop-grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-    body.fullscreen-mode .shop-grid button { flex: 1 1 78px; width: auto; }
+    body.fullscreen-mode .showcase-panel { order: 3; flex: 0 0 auto; width: 100%; max-width: 480px; height: auto; min-height: 0; align-self: center; }
   }
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(5px); animation: fadeIn .2s ease-out; padding: 20px; }
   @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
@@ -1783,7 +1802,7 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   @media (min-width: 901px) {
     .game-area > .players { order: 1; }
     .game-area > .board-column { order: 2; }
-    .game-area > .shop { order: 3; }
+    .game-area > .showcase-panel { order: 3; }
   }
 
   /* Новогодние украшения: гирлянда на игровом поле и ёлки слева и справа от него */
@@ -1903,30 +1922,15 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 </h1>
 
 <div class="game-area">
-  <div class="shop">
+  <div class="showcase-panel" id="showcasePanel">
     <div class="shop-header">
-      <span>🛒 Магазин</span>
+      <span>🎁 Витрина</span>
       <span class="shop-balance" id="shopBalance"></span>
     </div>
+    <button class="btn-open-shop" id="shopOpenBtn" type="button" title="Открыть магазин способностей">🛒 Магазин</button>
     <div class="showcase-banner" id="showcaseBanner" hidden></div>
-    <div class="shop-grid">
-<button id="mineBtn" class="btn-mine" title="Мина — ловушка на клетке. Попавший теряет 25 HP (урон растёт с улучшениями). Если на вашей мине подорвётся соперник — вы получаете +250 ★.">💣 Мина<span class="shop-hint">Ловушка · −25 HP · +250★ при подрыве</span></button>
-      <button id="sapperBtn" class="btn-sapper" title="Сапёр — одноразовый. При подрыве на чужой мине: обезвредить (угадать провод), перенастроить (мина станет вашей) или пройти мимо.">🛠️ Сапёр<span class="shop-hint">Одноразовый · обезвредить</span></button>
-      <button id="medkitBtn" class="btn-medkit" title="Аптечка — восстанавливает +25 HP по клику на иконке в панели игрока. Накопительная.">🏥 Аптечка<span class="shop-hint">+25 HP · накопительная</span></button>
-      <button id="returnBtn" class="btn-return" title="Возврат — отбрасывает соперника на 6 клеток назад. Цель может защититься (взлом кода 1–6).">↩️ Возврат<span class="shop-hint">−6 клеток сопернику</span></button>
-      <button id="freezeBtn" class="btn-freeze" title="Заморозка — соперник пропускает ход и теряет 5% HP (урон растёт). Накопительная.">❄️ Заморозка<span class="shop-hint">Пропуск хода · −5% HP</span></button>
-      <button id="blockBtn" class="btn-block" title="Блокировка — соперник 3 хода не получает очки и не может покупать/активировать способности. Накопительная.">🚫 Блокировка<span class="shop-hint">3 хода без очков</span></button>
-      <button id="defenseBtn" class="btn-defense" title="Защита — 1 заряд. При атаке на вас атакующий угадывает код 1–6: угадал — защита теряет 1 заряд и код меняется (когда заряды кончились, защита снимается); ошибся — атака не проходит, заряд не тратится. Жетон улучшения добавляет +1 заряд (макс. 3).">🛡️ Защита<span class="shop-hint">1 заряд · код 1–6 · макс. 3</span></button>
-      <button id="preciseStepBtn" class="btn-precise" title="Точный шаг — переместиться на 1, 2 или 3 клетки вперёд без кубиков. Накопительная.">🎯 Точный шаг<span class="shop-hint">1–3 клетки · накопительная</span></button>
-      <button id="virusBtn" class="btn-virus" title="Вирус — заражённый теряет весь счёт (до 100★) в начале своего хода 3 хода подряд. Накопительная.">🦠 Вирус<span class="shop-hint">3 хода · −100★</span></button>
-      <button id="antivirusBtn" class="btn-antivirus" title="Антивирус — иммунитет к вирусу на 6 ходов. Накопительный, усиливается до 12 ходов.">🧪 Антивирус<span class="shop-hint">Иммунитет 6–12 ходов</span></button>
-      <button id="releaseBtn" class="btn-release" title="Жетон освобождения — накопительный. Купите заранее; если вы попали в полицию, нажмите кнопку, чтобы выйти из тюрьмы без штрафа и сбросить розыск.">🎟️ Жетон освобождения<span class="shop-hint">Выйти из полиции · накопительный</span></button>
-      <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него. Цель с Защитой может отразить Марионетку (угадывание кода 1–6).">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
-      <button id="newsAnchorBtn" class="btn-anchor" title="Ведущий новостей — влияет на события поля «Новости»: меняет сумму инфляции и кризиса, выбирает цель негативного тренда и может заменить амнистию взрывом мин. Действует 2 круга; одновременно только один ведущий; сгорает при попадании в полицию.">📰 Ведущий новостей<span class="shop-hint">Новости · 2 круга · 1 ведущий</span></button>
-      <button id="dynamiteBtn" class="btn-dynamite" hidden title="Динамит — способность режима «Босс на Финише». Бросает динамит на Финиш: время и дуга полёта зависят от расстояния, −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, а Босс выбывает.">🧨 Динамит<span class="shop-hint">Бросок на Финиш · −25 прочности · нужен Босс</span></button>
-      <button id="repairBtn" class="btn-repair" hidden title="Ремонт Финиша — способность Босса режима «Босс на Финише». Восстанавливает +25 прочности Финиша за 400 ★ (не выше 100). Доступна только Боссу, пока он стоит на Финише.">🛠️ Ремонт Финиша<span class="shop-hint">+25 прочности · 400★ · только Босс</span></button>
-    </div>
-</div>
+    <div class="showcase-offers" id="showcaseOffers"></div>
+  </div>
 
 
   <div class="board-column">
@@ -1990,6 +1994,35 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
       <button class="log-clear-btn" id="clearLog">Очистить</button>
     </div>
     <div class="log-content" id="logContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay shop-overlay" id="shopOverlay" hidden>
+  <div class="modal-card shop-card" role="dialog" aria-modal="true" aria-label="Магазин способностей">
+    <div class="shop-header">
+      <span>🛒 Магазин способностей</span>
+      <span class="shop-balance" id="shopModalBalance"></span>
+    </div>
+    <div class="shop-grid">
+      <button id="mineBtn" class="btn-mine" title="Мина — ловушка на клетке. Попавший теряет 25 HP (урон растёт с улучшениями). Если на вашей мине подорвётся соперник — вы получаете +250 ★.">💣 Мина<span class="shop-hint">Ловушка · −25 HP · +250★ при подрыве</span></button>
+      <button id="sapperBtn" class="btn-sapper" title="Сапёр — одноразовый. При подрыве на чужой мине: обезвредить (угадать провод), перенастроить (мина станет вашей) или пройти мимо.">🛠️ Сапёр<span class="shop-hint">Одноразовый · обезвредить</span></button>
+      <button id="medkitBtn" class="btn-medkit" title="Аптечка — восстанавливает +25 HP по клику на иконке в панели игрока. Накопительная.">🏥 Аптечка<span class="shop-hint">+25 HP · накопительная</span></button>
+      <button id="returnBtn" class="btn-return" title="Возврат — отбрасывает соперника на 6 клеток назад. Цель может защититься (взлом кода 1–6).">↩️ Возврат<span class="shop-hint">−6 клеток сопернику</span></button>
+      <button id="freezeBtn" class="btn-freeze" title="Заморозка — соперник пропускает ход и теряет 5% HP (урон растёт). Накопительная.">❄️ Заморозка<span class="shop-hint">Пропуск хода · −5% HP</span></button>
+      <button id="blockBtn" class="btn-block" title="Блокировка — соперник 3 хода не получает очки и не может покупать/активировать способности. Накопительная.">🚫 Блокировка<span class="shop-hint">3 хода без очков</span></button>
+      <button id="defenseBtn" class="btn-defense" title="Защита — 1 заряд. При атаке на вас атакующий угадывает код 1–6: угадал — защита теряет 1 заряд и код меняется (когда заряды кончились, защита снимается); ошибся — атака не проходит, заряд не тратится. Жетон улучшения добавляет +1 заряд (макс. 3).">🛡️ Защита<span class="shop-hint">1 заряд · код 1–6 · макс. 3</span></button>
+      <button id="preciseStepBtn" class="btn-precise" title="Точный шаг — переместиться на 1, 2 или 3 клетки вперёд без кубиков. Накопительная.">🎯 Точный шаг<span class="shop-hint">1–3 клетки · накопительная</span></button>
+      <button id="virusBtn" class="btn-virus" title="Вирус — заражённый теряет весь счёт (до 100★) в начале своего хода 3 хода подряд. Накопительная.">🦠 Вирус<span class="shop-hint">3 хода · −100★</span></button>
+      <button id="antivirusBtn" class="btn-antivirus" title="Антивирус — иммунитет к вирусу на 6 ходов. Накопительный, усиливается до 12 ходов.">🧪 Антивирус<span class="shop-hint">Иммунитет 6–12 ходов</span></button>
+      <button id="releaseBtn" class="btn-release" title="Жетон освобождения — накопительный. Купите заранее; если вы попали в полицию, нажмите кнопку, чтобы выйти из тюрьмы без штрафа и сбросить розыск.">🎟️ Жетон освобождения<span class="shop-hint">Выйти из полиции · накопительный</span></button>
+      <button id="puppetBtn" class="btn-puppet" title="Марионетка — один ход управляете соперником: бросок назад (против часовой стрелки), кража билета, кража способности или применение его же способности против него. Цель с Защитой может отразить Марионетку (угадывание кода 1–6).">🎭 Марионетка<span class="shop-hint">Управление соперником</span></button>
+      <button id="newsAnchorBtn" class="btn-anchor" title="Ведущий новостей — влияет на события поля «Новости»: меняет сумму инфляции и кризиса, выбирает цель негативного тренда и может заменить амнистию взрывом мин. Действует 2 круга; одновременно только один ведущий; сгорает при попадании в полицию.">📰 Ведущий новостей<span class="shop-hint">Новости · 2 круга · 1 ведущий</span></button>
+      <button id="dynamiteBtn" class="btn-dynamite" hidden title="Динамит — способность режима «Босс на Финише». Бросает динамит на Финиш: время и дуга полёта зависят от расстояния, −25 прочности. Только когда Босс стоит на Финише; при прочности 0 Финиш разрушается, а Босс выбывает.">🧨 Динамит<span class="shop-hint">Бросок на Финиш · −25 прочности · нужен Босс</span></button>
+      <button id="repairBtn" class="btn-repair" hidden title="Ремонт Финиша — способность Босса режима «Босс на Финише». Восстанавливает +25 прочности Финиша за 400 ★ (не выше 100). Доступна только Боссу, пока он стоит на Финише.">🛠️ Ремонт Финиша<span class="shop-hint">+25 прочности · 400★ · только Босс</span></button>
+    </div>
+    <div class="modal-buttons shop-modal-actions">
+      <button class="modal-btn shop-close-btn" id="shopCloseBtn" type="button">Закрыть</button>
+    </div>
   </div>
 </div>
 
@@ -2594,9 +2627,9 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
 
   const OFFS = {
     1: [[0,0]],
-    2: [[-0.205,0],[0.205,0]],
-    3: [[-0.20,-0.17],[0.20,-0.17],[0,0.20]],
-    4: [[-0.205,-0.205],[0.205,-0.205],[-0.205,0.205],[0.205,0.205]]
+    2: [[-0.23,0],[0.23,0]],
+    3: [[-0.23,-0.19],[0.23,-0.19],[0,0.23]],
+    4: [[-0.23,-0.23],[0.23,-0.23],[-0.23,0.23],[0.23,0.23]]
   };
   const PIPS = { 1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8] };
 
@@ -2662,6 +2695,11 @@ if(n&&!eM.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);
   const rulesBtn   = document.getElementById("rulesBtn");
   const onlineBtn  = document.getElementById("onlineBtn");
   const shopBalanceEl = document.getElementById("shopBalance");
+  const shopModalBalanceEl = document.getElementById("shopModalBalance");
+  const shopOverlayEl = document.getElementById("shopOverlay");
+  const shopOpenBtnEl = document.getElementById("shopOpenBtn");
+  const shopCloseBtnEl = document.getElementById("shopCloseBtn");
+  const showcaseOffersEl = document.getElementById("showcaseOffers");
   const netStatusEl = document.getElementById("netStatus");
   const netStatusTextEl = document.getElementById("netStatusText");
   const onlineChatPanel = document.getElementById("onlineChatPanel");
@@ -3689,7 +3727,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
           <ul>
             <li>Раз в <b>два круга</b> (круг завершается, когда ход возвращается к первому игроку) в магазине проходит акция «Витрина»: случайный товар получает скидку <b>25%</b> на два круга.</li>
             <li>Скидка «Витрины» суммируется с персональной скидкой от прокачки (итоговая скидка — не более <b>45%</b>).</li>
-            <li>Скидочный товар подсвечен в магазине, цена показана с меткой <b>🎁−25%</b>, а над кнопками магазина — баннер «🎁 Витрина» с оставшимся числом кругов.</li>
+            <li>Магазин открывается кнопкой <b>🛒 Магазин</b>: скидочный товар подсвечен в нём, цена показана с меткой <b>🎁−25%</b>.</li>
+            <li>Отдельная панель <b>🎁 Витрина</b> показывает активную скидку с числом оставшихся кругов, а также какие способности игрок может купить на накопленные ★.</li>
             <li>Каждый раз «Витрина» выбирает новый случайный товар из доступных: в обычном режиме — все способности, в режиме «Босс на Финише» также Динамит и Ремонт Финиша.</li>
           </ul>
         </div>
@@ -6523,14 +6562,18 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
   }
   function updateShopBalance() {
     const p = players[current];
-    if (!p || gameOver || p.eliminated) {
-      shopBalanceEl.textContent = "";
-      shopBalanceEl.classList.remove("blocked", "inpolice");
-      return;
-    }
-    if (p.blockedTurns > 0) { shopBalanceEl.textContent = `🚫 блок (${p.blockedTurns} х.)`; shopBalanceEl.classList.add("blocked"); shopBalanceEl.classList.remove("inpolice"); }
-    else if (p.inPolice) { shopBalanceEl.textContent = `🚔 в полиции`; shopBalanceEl.classList.add("inpolice"); shopBalanceEl.classList.remove("blocked"); }
-    else { shopBalanceEl.textContent = `★ ${fmt(p.score)}`; shopBalanceEl.classList.remove("blocked", "inpolice"); }
+    const apply = (text, cls) => {
+      [shopBalanceEl, shopModalBalanceEl].forEach(el => {
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove("blocked", "inpolice");
+        if (cls) el.classList.add(cls);
+      });
+    };
+    if (!p || gameOver || p.eliminated) { apply(""); return; }
+    if (p.blockedTurns > 0) apply(`🚫 блок (${p.blockedTurns} х.)`, "blocked");
+    else if (p.inPolice) apply(`🚔 в полиции`, "inpolice");
+    else apply(`★ ${fmt(p.score)}`);
   }
 
   /* ==================== СОБЫТИЕ «ВИТРИНА» ==================== */
@@ -6558,6 +6601,20 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     if (showcaseCountdown > 0) { updateShowcaseUI(); return; }
     triggerShowcaseEvent();
   }
+  function getShowcaseAffordableIds(p) {
+    if (!p || p.eliminated || gameOver) return [];
+    const checks = [
+      ['mine', canBuyMineFor], ['sapper', canBuySapperFor], ['medkit', canBuyMedkitFor],
+      ['return', canBuyReturnFor], ['freeze', canBuyFreezeFor], ['block', canBuyBlockFor],
+      ['defense', canBuyDefenseFor], ['preciseStep', canBuyPreciseStepFor], ['virus', canBuyVirusFor],
+      ['antivirus', canBuyAntivirusFor], ['release', canBuyReleaseFor], ['puppet', canBuyPuppetFor],
+      ['newsAnchor', canBuyNewsAnchorFor], ['dynamite', canBuyDynamiteFor], ['repair', canRepairFinishFor]
+    ];
+    return checks.filter(([id, fn]) => {
+      if (!SHOP_ITEMS[id]) return false;
+      try { return !!fn(p); } catch (e) { return false; }
+    }).map(([id]) => id);
+  }
   function updateShowcaseUI() {
     const map = [
       [mineBtn, 'mine'], [sapperBtn, 'sapper'], [medkitBtn, 'medkit'], [returnBtn, 'return'],
@@ -6567,14 +6624,35 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     ];
     map.forEach(([btn, id]) => { if (btn) btn.classList.toggle('showcase-sale', !!(showcase && showcase.itemId === id)); });
     const banner = document.getElementById('showcaseBanner');
-    if (!banner) return;
-    if (!showcase) { banner.hidden = true; banner.textContent = ''; return; }
-    const it = SHOP_ITEMS[showcase.itemId];
-    const r = Math.max(0, showcaseCountdown);
-    const word = r === 1 ? 'круг' : (r > 1 && r < 5 ? 'круга' : 'кругов');
-    banner.hidden = false;
-    banner.textContent = `🎁 Витрина: ${it.emoji} ${it.name} −${showcase.pct}% · ещё ${r} ${word}`;
-    banner.title = `Скидка ${showcase.pct}% на «${it.name}» действует ещё ${r} ${word}`;
+    if (banner) {
+      if (!showcase) {
+        banner.hidden = true;
+        banner.textContent = '';
+      } else {
+        const it = SHOP_ITEMS[showcase.itemId];
+        const r = Math.max(0, showcaseCountdown);
+        const word = r === 1 ? 'круг' : (r > 1 && r < 5 ? 'круга' : 'кругов');
+        banner.hidden = false;
+        banner.textContent = `🎁 Витрина: ${it.emoji} ${it.name} −${showcase.pct}% · ещё ${r} ${word}`;
+        banner.title = `Скидка ${showcase.pct}% на «${it.name}» действует ещё ${r} ${word}`;
+      }
+    }
+    const offersEl = document.getElementById('showcaseOffers');
+    if (!offersEl) return;
+    const p = players[current];
+    const ids = getShowcaseAffordableIds(p);
+    if (!ids.length) {
+      offersEl.hidden = true;
+      offersEl.innerHTML = '';
+      return;
+    }
+    offersEl.hidden = false;
+    offersEl.innerHTML = `<div class="showcase-offers-title">Можно купить на ★ ${fmt(p.score)}</div>` +
+      ids.map(id => {
+        const it = SHOP_ITEMS[id];
+        const priceText = shopPriceLabel(p, id);
+        return `<button type="button" class="showcase-offer" data-offer-id="${id}" title="Открыть магазин: ${it.name}"><span>${it.emoji} ${it.name}</span><b>${priceText}</b></button>`;
+      }).join('');
   }
 
   function setStatus(html) {
@@ -9694,7 +9772,8 @@ try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)"
     virusBtn.classList.remove("targeting");
     puppetBtn.classList.remove("targeting");
     cellEls.forEach(c => { if (c) c.classList.remove("valid", "invalid", "own", "steal-zone"); });
-    document.querySelectorAll(".piece, .float, .mine-marker, .modal-overlay").forEach(e => e.remove());
+    if (shopOverlayEl) shopOverlayEl.hidden = true;
+    document.querySelectorAll(".piece, .float, .mine-marker, .modal-overlay:not(.shop-overlay)").forEach(e => e.remove());
     cellEls.forEach(c => {
       if (!c) return;
       c.classList.remove("pulse", "mine", "anchored");
@@ -10546,6 +10625,36 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
 
   if (rulesBtn) rulesBtn.addEventListener("click", showRulesModal);
 
+  /* ==================== Магазин: кнопка + модальное окно ==================== */
+  function openShopModal() {
+    if (!shopOverlayEl) return;
+    shopOverlayEl.hidden = false;
+    updateHud();
+  }
+  function closeShopModal() {
+    if (shopOverlayEl) shopOverlayEl.hidden = true;
+  }
+  if (shopOpenBtnEl) shopOpenBtnEl.addEventListener("click", openShopModal);
+  if (shopCloseBtnEl) shopCloseBtnEl.addEventListener("click", closeShopModal);
+  if (shopOverlayEl) {
+    shopOverlayEl.addEventListener("click", (e) => {
+      if (e.target === shopOverlayEl) { closeShopModal(); return; }
+      const btn = e.target.closest && e.target.closest(".shop-grid button");
+      if (!btn || btn.disabled) return;
+      setTimeout(() => {
+        const targeting = targetingMine || targetingReturn || targetingFreeze || targetingBlock || targetingVirus || targetingPuppet || targetingTeleport;
+        const otherModal = Array.from(document.querySelectorAll(".modal-overlay")).some(o => o !== shopOverlayEl && !o.hidden);
+        if (targeting || otherModal) closeShopModal();
+      }, 0);
+    });
+  }
+  if (showcaseOffersEl) {
+    showcaseOffersEl.addEventListener("click", (e) => {
+      const offer = e.target.closest && e.target.closest(".showcase-offer");
+      if (offer) openShopModal();
+    });
+  }
+
   onlineBtn.addEventListener("click", () => {
     if (netMode !== 'local') {
       if (confirm("Вы в онлайн-режиме. Выйти и вернуться к локальной игре?")) {
@@ -10598,6 +10707,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
   document.addEventListener("keydown", e => {
     if (e.target && e.target.matches && e.target.matches("input, select, textarea")) return;
     if (e.code === "Escape") {
+      if (shopOverlayEl && !shopOverlayEl.hidden) { closeShopModal(); return; }
     if (targetingTeleport) { return; }
        if (targetingMine) { exitMineTargeting(); return; }
       if (targetingReturn) { exitReturnTargeting(); return; }
@@ -10639,7 +10749,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     if (!leftTree || !rightTree || !areaEl || !boardEl) return;
     const vw = document.documentElement.clientWidth;
     const boardRect = boardEl.getBoundingClientRect();
-    const contentRects = [boardEl, areaEl.querySelector(".players"), areaEl.querySelector(".shop")]
+    const contentRects = [boardEl, areaEl.querySelector(".players"), areaEl.querySelector(".showcase-panel")]
       .filter(Boolean)
       .map(el => el.getBoundingClientRect())
       .filter(r => r.width > 0 && r.height > 0);
@@ -10656,7 +10766,7 @@ p.mineCount = 0; p.medkitCount = 0; p.blockCount = 0; p.freezeCount = 0;
     const planetLayer = document.getElementById("spacePlanets");
     if (planetLayer) {
       const playersEl = areaEl.querySelector(".players");
-      const shopEl = areaEl.querySelector(".shop");
+      const shopEl = areaEl.querySelector(".showcase-panel");
       const playersRect = playersEl ? playersEl.getBoundingClientRect() : null;
       const shopRect = shopEl ? shopEl.getBoundingClientRect() : null;
       const hudEl = document.querySelector(".hud");
